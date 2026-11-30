@@ -69,10 +69,14 @@ service cloud.firestore {
       allow read, delete: if isAdmin();
     }
 
-    // Friends' public profiles for the world (nickname + character), mirrored by functions.
+    // What friends can see about a player. Functions create it; a kid's own
+    // household may update only their look, house, door, and trophy case.
     match /players/{kid} {
       allow read: if member() || isAdmin();
-      allow write: if false;
+      allow update: if member() && resource.data.household == hh()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['character', 'outfit', 'house', 'doorLocked', 'trophyCase']);
+      allow create, delete: if false;
     }
   }
 }
