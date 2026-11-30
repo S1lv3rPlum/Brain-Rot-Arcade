@@ -4,7 +4,6 @@ on: pull_request
 permissions:
   contents: read
   pull-requests: write
-  checks: write
 
 jobs:
   preview:
@@ -19,10 +18,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # Posts a preview link as a comment on the pull request. Links expire after 7 days.
-      - uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: brain-rot-59f0f
-          expires: 7d
+      - name: Set up Firebase sign-in
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python3 .github/scripts/clean_service_account.py
+      - name: Deploy preview (link expires after 7 days)
+        id: deploy
+        run: |
+          npx --yes firebase-tools@13 hosting:channel:deploy "pr${{ github.event.number }}" \
+            --expires 7d --project brain-rot-59f0f --json > deploy.json
+          url=$(python3 -c "import json;r=json.load(open('deploy.json'))['result'];print(next(iter(r.values()))['url'])")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Comment the preview link
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api "repos/${{ github.repository }}/issues/${{ github.event.number }}/comments" \
+            -f body="Preview is ready: ${{ steps.deploy.outputs.url }} (expires in 7 days)"

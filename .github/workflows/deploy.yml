@@ -21,27 +21,10 @@ jobs:
       - name: Install functions dependencies
         working-directory: functions
         run: npm ci
-      - name: Check the service account secret
+      - name: Set up Firebase sign-in
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-        run: |
-          python3 - <<'PY'
-          import json, os, sys
-          raw = os.environ.get('SA', '').strip()
-          if not raw:
-              sys.exit('FIREBASE_SERVICE_ACCOUNT secret is empty or missing.')
-          try:
-              d = json.loads(raw)
-          except Exception as e:
-              sys.exit(f'FIREBASE_SERVICE_ACCOUNT is not valid JSON ({e.__class__.__name__}). Paste the whole file, from the first {{ to the last }}.')
-          missing = [k for k in ('type', 'project_id', 'private_key', 'client_email') if k not in d]
-          if missing:
-              sys.exit(f'FIREBASE_SERVICE_ACCOUNT is missing: {", ".join(missing)}')
-          print('Service account looks right for project', d['project_id'])
-          PY
-      - uses: google-github-actions/auth@v2
-        with:
-          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python3 .github/scripts/clean_service_account.py
       - name: Deploy website and security rules
         run: npx --yes firebase-tools@13 deploy --only hosting,firestore,database --project brain-rot-59f0f --non-interactive --force
       - name: Deploy server code (needs the Blaze plan)
