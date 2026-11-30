@@ -28,7 +28,7 @@ pem = "-----BEGIN PRIVATE KEY-----\n" + "\n".join(lines) + "\n-----END PRIVATE K
 # Swap the key out, flatten any stray line breaks, and parse the rest.
 placeholder = '"private_key": "__KEY__"'
 rest = raw[:key_match.start()] + placeholder + raw[key_match.end():]
-rest = re.sub(r"[\r\n\t]+", " ", rest)
+rest = re.sub(r"[\r\n\t]+", "", rest)  # phone copies add line breaks mid-value
 try:
     data = json.loads(rest)
 except json.JSONDecodeError as e:
