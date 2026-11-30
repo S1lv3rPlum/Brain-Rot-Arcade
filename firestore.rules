@@ -1,0 +1,78 @@
+rules_version = '2';
+
+// Who's who (custom claims set by Cloud Functions):
+//   admin: true       -> Renee
+//   parent: true      -> an approved parent; household = their uid
+//   household: <id>   -> a paired kid device (or the parent) for that household
+// Tickets, aura, inventory, trophies, and leaderboards are written only by
+// Cloud Functions, so kids can't edit their own scores.
+
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+    function hh() { return signedIn() ? request.auth.token.get('household', null) : null; }
+    function notBanned(h) { return !get(/databases/$(db)/documents/households/$(h)).data.get('banned', false); }
+    function member() { return hh() != null && notBanned(hh()); }
+
+    // Parent sign-up requests. A signed-in parent writes their own; Renee approves.
+    match /requests/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.agreed == true
+        && request.resource.data.status == 'pending'
+        && request.resource.data.kids is list
+        && request.resource.data.kids.size() >= 1 && request.resource.data.kids.size() <= 6;
+      allow delete: if isAdmin();
+    }
+
+    // Device pairing codes. A kid device creates one; a parent approves via a function.
+    match /pairing/{code} {
+      allow create: if signedIn() && request.resource.data.deviceUid == request.auth.uid
+        && request.resource.data.status == 'waiting';
+      allow read: if signedIn() && resource.data.deviceUid == request.auth.uid;
+      allow delete: if signedIn() && resource.data.deviceUid == request.auth.uid;
+    }
+
+    match /households/{h} {
+      allow read: if isAdmin() || hh() == h;
+      allow write: if false;
+
+      match /kids/{kid} {
+        // Only your own household (and Renee) can see full profiles. Friends see players/{kid}.
+        allow read: if isAdmin() || hh() == h;
+        // Kids may change only their look, house, hide list, door, and PIN.
+        allow update: if (hh() == h && notBanned(h))
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['character', 'house', 'hidden', 'doorLocked', 'pinHash', 'pinOffered', 'outfit', 'trophyCase']);
+        allow create, delete: if false;
+      }
+    }
+
+    // Leaderboards: anyone in the arcade can read; only functions write.
+    match /boards/{board}/entries/{kid} {
+      allow read: if member() || isAdmin();
+      allow write: if false;
+    }
+
+    // Settings, slang list, quick-chat phrases.
+    match /config/{doc} {
+      allow read: if member() || isAdmin();
+      allow write: if isAdmin();
+    }
+
+    // Reports go only to Renee.
+    match /reports/{id} {
+      allow create: if member() && request.resource.data.household == hh();
+      allow read, delete: if isAdmin();
+    }
+
+    // Friends' public profiles for the world (nickname + character), mirrored by functions.
+    match /players/{kid} {
+      allow read: if member() || isAdmin();
+      allow write: if false;
+    }
+  }
+}

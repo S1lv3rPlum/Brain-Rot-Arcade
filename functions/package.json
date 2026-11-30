@@ -1,0 +1,15 @@
+{
+  "name": "brain-rot-arcade-functions",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "sync": "mkdir -p shared && cp ../src/config/games.js ../src/config/catalog.js ../src/lib/periods.js shared/",
+    "lint": "npm run sync && node --check index.js && node --check scoring.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.1",
+    "firebase-functions": "^6.1.1"
+  }
+}

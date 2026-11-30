@@ -1,0 +1,117 @@
+/*
+VOICE: loud, goofy, kid arcade; big friendly targets.
+IDEA: a neon arcade cabinet you can walk inside.
+PICTURE: the 3D world and games are the picture; UI floats over them like cabinet stickers.
+COLOUR and TYPE: grape night #1b0b3a, hot nugget yellow #ffcc33, bubblegum #ff5c8a; Lilita One + Nunito.
+LAYOUT: full-screen canvas, thumb controls at the bottom corners, panels centered.
+*/
+:root {
+  --grape: #1b0b3a;
+  --grape-2: #2c1460;
+  --nugget: #ffcc33;
+  --gum: #ff5c8a;
+  --mint: #3cf0b4;
+  --ink: #fff;
+  --muted: #cbbcf2;
+  --radius: 18px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; -webkit-tap-highlight-color: transparent; }
+html, body, #root { margin: 0; height: 100%; }
+body {
+  background: var(--grape);
+  color: var(--ink);
+  font: 600 17px/1.45 Nunito, system-ui, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+h1, h2, h3, .title { font-family: 'Lilita One', Nunito, sans-serif; font-weight: 400; line-height: 1.05; margin: 0; }
+h1 { font-size: clamp(40px, 9vw, 72px); }
+h2 { font-size: 32px; }
+h3 { font-size: 22px; }
+
+.screen {
+  position: fixed; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 20px;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 30%, var(--grape-2), var(--grape) 70%);
+  text-align: center;
+  overflow-y: auto;
+}
+.screen > :first-child { margin-top: auto; }
+.screen > :last-child { margin-bottom: auto; }
+.panel { background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.12); border-radius: var(--radius); padding: 20px; width: min(560px, 100%); text-align: left; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+
+button, .btn {
+  font: 400 22px 'Lilita One', sans-serif;
+  min-height: 56px; padding: 10px 26px;
+  border: none; border-radius: 999px;
+  background: var(--nugget); color: #3a2000;
+  box-shadow: 0 6px 0 #c48a00;
+  cursor: pointer; touch-action: manipulation;
+  transition: transform .08s;
+}
+button:active { transform: translateY(4px); box-shadow: 0 2px 0 #c48a00; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+button.secondary { background: #fff; color: var(--grape); box-shadow: 0 6px 0 #a99bd6; }
+button.pink { background: var(--gum); color: #fff; box-shadow: 0 6px 0 #b8325a; }
+button.ghost { background: transparent; color: var(--ink); box-shadow: none; border: 2px solid rgba(255,255,255,.3); }
+button.small { font-size: 16px; min-height: 44px; padding: 6px 16px; }
+button:disabled { opacity: .5; }
+
+input[type=text], input[type=email], input[type=number] {
+  font: 700 18px Nunito, sans-serif; min-height: 50px; width: 100%;
+  padding: 10px 14px; border-radius: 12px; border: 2px solid rgba(255,255,255,.25);
+  background: rgba(0,0,0,.25); color: var(--ink);
+}
+label { display: block; margin: 12px 0 6px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px; width: 100%; }
+.error { color: #ff9aa9; }
+
+.code { font: 400 clamp(56px, 18vw, 96px) 'Press Start 2P', monospace; letter-spacing: 8px; color: var(--nugget); }
+
+.bubble-grid { display: flex; flex-wrap: wrap; gap: 18px; justify-content: center; }
+.kid-bubble { width: 140px; min-height: 150px; border-radius: 28px; background: rgba(255,255,255,.08); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; box-shadow: none; color: var(--ink); font-size: 20px; }
+.kid-dot { width: 70px; height: 70px; border-radius: 40% 45% 42% 48%; border: 4px solid rgba(0,0,0,.25); }
+
+.chip { font: 700 16px Nunito, sans-serif; min-height: 48px; padding: 8px 16px; border-radius: 14px; background: rgba(255,255,255,.1); color: var(--ink); box-shadow: none; }
+.chip.on { background: var(--mint); color: #003322; }
+.swatch { width: 48px; height: 48px; min-height: 48px; padding: 0; border-radius: 50%; box-shadow: none; border: 3px solid transparent; }
+.swatch.on { border-color: #fff; }
+
+.builder { position: fixed; inset: 0; display: grid; grid-template-rows: 45% 1fr; }
+.builder .stage { position: relative; }
+.builder .controls { overflow-y: auto; padding: 16px max(16px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-bottom)); background: var(--grape); border-radius: 26px 26px 0 0; }
+.builder .controls h3 { margin: 14px 0 8px; }
+@media (min-width: 600px) and (orientation: landscape) { .builder { grid-template-rows: none; grid-template-columns: 1fr minmax(320px, 46%); } .builder .controls { border-radius: 0; } }
+
+/* World HUD */
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud > * { pointer-events: auto; }
+.hud-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: max(10px, env(safe-area-inset-left)); display: flex; gap: 8px; }
+.pill { font: 400 18px 'Lilita One', sans-serif; background: rgba(27,11,58,.75); padding: 8px 14px; border-radius: 999px; }
+.minimap { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 120px; height: 120px; border-radius: 16px; background: rgba(27,11,58,.75); border: 2px solid rgba(255,255,255,.25); }
+.joystick { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); width: 150px; height: 150px; border-radius: 50%; background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.25); touch-action: none; }
+.joystick .knob { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px; border-radius: 50%; background: rgba(255,255,255,.7); }
+.actions { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.play-btn { width: 110px; height: 110px; border-radius: 50%; font-size: 30px; }
+.round { width: 60px; height: 60px; min-height: 60px; padding: 0; border-radius: 50%; font-size: 26px; }
+.prompt { position: absolute; left: 50%; bottom: max(190px, calc(env(safe-area-inset-bottom) + 190px)); transform: translateX(-50%); background: #fff; color: var(--grape); padding: 12px 20px; border-radius: 20px; text-align: center; max-width: 80vw; }
+.prompt .title { font-size: 24px; }
+.sheet { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: rgba(27,11,58,.95); border-radius: 22px; padding: 14px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; width: min(520px, 92vw); }
+.coach { position: absolute; top: 80px; left: 50%; transform: translateX(-50%); background: var(--nugget); color: #3a2000; padding: 12px 18px; border-radius: 18px; max-width: 86vw; display: flex; gap: 12px; align-items: center; }
+.coach b { font-family: 'Lilita One'; font-weight: 400; }
+.toast { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: var(--mint); color: #003322; padding: 10px 18px; border-radius: 16px; font-weight: 800; }
+
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+td, th { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-align: left; vertical-align: top; }
+.scroll { overflow-x: auto; }
+.admin-screen, .parent-screen { overflow-y: auto; height: 100%; padding: max(20px, env(safe-area-inset-top)) 16px 60px; user-select: text; -webkit-user-select: text; }
+.admin-screen .panel, .parent-screen .panel { margin: 0 auto 18px; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
