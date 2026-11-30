@@ -8,7 +8,8 @@ import { getDatabase } from 'firebase-admin/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineString } from 'firebase-functions/params';
 import { judgeScore, isBetter } from './scoring.js';
-import { STARTER_TICKETS, DEFAULT_CHARACTER, auraLevel } from './shared/catalog.js';
+import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, auraLevel } from './shared/catalog.js';
+import { checkNickname } from './shared/slang.js';
 
 initializeApp();
 const db = getFirestore();
@@ -53,39 +54,60 @@ export const approveParent = onCall(async (req) => {
 
   const batch = db.batch();
   batch.set(db.doc(`households/${uid}`), { parentEmail: email, createdAt: FieldValue.serverTimestamp(), banned: false });
-  for (const nickname of kids.slice(0, 6)) {
-    const kidRef = db.collection(`households/${uid}/kids`).doc();
-    batch.set(kidRef, {
-      nickname: String(nickname).slice(0, 12),
-      character: DEFAULT_CHARACTER,
-      tickets: STARTER_TICKETS,
-      lifetimeTickets: 0,
-      inventory: [],
-      trophies: [],
-      trophyCase: [],
-      hidden: [],
-      doorLocked: false,
-      beta: false,
-      voiceAllowed: false,
-      createdAt: FieldValue.serverTimestamp(),
-    });
-    // What friends can see. Kids keep it updated from the app (see firestore.rules).
-    batch.set(db.doc(`players/${kidRef.id}`), {
-      household: uid,
-      nickname: String(nickname).slice(0, 12),
-      character: DEFAULT_CHARACTER,
-      outfit: {},
-      house: null,
-      doorLocked: false,
-      trophyCase: [],
-      auraLevel: 0,
-    });
-  }
+  for (const nickname of kids.slice(0, 6)) addKidToBatch(batch, uid, nickname);
   batch.update(reqRef, { status: 'approved', approvedAt: FieldValue.serverTimestamp() });
   await batch.commit();
   // Keep any existing claims (Renee approving her own family keeps admin).
   const existing = (await getAuth().getUser(uid)).customClaims || {};
   await getAuth().setCustomUserClaims(uid, { ...existing, parent: true, household: uid });
+  return { ok: true };
+});
+
+function addKidToBatch(batch, uid, nickname) {
+  const kidRef = db.collection(`households/${uid}/kids`).doc();
+  batch.set(kidRef, {
+    nickname: String(nickname).slice(0, 12),
+    character: DEFAULT_CHARACTER,
+    tickets: STARTER_TICKETS,
+    lifetimeTickets: 0,
+    inventory: [],
+    trophies: [],
+    trophyCase: [],
+    hidden: [],
+    doorLocked: false,
+    beta: false,
+    voiceAllowed: false,
+    createdAt: FieldValue.serverTimestamp(),
+  });
+  // What friends can see. Kids keep it updated from the app (see firestore.rules).
+  batch.set(db.doc(`players/${kidRef.id}`), {
+    household: uid,
+    nickname: String(nickname).slice(0, 12),
+    character: DEFAULT_CHARACTER,
+    outfit: {},
+    house: null,
+    doorLocked: false,
+    trophyCase: [],
+    auraLevel: 0,
+  });
+}
+
+// An approved parent adds another kid to their own family.
+export const addKid = onCall(async (req) => {
+  const household = requireParent(req);
+  const nickname = String(req.data?.nickname || '').trim();
+  const cfg = await db.doc('config/main').get();
+  const slang = cfg.exists && cfg.data().slang ? cfg.data().slang : DEFAULT_SLANG;
+  const problem = checkNickname(nickname, slang);
+  if (problem) throw new HttpsError('invalid-argument', problem);
+  const count = (await db.collection(`households/${household}/kids`).count().get()).data().count;
+  if (count >= 6) throw new HttpsError('resource-exhausted', 'Up to 6 kids per family');
+  if (!(await db.doc(`households/${household}`).get()).exists) {
+    await db.doc(`households/${household}`).set({ parentEmail: req.auth.token.email || '', createdAt: FieldValue.serverTimestamp(), banned: false });
+  }
+  const batch = db.batch();
+  addKidToBatch(batch, household, nickname);
+  await batch.commit();
   return { ok: true };
 });
 

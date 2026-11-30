@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   watchSession, sendParentLink, finishParentLink, submitParentRequest, getMyRequest,
-  approvePairing, refreshClaims, parentSignOut, watchKids,
+  approvePairing, refreshClaims, parentSignOut, watchKids, addKid,
 } from '../lib/api.js';
 import { checkNickname } from '../lib/slang.js';
 import { DEFAULT_SLANG } from '../config/catalog.js';
@@ -91,6 +91,28 @@ function RequestForm({ session, onSent }) {
   );
 }
 
+function AddKid({ count }) {
+  const [name, setName] = useState('');
+  const [msg, setMsg] = useState('');
+  if (count >= 6) return null;
+  return (
+    <form onSubmit={async (e) => {
+      e.preventDefault();
+      const bad = checkNickname(name, DEFAULT_SLANG);
+      if (bad) { setMsg(bad); return; }
+      try { await addKid(name.trim()); setName(''); setMsg('Added!'); } catch (err) { setMsg(err.message); }
+    }}>
+      <label htmlFor="newkid">Add a kid (nickname, no real names)</label>
+      <div className="row">
+        <input id="newkid" type="text" maxLength={12} value={name} placeholder="Nugget Ninja"
+          onChange={(e) => { setName(e.target.value); setMsg(''); }} style={{ flex: '1 1 160px' }} />
+        <button className="small" type="submit">Add</button>
+      </div>
+      {msg && <p role="status">{msg}</p>}
+    </form>
+  );
+}
+
 function PairDevice({ household }) {
   const [code, setCode] = useState('');
   const [msg, setMsg] = useState('');
@@ -112,7 +134,9 @@ function PairDevice({ household }) {
       </form>
       <div className="panel">
         <h3>Your kids</h3>
+        {kids.length === 0 && <p className="muted">No kids added yet.</p>}
         <ul>{kids.map((k) => <li key={k.id}>{k.nickname} · {k.tickets ?? 0} tickets</li>)}</ul>
+        <AddKid count={kids.length} />
       </div>
     </>
   );
