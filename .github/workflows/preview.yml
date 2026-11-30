@@ -4,7 +4,6 @@ on: pull_request
 permissions:
   contents: read
   pull-requests: write
-  checks: write
 
 jobs:
   preview:
@@ -19,10 +18,37 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # Posts a preview link as a comment on the pull request. Links expire after 7 days.
-      - uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          projectId: brain-rot-59f0f
-          expires: 7d
+      - name: Set up Firebase sign-in
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python3 .github/scripts/clean_service_account.py
+      - name: Test Google sign-in
+        run: |
+          pip install --quiet google-auth requests
+          python3 - <<'PY'
+          import json, os
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          info = json.load(open(os.environ['GOOGLE_APPLICATION_CREDENTIALS']))
+          print('Key id ends with', info.get('private_key_id', '')[-6:], '| account', info['client_email'].split('@')[0])
+          creds = service_account.Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/cloud-platform'])
+          try:
+              creds.refresh(Request())
+              print('Google sign-in works')
+          except Exception as e:
+              print('Google sign-in failed:', e)
+              raise SystemExit(1)
+          PY
+      - name: Deploy preview (link expires after 7 days)
+        id: deploy
+        run: |
+          npx --yes firebase-tools@13 hosting:channel:deploy "pr${{ github.event.number }}" \
+            --expires 7d --project brain-rot-59f0f --json > deploy.json || { cat deploy.json; exit 1; }
+          url=$(python3 -c "import json;r=json.load(open('deploy.json'))['result'];print(next(iter(r.values()))['url'])")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Comment the preview link
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api --silent "repos/${{ github.repository }}/issues/${{ github.event.number }}/comments" \
+            -f body="Preview is ready: ${{ steps.deploy.outputs.url }} (expires in 7 days)"

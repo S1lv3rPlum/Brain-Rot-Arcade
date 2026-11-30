@@ -21,12 +21,15 @@ jobs:
       - name: Install functions dependencies
         working-directory: functions
         run: npm ci
-      - name: Deploy hosting, rules, and functions
+      - name: Set up Firebase sign-in
         env:
-          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python3 .github/scripts/clean_service_account.py
+      - name: Deploy website and security rules
+        run: npx --yes firebase-tools@13 deploy --only hosting,firestore,database --project brain-rot-59f0f --non-interactive --force
+      - name: Deploy server code (needs the Blaze plan)
+        env:
           ADMIN_EMAIL: ${{ secrets.ADMIN_EMAIL }}
         run: |
-          echo "$FIREBASE_SERVICE_ACCOUNT" > "$RUNNER_TEMP/sa.json"
-          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
           echo "ADMIN_EMAIL=$ADMIN_EMAIL" > functions/.env
-          npx --yes firebase-tools@13 deploy --project brain-rot-59f0f --non-interactive --force
+          npx --yes firebase-tools@13 deploy --only functions --project brain-rot-59f0f --non-interactive --force
