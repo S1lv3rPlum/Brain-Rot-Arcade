@@ -19,7 +19,7 @@ A private, invite-only 3D hangout where kids walk around as goofy characters, pl
 
 **Temporary world layout:** buildings sit in a ring around the plaza until the real map is ready. Only `src/world/layout.js` needs to change.
 
-**Demo mode:** with no Firebase settings, the app runs on its own and saves to the device only. Preview links work before Firebase is set up.
+**Demo mode:** run locally with `VITE_DEMO=1` to use the app without Firebase (saves to the device only).
 
 ## Release a game
 
@@ -31,26 +31,21 @@ In `src/config/games.js`, change the game's `status` and merge the pull request:
 
 ## One-time setup (all in a browser)
 
-1. **Create the Firebase project** at console.firebase.google.com and switch it to the Blaze (pay-as-you-go) plan. Set a budget alert in Google Cloud Billing.
-2. **Turn on:** Authentication (providers: Email link, and Anonymous), Firestore, Realtime Database, and Hosting.
-3. **Add a web app** in Project settings and copy its config values.
-4. **Make a service account key:** Project settings → Service accounts → Generate new private key.
-5. **Add GitHub repository secrets** (Settings → Secrets and variables → Actions):
+The Firebase project is `brain-rot-59f0f`, and its web config is already in `src/lib/firebase.js`.
+
+1. **Blaze plan:** switch the project to pay-as-you-go (needed for Cloud Functions), then set a budget alert in Google Cloud Billing.
+2. **Turn on:** Authentication (sign-in providers: Email link and Anonymous), Firestore, Realtime Database (location: United States), and Hosting.
+3. **Make a service account key:** Project settings → Service accounts → Generate new private key. Keep this file private.
+4. **Add two GitHub repository secrets** (Settings → Secrets and variables → Actions):
 
    | Secret | Value |
    | --- | --- |
    | `FIREBASE_SERVICE_ACCOUNT` | The whole service account JSON file |
-   | `FIREBASE_PROJECT_ID` | Your project ID |
-   | `VITE_FIREBASE_API_KEY` | `apiKey` from the web app config |
-   | `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-   | `VITE_FIREBASE_DATABASE_URL` | `databaseURL` |
-   | `VITE_FIREBASE_APP_ID` | `appId` |
    | `ADMIN_EMAIL` | The admin's email address |
 
-6. **Authorized domains:** in Authentication → Settings, add your hosting domain if it isn't listed.
-7. **Merge to `main`** and the Deploy workflow publishes everything.
-8. **Become admin:** open `/admin`, sign in with the admin email, and tap "Make me admin."
-9. **Add your own kids:** open `/parent`, send a join request, then approve it in `/admin`.
+5. **Merge to `main`** and the Deploy workflow publishes everything.
+6. **Become admin:** open `/admin`, sign in with the admin email, and tap "Make me admin."
+7. **Add your own kids:** open `/parent`, send a join request, then approve it in `/admin`.
 
 ## Day to day
 
