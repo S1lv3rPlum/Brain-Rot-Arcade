@@ -22,6 +22,23 @@ jobs:
         env:
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: python3 .github/scripts/clean_service_account.py
+      - name: Test Google sign-in
+        run: |
+          pip install --quiet google-auth requests
+          python3 - <<'PY'
+          import json, os
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+          info = json.load(open(os.environ['GOOGLE_APPLICATION_CREDENTIALS']))
+          print('Key id ends with', info.get('private_key_id', '')[-6:], '| account', info['client_email'].split('@')[0])
+          creds = service_account.Credentials.from_service_account_info(info, scopes=['https://www.googleapis.com/auth/cloud-platform'])
+          try:
+              creds.refresh(Request())
+              print('Google sign-in works')
+          except Exception as e:
+              print('Google sign-in failed:', e)
+              raise SystemExit(1)
+          PY
       - name: Deploy preview (link expires after 7 days)
         id: deploy
         run: |
