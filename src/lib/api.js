@@ -210,6 +210,7 @@ export async function getMyRequest(uid) {
   return s.exists() ? s.data() : null;
 }
 
+export const addKid = (nickname) => (DEMO ? Promise.resolve({ ok: true }) : call('addKid', { nickname }));
 export const approvePairing = (code) => (DEMO ? Promise.resolve({ ok: true }) : call('approvePairing', { code }));
 export const parentSignOut = () => (DEMO ? Promise.resolve() : signOut(auth));
 
