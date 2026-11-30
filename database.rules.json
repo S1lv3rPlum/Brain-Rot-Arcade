@@ -1,0 +1,20 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "presence": {
+      ".read": "auth != null && auth.token.household != null",
+      "$kid": {
+        ".write": "auth != null && auth.token.household != null && (!data.exists() || data.child('household').val() === auth.token.household) && (!newData.exists() || newData.child('household').val() === auth.token.household)",
+        ".validate": "!newData.exists() || newData.hasChildren(['household', 'x', 'z', 't'])",
+        "x": { ".validate": "newData.isNumber()" },
+        "z": { ".validate": "newData.isNumber()" },
+        "rot": { ".validate": "newData.isNumber()" },
+        "emote": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 50" },
+        "chat": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 200" },
+        "$other": { ".validate": "$other === 'household'" },
+        "t": { ".validate": "newData.isNumber()" }
+      }
+    }
+  }
+}

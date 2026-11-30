@@ -1,0 +1,49 @@
+// The games list. Change a game's `status` here, merge the pull request,
+// and the deploy updates the world:
+//   'coming-soon' -> construction site for everyone
+//   'in-test'     -> open for beta testers only (test leaderboard)
+//   'released'    -> open for everyone
+//   'hidden'      -> not shown at all (future ideas)
+//
+// `maxScore` is a sanity cap the server uses to reject impossible scores.
+// `ticketsPerPoint` turns a score into tickets.
+// `scoreOrder`: 'high' = bigger is better, 'low' = smaller is better (reaction time).
+
+export const GAMES = [
+  { id: 'flappy-nugget', name: 'Flappy Nugget', era: '2013 mobile', building: 'Tower of french fry pipes', color: '#f5b83d', status: 'in-test', maxScore: 500, ticketsPerPoint: 2, scoreOrder: 'high' },
+  { id: 'aura-maze', name: 'Aura Maze', era: '1980 arcade', building: 'Glowing arcade cabinet', color: '#3d6bff', status: 'coming-soon', maxScore: 200000, ticketsPerPoint: 0.01, scoreOrder: 'high' },
+  { id: 'aura-army', name: 'Aura Army', era: '2020s mobile 3D', building: 'Castle gate', color: '#ff5c8a', status: 'coming-soon', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
+  { id: 'fanum-tax', name: 'Fanum Tax', era: '1980s 8-bit', building: 'Giant fry box', color: '#e8402f', status: 'coming-soon', maxScore: 5000, ticketsPerPoint: 0.5, scoreOrder: 'high' },
+  { id: 'splat-art', name: 'Splat Art', era: '2000s Flash game', building: 'Paint-splattered studio', color: '#9b5cff', status: 'coming-soon', maxScore: 100, ticketsPerPoint: 3, scoreOrder: 'high' },
+  { id: 'black-hole-rizz', name: 'Black Hole Rizz', era: 'Modern 3D', building: 'Giant hole with a warning sign', color: '#222244', status: 'coming-soon', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
+  { id: 'nugget-kart', name: 'Nugget Kart', era: '1990s PlayStation', building: 'Racetrack stadium', color: '#2fbf71', status: 'coming-soon', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
+  { id: 'rizz-reflex', name: 'Rizz Reflex', era: '1970s Pong', building: 'Stage with a spotlight', color: '#ffffff', status: 'hidden', maxScore: 2000, ticketsPerPoint: 0, scoreOrder: 'low' },
+  { id: 'sus-invaders', name: 'Sus Invaders', era: '1978 arcade', building: 'Flying saucer', color: '#3cff6a', status: 'hidden', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
+  { id: 'ohio-crossing', name: 'Ohio Crossing', era: 'Atari 2600', building: 'Giant crosswalk sign', color: '#ffcc00', status: 'hidden', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
+  { id: 'barrel-brainrot', name: 'Barrel Brainrot', era: '1980s home computer', building: 'Construction tower', color: '#c06a2b', status: 'hidden', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
+  { id: 'ohio-dodge', name: 'Ohio Dodge', era: '1980s neon vector', building: 'Wobbly skyscraper', color: '#00e5ff', status: 'hidden', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
+  { id: 'block-rot', name: 'Block Rot', era: '1989 Game Boy', building: 'Tower of stacked blocks', color: '#8bac0f', status: 'hidden', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
+  { id: 'mewing-memory', name: 'Mewing Memory', era: '1990s 16-bit', building: 'Mirror house', color: '#ff8ad8', status: 'hidden', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
+  { id: 'aura-farmer', name: 'Aura Farmer', era: 'Game Boy Color', building: 'Glowing barn', color: '#ffd166', status: 'hidden', maxScore: 1000000, ticketsPerPoint: 0.002, scoreOrder: 'high' },
+  { id: 'brain-rot-quiz', name: 'Brain Rot Quiz', era: 'Windows 95', building: 'Game show studio', color: '#008080', status: 'hidden', maxScore: 1000, ticketsPerPoint: 1, scoreOrder: 'high' },
+  { id: 'sigma-snake', name: 'Sigma Snake', era: 'Nokia phone', building: 'Snake tower', color: '#9bbc0f', status: 'hidden', maxScore: 1000, ticketsPerPoint: 1, scoreOrder: 'high' },
+];
+
+export const gameById = (id) => GAMES.find((g) => g.id === id);
+
+// What a given player can do with a building.
+export function buildingState(game, { isBeta = false } = {}) {
+  if (!game || game.status === 'hidden') return 'none';
+  if (game.status === 'released') return 'open';
+  if (game.status === 'in-test') return isBeta ? 'test' : 'construction';
+  return 'construction';
+}
+
+// Which leaderboard a score goes to: in-test games use a separate test board.
+export const boardKind = (game) => (game.status === 'in-test' ? 'test' : 'live');
+
+export function ticketsForScore(game, score) {
+  if (!game || !Number.isFinite(score) || score <= 0) return 0;
+  const capped = Math.min(score, game.maxScore);
+  return Math.max(1, Math.floor(capped * game.ticketsPerPoint));
+}

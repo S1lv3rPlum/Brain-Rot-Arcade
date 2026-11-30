@@ -1,0 +1,238 @@
+// One data layer for the whole app. Each function works against Firebase,
+// or against this device only when running in demo mode.
+import {
+  signInAnonymously, onIdTokenChanged, sendSignInLinkToEmail,
+  isSignInWithEmailLink, signInWithEmailLink, signOut,
+} from 'firebase/auth';
+import {
+  doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where,
+  orderBy, limit, getDocs, serverTimestamp, addDoc,
+} from 'firebase/firestore';
+import { ref, set, onValue, onDisconnect, remove } from 'firebase/database';
+import { httpsCallable } from 'firebase/functions';
+import { DEMO, auth, db, rtdb, fns } from './firebase.js';
+import { load, save } from './storage.js';
+import { DEFAULT_CHARACTER, DEFAULT_SLANG, DEFAULT_QUICK_CHAT, STARTER_TICKETS, auraLevel } from '../config/catalog.js';
+import { gameById, ticketsForScore, boardKind } from '../config/games.js';
+import { periodKeys } from './periods.js';
+
+const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
+
+// ---------- Demo mode (this device only) ----------
+const DEMO_HH = 'demo-household';
+const demoKids = () => load('bra.demoKids', [
+  { id: 'demo-kid', nickname: 'Nugget Kid', character: DEFAULT_CHARACTER, tickets: STARTER_TICKETS, lifetimeTickets: 0, beta: true, trophies: [] },
+]);
+const saveDemoKids = (kids) => save('bra.demoKids', kids);
+
+// ---------- Device session ----------
+// Calls back with { uid, household, isParent, isAdmin } whenever sign-in changes.
+export function watchSession(cb) {
+  if (DEMO) {
+    cb({ uid: 'demo', household: DEMO_HH, isParent: true, isAdmin: true, email: 'demo@example.com' });
+    return () => {};
+  }
+  return onIdTokenChanged(auth, async (user) => {
+    if (!user) return cb(null);
+    const t = await user.getIdTokenResult();
+    cb({
+      uid: user.uid,
+      email: user.email,
+      household: t.claims.household || null,
+      isParent: !!t.claims.parent,
+      isAdmin: !!t.claims.admin,
+    });
+  });
+}
+
+export async function refreshClaims() {
+  if (DEMO || !auth.currentUser) return;
+  await auth.currentUser.getIdToken(true);
+}
+
+export async function startDeviceSession() {
+  if (DEMO || auth.currentUser) return;
+  await signInAnonymously(auth);
+}
+
+// Kid device: make a 4-digit code and wait for a parent to approve it.
+export async function createPairingCode(onApproved) {
+  if (DEMO) return { code: '0000', stop: () => {} };
+  for (let tries = 0; tries < 8; tries++) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    try {
+      await setDoc(doc(db, 'pairing', code), { deviceUid: auth.currentUser.uid, status: 'waiting', createdAt: serverTimestamp() });
+      const stop = onSnapshot(doc(db, 'pairing', code), async (s) => {
+        if (s.exists() && s.data().status === 'approved') {
+          stop();
+          await auth.currentUser.getIdToken(true);
+          deleteDoc(doc(db, 'pairing', code)).catch(() => {});
+          onApproved();
+        }
+      });
+      return { code, stop };
+    } catch {
+      // Code already taken; try another.
+    }
+  }
+  throw new Error('Could not make a code. Try again.');
+}
+
+// ---------- Kids ----------
+export function watchKids(household, cb) {
+  if (DEMO) {
+    cb(demoKids());
+    const t = setInterval(() => cb(demoKids()), 1000);
+    return () => clearInterval(t);
+  }
+  return onSnapshot(collection(db, 'households', household, 'kids'), (s) =>
+    cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))));
+}
+
+export async function updateKid(household, kidId, fields) {
+  if (DEMO) {
+    saveDemoKids(demoKids().map((k) => (k.id === kidId ? { ...k, ...fields } : k)));
+    return;
+  }
+  await updateDoc(doc(db, 'households', household, 'kids', kidId), fields);
+}
+
+// ---------- Scores ----------
+export async function submitScore(household, kid, gameId, score) {
+  if (DEMO) {
+    const game = gameById(gameId);
+    const tickets = ticketsForScore(game, score);
+    const kids = demoKids().map((k) => (k.id === kid.id
+      ? { ...k, tickets: (k.tickets || 0) + tickets, lifetimeTickets: (k.lifetimeTickets || 0) + tickets }
+      : k));
+    saveDemoKids(kids);
+    const boards = load('bra.demoBoards', {});
+    for (const p of Object.values(periodKeys())) {
+      const key = `${gameId}__${boardKind(game)}__${p}`;
+      const prev = boards[key]?.[kid.id]?.score;
+      if (prev == null || score > prev) boards[key] = { ...(boards[key] || {}), [kid.id]: { nickname: kid.nickname, score } };
+    }
+    save('bra.demoBoards', boards);
+    const me = kids.find((k) => k.id === kid.id);
+    return { tickets, auraLevel: auraLevel(me.lifetimeTickets) };
+  }
+  return call('submitScore', { kidId: kid.id, gameId, score });
+}
+
+export async function topScores(gameId, period = 'week', n = 10) {
+  const game = gameById(gameId);
+  const key = `${gameId}__${boardKind(game)}__${periodKeys()[period]}`;
+  const desc = game.scoreOrder !== 'low';
+  if (DEMO) {
+    const rows = Object.values(load('bra.demoBoards', {})[key] || {});
+    return rows.sort((a, b) => (desc ? b.score - a.score : a.score - b.score)).slice(0, n);
+  }
+  const q = query(collection(db, 'boards', key, 'entries'), orderBy('score', desc ? 'desc' : 'asc'), limit(n));
+  return (await getDocs(q)).docs.map((d) => d.data());
+}
+
+// ---------- Settings, slang, quick-chat ----------
+export function watchConfig(cb) {
+  const defaults = { slang: DEFAULT_SLANG, quickChat: DEFAULT_QUICK_CHAT, voiceEnabled: false, openHours: null };
+  if (DEMO) {
+    cb({ ...defaults, ...load('bra.demoConfig', {}) });
+    return () => {};
+  }
+  return onSnapshot(doc(db, 'config', 'main'), (s) => cb({ ...defaults, ...(s.exists() ? s.data() : {}) }), () => cb(defaults));
+}
+
+export async function saveConfig(fields) {
+  if (DEMO) return save('bra.demoConfig', { ...load('bra.demoConfig', {}), ...fields });
+  await setDoc(doc(db, 'config', 'main'), fields, { merge: true });
+}
+
+// ---------- World presence ----------
+export function joinPresence(kidId, household) {
+  if (DEMO || !rtdb) return { update: () => {}, leave: () => {} };
+  const r = ref(rtdb, `presence/${kidId}`);
+  onDisconnect(r).remove();
+  return {
+    update: (s) => set(r, { household, x: s.x, z: s.z, rot: s.rot, emote: s.emote ?? 0, chat: s.chat ?? 0, t: Date.now() }).catch(() => {}),
+    leave: () => remove(r).catch(() => {}),
+  };
+}
+
+export function watchPresence(cb) {
+  if (DEMO || !rtdb) {
+    cb({});
+    return () => {};
+  }
+  return onValue(ref(rtdb, 'presence'), (s) => cb(s.val() || {}));
+}
+
+export async function getPlayer(kidId) {
+  if (DEMO) return null;
+  const s = await getDoc(doc(db, 'players', kidId));
+  return s.exists() ? s.data() : null;
+}
+
+export async function sendReport(household, fromKid, aboutKid, reason) {
+  if (DEMO) return;
+  await addDoc(collection(db, 'reports'), { household, fromKid, aboutKid, reason, at: serverTimestamp() });
+}
+
+// ---------- Parents ----------
+export async function sendParentLink(email, returnPath = '/parent') {
+  save('bra.parentEmail', email);
+  if (DEMO) return;
+  await sendSignInLinkToEmail(auth, email, { url: window.location.origin + returnPath, handleCodeInApp: true });
+}
+
+export async function finishParentLink() {
+  if (DEMO || !isSignInWithEmailLink(auth, window.location.href)) return false;
+  const email = load('bra.parentEmail', null) || window.prompt?.('Confirm your email');
+  if (!email) return false;
+  await signInWithEmailLink(auth, email, window.location.href);
+  window.history.replaceState(null, '', window.location.pathname);
+  return true;
+}
+
+export async function submitParentRequest(session, kids) {
+  if (DEMO) return;
+  await setDoc(doc(db, 'requests', session.uid), {
+    email: session.email, kids, agreed: true, status: 'pending', createdAt: serverTimestamp(),
+  });
+}
+
+export async function getMyRequest(uid) {
+  if (DEMO) return null;
+  const s = await getDoc(doc(db, 'requests', uid));
+  return s.exists() ? s.data() : null;
+}
+
+export const approvePairing = (code) => (DEMO ? Promise.resolve({ ok: true }) : call('approvePairing', { code }));
+export const parentSignOut = () => (DEMO ? Promise.resolve() : signOut(auth));
+
+// ---------- Admin ----------
+export const claimAdmin = () => (DEMO ? Promise.resolve({ ok: true }) : call('claimAdmin', {}));
+export const approveParent = (uid) => call('approveParent', { uid });
+export const adminSetKid = (data) => (DEMO ? Promise.resolve() : call('adminSetKid', data));
+export const adminSetBan = (household, banned) => call('adminSetBan', { household, banned });
+
+export function watchRequests(cb) {
+  if (DEMO) {
+    cb([]);
+    return () => {};
+  }
+  return onSnapshot(query(collection(db, 'requests'), where('status', '==', 'pending')), (s) =>
+    cb(s.docs.map((d) => ({ uid: d.id, ...d.data() }))));
+}
+
+export async function listHouseholds() {
+  if (DEMO) return [{ id: DEMO_HH, parentEmail: 'demo@example.com', banned: false, kids: demoKids() }];
+  const hs = await getDocs(collection(db, 'households'));
+  return Promise.all(hs.docs.map(async (h) => {
+    const kids = await getDocs(collection(db, 'households', h.id, 'kids'));
+    return { id: h.id, ...h.data(), kids: kids.docs.map((k) => ({ id: k.id, ...k.data() })) };
+  }));
+}
+
+export async function listReports() {
+  if (DEMO) return [];
+  return (await getDocs(collection(db, 'reports'))).docs.map((d) => ({ id: d.id, ...d.data() }));
+}

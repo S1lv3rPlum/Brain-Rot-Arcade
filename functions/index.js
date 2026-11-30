@@ -1,0 +1,173 @@
+// Cloud Functions for Brain Rot Arcade.
+// Set ADMIN_EMAIL (Renee's email) as a GitHub secret; the deploy workflow writes it to functions/.env.
+
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
+import { getDatabase } from 'firebase-admin/database';
+import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { defineString } from 'firebase-functions/params';
+import { judgeScore, isBetter } from './scoring.js';
+import { STARTER_TICKETS, DEFAULT_CHARACTER, auraLevel } from './shared/catalog.js';
+
+initializeApp();
+const db = getFirestore();
+const ADMIN_EMAIL = defineString('ADMIN_EMAIL');
+const PAIRING_MINUTES = 10;
+
+const requireAdmin = (req) => {
+  if (!req.auth?.token?.admin) throw new HttpsError('permission-denied', 'Admin only');
+};
+const requireParent = (req) => {
+  if (!req.auth?.token?.parent) throw new HttpsError('permission-denied', 'Approved parents only');
+  return req.auth.token.household;
+};
+const requireHousehold = async (req) => {
+  const h = req.auth?.token?.household;
+  if (!h) throw new HttpsError('permission-denied', 'Device not paired');
+  const snap = await db.doc(`households/${h}`).get();
+  if (!snap.exists || snap.data().banned) throw new HttpsError('permission-denied', 'Not allowed');
+  return h;
+};
+
+// Renee signs in with her email link once, then calls this to become admin.
+export const claimAdmin = onCall(async (req) => {
+  const t = req.auth?.token;
+  if (!t?.email_verified || t.email.toLowerCase() !== ADMIN_EMAIL.value().toLowerCase()) {
+    throw new HttpsError('permission-denied', 'Not the admin email');
+  }
+  await getAuth().setCustomUserClaims(req.auth.uid, { admin: true, parent: true, household: req.auth.uid });
+  const h = db.doc(`households/${req.auth.uid}`);
+  if (!(await h.get()).exists) await h.set({ parentEmail: t.email, createdAt: FieldValue.serverTimestamp(), banned: false });
+  return { ok: true };
+});
+
+// Renee approves a pending parent: creates the household and each kid's profile.
+export const approveParent = onCall(async (req) => {
+  requireAdmin(req);
+  const uid = String(req.data?.uid || '');
+  const reqRef = db.doc(`requests/${uid}`);
+  const r = await reqRef.get();
+  if (!r.exists) throw new HttpsError('not-found', 'Request not found');
+  const { email, kids } = r.data();
+
+  const batch = db.batch();
+  batch.set(db.doc(`households/${uid}`), { parentEmail: email, createdAt: FieldValue.serverTimestamp(), banned: false });
+  for (const nickname of kids.slice(0, 6)) {
+    const kidRef = db.collection(`households/${uid}/kids`).doc();
+    batch.set(kidRef, {
+      nickname: String(nickname).slice(0, 12),
+      character: DEFAULT_CHARACTER,
+      tickets: STARTER_TICKETS,
+      lifetimeTickets: 0,
+      inventory: [],
+      trophies: [],
+      trophyCase: [],
+      hidden: [],
+      doorLocked: false,
+      beta: false,
+      voiceAllowed: false,
+      createdAt: FieldValue.serverTimestamp(),
+    });
+  }
+  batch.update(reqRef, { status: 'approved', approvedAt: FieldValue.serverTimestamp() });
+  await batch.commit();
+  // Keep any existing claims (Renee approving her own family keeps admin).
+  const existing = (await getAuth().getUser(uid)).customClaims || {};
+  await getAuth().setCustomUserClaims(uid, { ...existing, parent: true, household: uid });
+  return { ok: true };
+});
+
+// A parent types the 4-digit code shown on their kid's device.
+export const approvePairing = onCall(async (req) => {
+  const household = requireParent(req);
+  const code = String(req.data?.code || '').replace(/\D/g, '');
+  const ref = db.doc(`pairing/${code}`);
+  const snap = await ref.get();
+  if (!snap.exists || snap.data().status !== 'waiting') throw new HttpsError('not-found', 'Code not found. Check the number on the device.');
+  const ageMin = (Date.now() - snap.data().createdAt.toMillis()) / 60000;
+  if (ageMin > PAIRING_MINUTES) throw new HttpsError('deadline-exceeded', 'That code expired. Tap "New code" on the device.');
+  await getAuth().setCustomUserClaims(snap.data().deviceUid, { household, device: true });
+  await ref.update({ status: 'approved', household });
+  return { ok: true };
+});
+
+// Games call this at the end of a round.
+export const submitScore = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId, gameId } = req.data || {};
+  const score = Number(req.data?.score);
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+
+  return db.runTransaction(async (tx) => {
+    const kidSnap = await tx.get(kidRef);
+    if (!kidSnap.exists) throw new HttpsError('not-found', 'Player not found');
+    const kid = kidSnap.data();
+    const verdict = judgeScore({ gameId, score, kid });
+    if (!verdict.ok) throw new HttpsError('failed-precondition', verdict.reason);
+
+    const entryRefs = verdict.boards.map((b) => db.doc(`boards/${b}/entries/${kidId}`));
+    const entries = await Promise.all(entryRefs.map((r) => tx.get(r)));
+    entries.forEach((e, i) => {
+      if (isBetter(verdict.game, score, e.exists ? e.data().score : null)) {
+        tx.set(entryRefs[i], { nickname: kid.nickname, score, household, at: FieldValue.serverTimestamp() });
+      }
+    });
+
+    const lifetime = (kid.lifetimeTickets || 0) + verdict.tickets;
+    const updates = {
+      tickets: FieldValue.increment(verdict.tickets),
+      lifetimeTickets: lifetime,
+      lastScoreAt: Timestamp.now(),
+    };
+    if (verdict.game.status === 'in-test' && !(kid.trophies || []).includes('beta-tester')) {
+      updates.trophies = FieldValue.arrayUnion('beta-tester');
+    }
+    tx.update(kidRef, updates);
+    return { tickets: verdict.tickets, auraLevel: auraLevel(lifetime) };
+  });
+});
+
+// Admin tools: beta flag, ban/unban, and Renee's test tickets.
+export const adminSetKid = onCall(async (req) => {
+  requireAdmin(req);
+  const { household, kidId, beta, voiceAllowed, addTickets } = req.data || {};
+  const ref = db.doc(`households/${household}/kids/${kidId}`);
+  const u = {};
+  if (typeof beta === 'boolean') u.beta = beta;
+  if (typeof voiceAllowed === 'boolean') u.voiceAllowed = voiceAllowed;
+  if (Number.isFinite(addTickets)) u.tickets = FieldValue.increment(addTickets);
+  await ref.update(u);
+  return { ok: true };
+});
+
+export const adminSetBan = onCall(async (req) => {
+  requireAdmin(req);
+  const { household, banned } = req.data || {};
+  await db.doc(`households/${household}`).update({ banned: !!banned });
+  if (banned) {
+    // Remove their dots from the world right away.
+    const kids = await db.collection(`households/${household}/kids`).get();
+    await Promise.all(kids.docs.map((k) => getDatabase().ref(`presence/${k.id}`).remove()));
+  }
+  return { ok: true };
+});
+
+// Mirror what friends are allowed to see into players/{kid}.
+export const mirrorPlayer = onDocumentWritten('households/{h}/kids/{kid}', async (event) => {
+  const ref = db.doc(`players/${event.params.kid}`);
+  const after = event.data?.after;
+  if (!after?.exists) return ref.delete();
+  const k = after.data();
+  return ref.set({
+    household: event.params.h,
+    nickname: k.nickname,
+    character: k.character || DEFAULT_CHARACTER,
+    outfit: k.outfit || {},
+    house: k.house || null,
+    doorLocked: !!k.doorLocked,
+    trophyCase: k.trophyCase || [],
+    auraLevel: auraLevel(k.lifetimeTickets || 0),
+  });
+});

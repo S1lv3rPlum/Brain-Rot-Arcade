@@ -1,0 +1,180 @@
+import { useEffect, useState } from 'react';
+import {
+  watchSession, sendParentLink, finishParentLink, claimAdmin, refreshClaims, watchRequests, approveParent,
+  listHouseholds, adminSetKid, adminSetBan, watchConfig, saveConfig, listReports,
+} from '../lib/api.js';
+
+function Requests() {
+  const [rows, setRows] = useState([]);
+  useEffect(() => watchRequests(setRows), []);
+  return (
+    <div className="panel">
+      <h2>New parents {rows.length > 0 && <span className="pill" style={{ background: 'var(--gum)' }}>{rows.length}</span>}</h2>
+      {rows.length === 0 && <p className="muted">No requests waiting.</p>}
+      {rows.map((r) => (
+        <div key={r.uid} className="row" style={{ justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid rgba(255,255,255,.1)' }}>
+          <div><b>{r.email}</b><div className="muted small">Kids: {r.kids.join(', ')}</div></div>
+          <button className="small" onClick={() => approveParent(r.uid)}>Approve</button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Players() {
+  const [hhs, setHhs] = useState(null);
+  const load = () => listHouseholds().then(setHhs);
+  useEffect(() => { load(); }, []);
+  if (!hhs) return <div className="panel">Loading players…</div>;
+  const nick = (id) => hhs.flatMap((h) => h.kids).find((k) => k.id === id)?.nickname || id;
+  return (
+    <div className="panel">
+      <h2>Families and players</h2>
+      {hhs.map((h) => (
+        <div key={h.id} style={{ marginBottom: 18 }}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <b>{h.parentEmail}{h.banned ? ' (removed)' : ''}</b>
+            <button className={`small ${h.banned ? 'secondary' : 'pink'}`} onClick={async () => { await adminSetBan(h.id, !h.banned); load(); }}>
+              {h.banned ? 'Let back in' : 'Remove family'}
+            </button>
+          </div>
+          <div className="scroll">
+            <table>
+              <thead><tr><th>Player</th><th>Tickets</th><th>Beta</th><th>Hidden by them</th><th>Test tools</th></tr></thead>
+              <tbody>
+                {h.kids.map((k) => (
+                  <tr key={k.id}>
+                    <td>{k.nickname}</td>
+                    <td>{k.tickets ?? 0}</td>
+                    <td><input type="checkbox" checked={!!k.beta} style={{ width: 24, height: 24 }}
+                      onChange={async (e) => { await adminSetKid({ household: h.id, kidId: k.id, beta: e.target.checked }); load(); }} /></td>
+                    <td className="small">{(k.hidden || []).map(nick).join(', ') || 'None'}</td>
+                    <td><button className="secondary small" onClick={async () => { await adminSetKid({ household: h.id, kidId: k.id, addTickets: 500 }); load(); }}>+500 tickets</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ListEditor({ title, hint, items, render, onAdd, addLabel }) {
+  const [text, setText] = useState('');
+  return (
+    <div className="panel">
+      <h2>{title}</h2>
+      <p className="muted small">{hint}</p>
+      <div className="row">{items.map(render)}</div>
+      <form className="row" style={{ marginTop: 12 }} onSubmit={(e) => { e.preventDefault(); if (text.trim()) { onAdd(text.trim()); setText(''); } }}>
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={addLabel} style={{ flex: '1 1 180px' }} />
+        <button className="small" type="submit">Add</button>
+      </form>
+    </div>
+  );
+}
+
+function Settings() {
+  const [cfg, setCfg] = useState(null);
+  useEffect(() => watchConfig(setCfg), []);
+  if (!cfg) return null;
+  const update = (fields) => { setCfg({ ...cfg, ...fields }); saveConfig(fields); };
+  const hours = cfg.openHours || { start: '', end: '', days: [0, 1, 2, 3, 4, 5, 6] };
+  return (
+    <>
+      <ListEditor
+        title="Slang list"
+        hint="Tap to turn a phrase on or off. Off phrases are removed from quick-chat and blocked in nicknames."
+        items={cfg.slang}
+        addLabel="New phrase"
+        render={(s) => (
+          <button key={s.phrase} className={`chip ${s.on ? 'on' : ''}`} aria-pressed={s.on}
+            onClick={() => update({ slang: cfg.slang.map((x) => (x.phrase === s.phrase ? { ...x, on: !x.on } : x)) })}>
+            {s.phrase}
+          </button>
+        )}
+        onAdd={(p) => update({ slang: [...cfg.slang, { phrase: p, on: true }] })}
+      />
+      <ListEditor
+        title="Quick-chat phrases"
+        hint="The only words kids can send. Tap a phrase to remove it. New phrases go at the end so old ones keep their place."
+        items={cfg.quickChat}
+        addLabel="New phrase"
+        render={(p) => <button key={p} className="chip on" onClick={() => update({ quickChat: cfg.quickChat.map((x) => (x === p ? '' : x)) })}>{p || '(removed)'}</button>}
+        onAdd={(p) => update({ quickChat: [...cfg.quickChat, p] })}
+      />
+      <div className="panel">
+        <h2>Open hours</h2>
+        <p className="muted small">New York time. Leave blank to stay open all the time.</p>
+        <div className="row">
+          <label>Opens <input type="text" value={hours.start} placeholder="07:00" onChange={(e) => update({ openHours: { ...hours, start: e.target.value } })} /></label>
+          <label>Closes <input type="text" value={hours.end} placeholder="20:00" onChange={(e) => update({ openHours: { ...hours, end: e.target.value } })} /></label>
+        </div>
+        <h3 style={{ marginTop: 16 }}>Voice chat</h3>
+        <label className="row" style={{ gap: 10 }}>
+          <input type="checkbox" checked={!!cfg.voiceEnabled} onChange={(e) => update({ voiceEnabled: e.target.checked })} style={{ width: 24, height: 24 }} />
+          Voice chat on (not built yet; stays off)
+        </label>
+      </div>
+    </>
+  );
+}
+
+function Reports() {
+  const [rows, setRows] = useState([]);
+  useEffect(() => { listReports().then(setRows); }, []);
+  return (
+    <div className="panel">
+      <h2>Reports</h2>
+      {rows.length === 0 ? <p className="muted">No reports.</p> : (
+        <ul>{rows.map((r) => <li key={r.id}>{r.fromKid} reported {r.aboutKid}: {r.reason}</li>)}</ul>
+      )}
+    </div>
+  );
+}
+
+export default function AdminPage() {
+  const [session, setSession] = useState(undefined);
+  const [email, setEmail] = useState('');
+  const [msg, setMsg] = useState('');
+  useEffect(() => { finishParentLink().catch((e) => setMsg(e.message)); }, []);
+  useEffect(() => watchSession(setSession), []);
+
+  if (session === undefined) return <div className="admin-screen"><div className="panel">Loading…</div></div>;
+  if (!session?.email) {
+    return (
+      <div className="admin-screen">
+        <form className="panel" onSubmit={async (e) => { e.preventDefault(); await sendParentLink(email, '/admin'); setMsg('Check your email for the sign-in link.'); }}>
+          <h2>Admin sign-in</h2>
+          <label htmlFor="ae">Email</label>
+          <input id="ae" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          <p><button type="submit">Send sign-in link</button></p>
+          {msg && <p>{msg}</p>}
+        </form>
+      </div>
+    );
+  }
+  if (!session.isAdmin) {
+    return (
+      <div className="admin-screen">
+        <div className="panel">
+          <h2>Finish admin setup</h2>
+          <p>Signed in as {session.email}. If this is the admin email, tap below.</p>
+          <button onClick={async () => { try { await claimAdmin(); await refreshClaims(); } catch (e) { setMsg(e.message); } }}>Make me admin</button>
+          {msg && <p className="error">{msg}</p>}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="admin-screen">
+      <div className="panel"><h1 style={{ fontSize: 40 }}>Admin dashboard</h1></div>
+      <Requests />
+      <Players />
+      <Reports />
+      <Settings />
+    </div>
+  );
+}
