@@ -50,5 +50,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh api "repos/${{ github.repository }}/issues/${{ github.event.number }}/comments" \
+          gh api --silent "repos/${{ github.repository }}/issues/${{ github.event.number }}/comments" \
             -f body="Preview is ready: ${{ steps.deploy.outputs.url }} (expires in 7 days)"
