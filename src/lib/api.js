@@ -95,7 +95,12 @@ export async function updateKid(household, kidId, fields) {
     return;
   }
   await updateDoc(doc(db, 'households', household, 'kids', kidId), fields);
+  // Keep the friend-visible copy in step.
+  const shared = Object.fromEntries(Object.entries(fields).filter(([k]) => PUBLIC_FIELDS.includes(k)));
+  if (Object.keys(shared).length) await updateDoc(doc(db, 'players', kidId), shared);
 }
+
+const PUBLIC_FIELDS = ['character', 'outfit', 'house', 'doorLocked', 'trophyCase'];
 
 // ---------- Scores ----------
 export async function submitScore(household, kid, gameId, score) {

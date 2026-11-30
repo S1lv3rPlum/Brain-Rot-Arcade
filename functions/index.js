@@ -6,7 +6,6 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getDatabase } from 'firebase-admin/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
-import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { defineString } from 'firebase-functions/params';
 import { judgeScore, isBetter } from './scoring.js';
 import { STARTER_TICKETS, DEFAULT_CHARACTER, auraLevel } from './shared/catalog.js';
@@ -70,6 +69,17 @@ export const approveParent = onCall(async (req) => {
       voiceAllowed: false,
       createdAt: FieldValue.serverTimestamp(),
     });
+    // What friends can see. Kids keep it updated from the app (see firestore.rules).
+    batch.set(db.doc(`players/${kidRef.id}`), {
+      household: uid,
+      nickname: String(nickname).slice(0, 12),
+      character: DEFAULT_CHARACTER,
+      outfit: {},
+      house: null,
+      doorLocked: false,
+      trophyCase: [],
+      auraLevel: 0,
+    });
   }
   batch.update(reqRef, { status: 'approved', approvedAt: FieldValue.serverTimestamp() });
   await batch.commit();
@@ -125,6 +135,7 @@ export const submitScore = onCall(async (req) => {
       updates.trophies = FieldValue.arrayUnion('beta-tester');
     }
     tx.update(kidRef, updates);
+    tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
     return { tickets: verdict.tickets, auraLevel: auraLevel(lifetime) };
   });
 });
@@ -152,22 +163,4 @@ export const adminSetBan = onCall(async (req) => {
     await Promise.all(kids.docs.map((k) => getDatabase().ref(`presence/${k.id}`).remove()));
   }
   return { ok: true };
-});
-
-// Mirror what friends are allowed to see into players/{kid}.
-export const mirrorPlayer = onDocumentWritten('households/{h}/kids/{kid}', async (event) => {
-  const ref = db.doc(`players/${event.params.kid}`);
-  const after = event.data?.after;
-  if (!after?.exists) return ref.delete();
-  const k = after.data();
-  return ref.set({
-    household: event.params.h,
-    nickname: k.nickname,
-    character: k.character || DEFAULT_CHARACTER,
-    outfit: k.outfit || {},
-    house: k.house || null,
-    doorLocked: !!k.doorLocked,
-    trophyCase: k.trophyCase || [],
-    auraLevel: auraLevel(k.lifetimeTickets || 0),
-  });
 });
