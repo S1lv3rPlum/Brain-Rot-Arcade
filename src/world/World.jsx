@@ -367,7 +367,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
 
         {coachStep && (
           <div className="coach" role="status">
-            <b>Coach Nug:</b> <span>{coachStep.text}</span>
+            <b>Coach Nug:</b> {coachStep.text}
           </div>
         )}
         {toast && <div className="toast">{toast}</div>}
