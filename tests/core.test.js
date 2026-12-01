@@ -89,3 +89,55 @@ describe('aura level', () => {
     expect(auraLevel(10000)).toBe(10);
   });
 });
+
+import { newGame as newFanum, step as stepFanum, tap as tapFanum, holePos, START_FRIES } from '../src/games/fanum-tax/engine.js';
+import { newGame as newMaze, step as stepMaze, steer, MAZE } from '../src/games/aura-maze/engine.js';
+
+describe('Fanum Tax', () => {
+  it('scores taps on hands and loses fries to missed hands', () => {
+    const g = newFanum(() => 0.5);
+    stepFanum(g, 1);
+    expect(g.hands.length).toBe(1);
+    const p = holePos(g.hands[0].hole);
+    expect(tapFanum(g, p.x, p.y - 20)).toBe(1);
+    expect(g.score).toBe(1);
+    for (let i = 0; i < 60 * 120 && !g.over; i++) stepFanum(g, 1 / 60);
+    expect(g.over).toBe(true);
+    expect(g.fries).toBe(0);
+    expect(START_FRIES).toBeGreaterThan(0);
+  });
+});
+
+describe('Aura Maze', () => {
+  it('eats orbs as the player moves and ends after three catches', () => {
+    let seed = 7;
+    const g = newMaze(() => ((seed = (seed * 16807) % 2147483647) / 2147483647));
+    const start = g.orbs.size;
+    for (let i = 0; i < 60 * 240 && !g.over; i++) {
+      if (i % 30 === 0) steer(g, ['left', 'up', 'right', 'down'][(i / 30) % 4]);
+      stepMaze(g, 1 / 60);
+    }
+    expect(g.orbs.size).toBeLessThan(start);
+    expect(g.score).toBeGreaterThan(0);
+    expect(g.over).toBe(true);
+  });
+
+  it('starts the next level when every orb is eaten', () => {
+    const g = newMaze(() => 0.5);
+    g.orbs.clear();
+    g.ready = 0;
+    const ev = stepMaze(g, 1 / 60);
+    expect(ev).toContain('clear');
+    expect(g.level).toBe(2);
+    expect(g.orbs.size).toBeGreaterThan(100);
+  });
+
+  it('has a maze with no dead ends', () => {
+    const open = (x, y) => MAZE[y]?.[x] !== undefined && MAZE[y][x] !== '#';
+    MAZE.forEach((row, y) => [...row].forEach((ch, x) => {
+      if (ch === '#') return;
+      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => open(x + dx, y + dy)).length;
+      expect(n).toBeGreaterThanOrEqual(2);
+    }));
+  });
+});

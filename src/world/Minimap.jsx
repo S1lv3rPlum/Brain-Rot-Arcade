@@ -26,22 +26,48 @@ export default function Minimap({ buildings, me, others, kidId }) {
         g.beginPath(); g.moveTo(mid, 6); g.lineTo(mid, size - 6); g.moveTo(6, mid); g.lineTo(size - 6, mid); g.stroke();
         g.fillStyle = 'rgba(255,255,255,.35)';
         g.beginPath(); g.arc(mid, mid, PLAZA.r * s, 0, Math.PI * 2); g.fill();
-        // buildings
+        // buildings: open ones are filled squares; not-open-yet ones are
+        // hollow dashed squares, so kids can tell them apart at a glance.
         for (const b of buildings) {
           if (b.state === 'future') continue;
-          const size2 = b.kind === 'house' ? 5 : 8;
-          if (b.kind === 'house') g.fillStyle = b.owner?.id === kidId ? '#ffcc33' : '#3cf0b4';
-          else if (b.state === 'construction') g.fillStyle = '#8a7fb0';
-          else g.fillStyle = b.kind === 'shop' ? b.shop.color : b.game.color;
-          g.fillRect(px(b.x) - size2 / 2, pz(b.z) - size2 / 2, size2, size2);
+          const bx = px(b.x);
+          const bz = pz(b.z);
+          if (b.kind === 'house') {
+            g.fillStyle = b.owner?.id === kidId ? '#ffcc33' : '#3cf0b4';
+            g.fillRect(bx - 2.5, bz - 2.5, 5, 5);
+            continue;
+          }
+          const color = b.kind === 'shop' ? b.shop.color : b.game.color;
+          const open = b.state === 'open' || b.state === 'test';
+          if (open) {
+            g.fillStyle = color;
+            g.fillRect(bx - 4.5, bz - 4.5, 9, 9);
+          } else {
+            g.setLineDash([2, 2]);
+            g.strokeStyle = 'rgba(255,255,255,.75)';
+            g.lineWidth = 1.5;
+            g.strokeRect(bx - 4, bz - 4, 8, 8);
+            g.setLineDash([]);
+          }
         }
         // friends, then you on top
         g.fillStyle = '#ff5c8a';
         for (const o of Object.values(others.current)) { g.beginPath(); g.arc(px(o.x), pz(o.z), 3.5, 0, Math.PI * 2); g.fill(); }
+        // you, with a wedge showing which way the camera looks
+        const mx = px(me.current.x);
+        const mz = pz(me.current.z);
+        const yaw = me.current.camYaw || 0;
+        const look = Math.atan2(-Math.cos(yaw), -Math.sin(yaw));
+        g.fillStyle = 'rgba(255,204,51,.35)';
+        g.beginPath();
+        g.moveTo(mx, mz);
+        g.arc(mx, mz, 16, look - 0.5, look + 0.5);
+        g.closePath();
+        g.fill();
         g.fillStyle = '#ffcc33';
         g.strokeStyle = '#1b0b3a';
         g.lineWidth = 2;
-        g.beginPath(); g.arc(px(me.current.x), pz(me.current.z), 5, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath(); g.arc(mx, mz, 5, 0, Math.PI * 2); g.fill(); g.stroke();
       }
       raf = requestAnimationFrame(draw);
     };

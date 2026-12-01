@@ -12,9 +12,9 @@
 
 export const GAMES = [
   { id: 'flappy-nugget', year: 2013, name: 'Flappy Nugget', era: '2013 mobile', building: 'Tower of french fry pipes', color: '#f5b83d', status: 'in-test', maxScore: 500, ticketsPerPoint: 2, scoreOrder: 'high' },
-  { id: 'aura-maze', year: 1980, name: 'Aura Maze', era: '1980 arcade', building: 'Glowing arcade cabinet', color: '#3d6bff', status: 'coming-soon', maxScore: 200000, ticketsPerPoint: 0.01, scoreOrder: 'high' },
+  { id: 'aura-maze', year: 1980, name: 'Aura Maze', era: '1980 arcade', building: 'Glowing arcade cabinet', color: '#3d6bff', status: 'in-test', maxScore: 200000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
   { id: 'aura-army', year: 2021, name: 'Aura Army', era: '2020s mobile 3D', building: 'Castle gate', color: '#ff5c8a', status: 'coming-soon', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
-  { id: 'fanum-tax', year: 1985, name: 'Fanum Tax', era: '1980s 8-bit', building: 'Giant fry box', color: '#e8402f', status: 'coming-soon', maxScore: 5000, ticketsPerPoint: 0.5, scoreOrder: 'high' },
+  { id: 'fanum-tax', year: 1985, name: 'Fanum Tax', era: '1980s 8-bit', building: 'Giant fry box', color: '#e8402f', status: 'in-test', maxScore: 5000, ticketsPerPoint: 1, scoreOrder: 'high' },
   { id: 'splat-art', year: 2003, name: 'Splat Art', era: '2000s Flash game', building: 'Paint-splattered studio', color: '#9b5cff', status: 'coming-soon', maxScore: 100, ticketsPerPoint: 3, scoreOrder: 'high' },
   { id: 'black-hole-rizz', year: 2024, name: 'Black Hole Rizz', era: 'Modern 3D', building: 'Giant hole with a warning sign', color: '#222244', status: 'coming-soon', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
   { id: 'nugget-kart', year: 1997, name: 'Nugget Kart', era: '1990s PlayStation', building: 'Racetrack stadium', color: '#2fbf71', status: 'coming-soon', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
