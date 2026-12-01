@@ -5,20 +5,22 @@ import Character from './Character.jsx';
 import Building from './Building.jsx';
 import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
-import { getBuildings, SPAWN, WORLD_RADIUS, PLAZA } from './layout.js';
+import { shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN } from './layout.js';
 import { buildingState } from '../config/games.js';
 import { EMOTES, auraLevel } from '../config/catalog.js';
-import { joinPresence, watchPresence, getPlayer, updateKid, sendReport } from '../lib/api.js';
+import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers } from '../lib/api.js';
 import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
 import { sfx, setMuted, isMuted } from '../lib/sound.js';
 
-const SPEED = 6;
+const SPEED = 7;
 const CAM_OFFSET = new THREE.Vector3(0, 11, 10); // high, behind: Animal Crossing style
 const STALE_MS = 60000;
 const BUBBLE_MS = 4000;
 
-function Scene({ look, input, me, others, buildings, onNear, presence, labelEls, myEmote }) {
+function Scene({ look, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId }) {
+  const sun = useRef();
+  const sunTarget = useMemo(() => new THREE.Object3D(), []);
   const player = useRef();
   const { camera, size } = useThree();
   const keys = useRef({});
@@ -52,15 +54,18 @@ function Scene({ look, input, me, others, buildings, onNear, presence, labelEls,
     // Stay inside the world and out of buildings.
     const d = Math.hypot(m.x, m.z);
     if (d > WORLD_RADIUS) { m.x *= WORLD_RADIUS / d; m.z *= WORLD_RADIUS / d; }
+    const fd = Math.hypot(m.x - FOUNTAIN.x, m.z - FOUNTAIN.z);
+    if (fd < FOUNTAIN.r) { m.x = FOUNTAIN.x + ((m.x - FOUNTAIN.x) / fd) * FOUNTAIN.r; m.z = FOUNTAIN.z + ((m.z - FOUNTAIN.z) / fd) * FOUNTAIN.r; }
     let closest = null;
     for (const b of buildings) {
+      if (b.state === 'future') continue;
       const dx = m.x - b.x;
       const dz = m.z - b.z;
       const dist = Math.hypot(dx, dz);
       if (dist < b.r) { m.x = b.x + (dx / dist) * b.r; m.z = b.z + (dz / dist) * b.r; }
       if (dist < b.r + 2.6 && (!closest || dist < closest.dist)) closest = { b, dist };
     }
-    const nearId = closest?.b.game.id || null;
+    const nearId = closest?.b.id || null;
     if (nearId !== near.current) { near.current = nearId; onNear(closest?.b || null); }
 
     if (player.current) {
@@ -70,6 +75,12 @@ function Scene({ look, input, me, others, buildings, onNear, presence, labelEls,
     v.set(m.x, 0, m.z).add(CAM_OFFSET);
     camera.position.lerp(v, 0.12);
     camera.lookAt(m.x, 1, m.z);
+    // The sun follows the player so shadows stay sharp across the big map.
+    if (sun.current) {
+      sun.current.position.set(m.x + 15, 25, m.z + 10);
+      sunTarget.position.set(m.x, 0, m.z);
+      sunTarget.updateMatrixWorld();
+    }
 
     const now = performance.now();
     if (now - lastSent.current > 200 && (m.moving || m.dirty)) {
@@ -98,22 +109,37 @@ function Scene({ look, input, me, others, buildings, onNear, presence, labelEls,
   return (
     <>
       <color attach="background" args={['#8fd3ff']} />
-      <fog attach="fog" args={['#8fd3ff', 40, 75]} />
+      <fog attach="fog" args={['#8fd3ff', 45, 95]} />
       <hemisphereLight args={['#ffffff', '#5a8a3a', 0.9]} />
-      <directionalLight position={[15, 25, 10]} intensity={1.4} castShadow shadow-mapSize={[1024, 1024]}
-        shadow-camera-left={-40} shadow-camera-right={40} shadow-camera-top={40} shadow-camera-bottom={-40} />
+      <directionalLight ref={sun} target={sunTarget} position={[15, 25, 10]} intensity={1.4} castShadow shadow-mapSize={[1024, 1024]}
+        shadow-camera-left={-30} shadow-camera-right={30} shadow-camera-top={30} shadow-camera-bottom={-30} />
+      <primitive object={sunTarget} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[WORLD_RADIUS + 12, 48]} />
+        <circleGeometry args={[WORLD_RADIUS + 20, 64]} />
         <meshStandardMaterial color="#6cc24a" />
       </mesh>
+      {/* ring roads */}
+      {ROADS.map((road) => (
+        <mesh key={road.r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} receiveShadow>
+          <ringGeometry args={[road.r - road.width / 2, road.r + road.width / 2, 96]} />
+          <meshStandardMaterial color="#d9c9a0" />
+        </mesh>
+      ))}
+      {/* 4 straight paths from the plaza to the edge */}
+      {[0, Math.PI / 2].map((a) => (
+        <mesh key={a} rotation={[-Math.PI / 2, 0, a]} position={[0, 0.012, 0]} receiveShadow>
+          <planeGeometry args={[PATH_WIDTH, WORLD_RADIUS * 2]} />
+          <meshStandardMaterial color="#d9c9a0" />
+        </mesh>
+      ))}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]} receiveShadow>
-        <circleGeometry args={[PLAZA.r, 32]} />
+        <circleGeometry args={[PLAZA.r, 40]} />
         <meshStandardMaterial color="#e9d9b0" />
       </mesh>
       {/* plaza fountain */}
       <mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[1.6, 1.8, 0.8, 16]} /><meshStandardMaterial color="#d8d2e8" /></mesh>
       <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[1.35, 1.35, 0.05, 16]} /><meshStandardMaterial color="#4fb8ff" emissive="#123a66" /></mesh>
-      {buildings.map((b) => <Building key={b.game.id} spot={b} state={b.state} />)}
+      {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} />)}
       <group ref={player}><Character look={look} bounce={1} emote={myEmote} /></group>
       <Others others={others} />
     </>
@@ -134,6 +160,19 @@ function Others({ others }) {
   const [, force] = useState(0);
   useEffect(() => { const t = setInterval(() => force((n) => n + 1), 500); return () => clearInterval(t); }, []);
   return Object.entries(others.current).filter(([, o]) => o.look).map(([id, o]) => <OtherKid key={id} data={o} />);
+}
+
+function promptTitle(spot, kidId) {
+  if (spot.kind === 'game') return spot.game.name;
+  if (spot.kind === 'shop') return spot.shop.name;
+  return spot.owner.id === kidId ? 'Your house' : `${spot.owner.nickname}'s house`;
+}
+
+function promptText(spot) {
+  if (spot.state === 'construction') return 'Under construction. Coming soon!';
+  if (spot.kind === 'game') return `${spot.game.era}${spot.state === 'test' ? ' · In test' : ''}`;
+  if (spot.kind === 'shop') return `${spot.shop.sells} · Opening soon!`;
+  return spot.owner.doorLocked ? 'Door locked' : 'House visits coming soon!';
 }
 
 const COACH_STEPS = [
@@ -160,11 +199,18 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
   const [toast, setToast] = useState('');
 
   const phrases = useMemo(() => allowedPhrases(config.quickChat, config.slang), [config]);
-  const buildings = useMemo(
-    () => getBuildings().map((b) => ({ ...b, state: buildingState(b.game, { isBeta: kid.beta }) })),
-    [kid.beta],
-  );
+  const [players, setPlayers] = useState([]);
+  useEffect(() => watchPlayers(setPlayers), []);
   const hidden = useMemo(() => new Set(kid.hidden || []), [kid.hidden]);
+  const buildings = useMemo(() => [
+    ...shopSpots().map((s) => ({ ...s, state: s.shop.status })),
+    ...gameSpots().map((g) => {
+      const st = buildingState(g.game, { isBeta: kid.beta });
+      return { ...g, state: st === 'none' ? 'future' : st };
+    }),
+    // Hidden players' houses show as plain default houses.
+    ...houseSpots(players).map((h) => (hidden.has(h.owner.id) ? { ...h, owner: { id: h.owner.id, nickname: 'Neighbor' } } : h)),
+  ], [kid.beta, players, hidden]);
 
   const advanceCoach = (stepId) => {
     if (COACH_STEPS[coach]?.id !== stepId) return;
@@ -237,14 +283,14 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
     setTimeout(() => setToast(''), 2500);
   };
 
-  const nearState = near?.state;
+  const canPlay = near?.kind === 'game' && (near.state === 'open' || near.state === 'test');
   const coachStep = COACH_STEPS[coach];
 
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
       <Canvas shadows camera={{ fov: 45, position: [SPAWN.x, 11, SPAWN.z + 10] }} dpr={[1, 1.75]}>
         <Scene look={kid.character} input={input} me={me} others={others} buildings={buildings}
-          onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} />
+          onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} />
       </Canvas>
 
       {/* Name tags and chat bubbles */}
@@ -273,7 +319,7 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
           <span className="pill">Aura Lv {auraLevel(kid.lifetimeTickets || 0)}</span>
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu">Menu</button>
         </div>
-        <Minimap buildings={buildings} me={me} others={others} />
+        <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} />
 
         {coachStep && (
           <div className="coach" role="status">
@@ -284,10 +330,8 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
 
         {near && !sheet && (
           <div className="prompt">
-            <div className="title">{near.game.name}</div>
-            <div className="small">
-              {nearState === 'construction' ? 'Under construction. Coming soon!' : `${near.game.era}${nearState === 'test' ? ' · In test' : ''}`}
-            </div>
+            <div className="title">{promptTitle(near, kid.id)}</div>
+            <div className="small">{promptText(near)}</div>
           </div>
         )}
 
@@ -297,7 +341,7 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
             <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}>☺</button>
             <button className="round secondary" aria-label="Quick chat" onClick={() => setSheet(sheet === 'chat' ? null : 'chat')}>…</button>
           </div>
-          <button className="play-btn" disabled={!near || nearState === 'construction'}
+          <button className="play-btn" disabled={!canPlay}
             onClick={() => { advanceCoach('play'); sfx.win(); onPlay(near.game.id); }}>
             Play
           </button>

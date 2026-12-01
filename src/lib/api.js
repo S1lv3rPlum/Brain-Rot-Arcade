@@ -171,6 +171,15 @@ export function watchPresence(cb) {
   return onValue(ref(rtdb, 'presence'), (s) => cb(s.val() || {}));
 }
 
+// Everyone's public profile, for houses in the Neighborhood.
+export function watchPlayers(cb) {
+  if (DEMO) {
+    cb(demoKids().map((k, i) => ({ id: k.id, nickname: k.nickname, character: k.character, lot: i, doorLocked: !!k.doorLocked })));
+    return () => {};
+  }
+  return onSnapshot(collection(db, 'players'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => cb([]));
+}
+
 export async function getPlayer(kidId) {
   if (DEMO) return null;
   const s = await getDoc(doc(db, 'players', kidId));
