@@ -8,6 +8,8 @@
 // `maxScore` is a sanity cap the server uses to reject impossible scores.
 // `ticketsPerPoint` turns a score into tickets.
 // `year`: sets the game's fixed spot in the games ring (oldest to newest, clockwise).
+// `multiplayer`: played in a room with friends. `boards: false`: no leaderboard
+// (multiplayer points are for playing and winning). `onRing: false`: no building.
 // `scoreOrder`: 'high' = bigger is better, 'low' = smaller is better (reaction time).
 
 export const GAMES = [
@@ -26,8 +28,12 @@ export const GAMES = [
   { id: 'block-rot', year: 1989, name: 'Block Rot', era: '1989 Game Boy', building: 'Tower of stacked blocks', color: '#8bac0f', status: 'hidden', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
   { id: 'mewing-memory', year: 1991, name: 'Mewing Memory', era: '1990s 16-bit', building: 'Mirror house', color: '#ff8ad8', status: 'hidden', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
   { id: 'aura-farmer', year: 1998, name: 'Aura Farmer', era: 'Game Boy Color', building: 'Glowing barn', color: '#ffd166', status: 'hidden', maxScore: 1000000, ticketsPerPoint: 0.002, scoreOrder: 'high' },
-  { id: 'brain-rot-quiz', year: 1995, name: 'Brain Rot Quiz', era: 'Windows 95', building: 'Game show studio', color: '#008080', status: 'hidden', maxScore: 1000, ticketsPerPoint: 1, scoreOrder: 'high' },
+  { id: 'brain-rot-quiz', year: 1995, name: 'Quiz Party', era: 'Windows 95 game show', building: 'Game show studio', color: '#008080', status: 'in-test', maxScore: 50, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   { id: 'sigma-snake', year: 1999, name: 'Sigma Snake', era: 'Nokia phone', building: 'Snake tower', color: '#9bbc0f', status: 'hidden', maxScore: 1000, ticketsPerPoint: 1, scoreOrder: 'high' },
+  // Multiplayer, 2 players.
+  { id: 'rizz-four', year: 1974, name: 'Rizz Four', era: '1970s board game', building: 'Giant game board', color: '#2f4bff', status: 'in-test', maxScore: 25, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
+  // Multiplayer on the Event Stage (no building of its own).
+  { id: 'freeze-dance', year: 2026, name: 'Freeze Dance', era: 'Event Stage', building: 'Event Stage', color: '#b07cff', status: 'in-test', maxScore: 60, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false, onRing: false },
 ];
 
 export const gameById = (id) => GAMES.find((g) => g.id === id);

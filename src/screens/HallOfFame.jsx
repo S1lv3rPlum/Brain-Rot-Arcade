@@ -8,7 +8,7 @@ const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All ti
 
 // Leaderboards, last week's champions, and your trophies.
 export default function HallOfFame({ kid, onExit }) {
-  const games = GAMES.filter((g) => ['open', 'test'].includes(buildingState(g, { isBeta: kid.beta })));
+  const games = GAMES.filter((g) => g.boards !== false && ['open', 'test'].includes(buildingState(g, { isBeta: kid.beta })));
   const tabs = [{ id: 'aura', name: 'Most Aura' }, ...games.map((g) => ({ id: g.id, name: g.name }))];
   const [tab, setTab] = useState('aura');
   const [period, setPeriod] = useState('week');

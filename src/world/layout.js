@@ -45,7 +45,7 @@ export function shopSpots() {
 }
 
 export function gameSpots() {
-  const ordered = [...GAMES].sort((a, b) => a.year - b.year);
+  const ordered = GAMES.filter((g) => g.onRing !== false).sort((a, b) => a.year - b.year);
   const angles = ringAngles(ordered.length);
   return ordered.map((game, i) => place(GAME_RING, angles[i], { id: game.id, kind: 'game', game, r: 3.2 }));
 }

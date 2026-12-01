@@ -7,7 +7,7 @@ import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
 import { shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
 import StageFX from './Stage.jsx';
-import { buildingState } from '../config/games.js';
+import { buildingState, gameById } from '../config/games.js';
 import { EMOTES, auraLevel, PARTY_DANCE_SECONDS } from '../config/catalog.js';
 import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop } from '../lib/api.js';
 import { allowedPhrases } from '../lib/slang.js';
@@ -254,6 +254,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [muted, setMute] = useState(isMuted());
   const [toast, setToast] = useState('');
   const [onStageNow, setOnStageNow] = useState(false);
+  const freezeOpen = ['open', 'test'].includes(buildingState(gameById('freeze-dance'), { isBeta: kid.beta }));
   const [champId, setChampId] = useState(null);
   const [now, setNow] = useState(Date.now());
   const party = config.party?.endsAt > now ? config.party : null;
@@ -457,6 +458,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         {onStageNow && !sheet && (
           <div className="dance-bar">
             {EMOTES.map((e, i) => <button key={e} className="pink small" onClick={() => doEmote(i)}>{e}</button>)}
+            {freezeOpen && <button className="small" onClick={() => { sfx.win(); onPlay('freeze-dance'); }}>Play Freeze Dance</button>}
           </div>
         )}
 

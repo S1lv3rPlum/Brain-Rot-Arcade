@@ -11,6 +11,8 @@ import World from './world/World.jsx';
 import GameHost from './games/GameHost.jsx';
 import ShopScreen from './screens/ShopScreen.jsx';
 import HallOfFame from './screens/HallOfFame.jsx';
+import MultiplayerHost from './games/multiplayer/MultiplayerHost.jsx';
+import { gameById } from './config/games.js';
 
 export default function App() {
   const [started, setStarted] = useState(false);
@@ -51,6 +53,9 @@ export default function App() {
   if (shopId === 'hall-of-fame') return <HallOfFame kid={kid} onExit={() => setShopId(null)} />;
   if (shopId) {
     return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
+  }
+  if (gameId && gameById(gameId)?.multiplayer) {
+    return <MultiplayerHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)} />;
   }
   if (gameId) {
     return <GameHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)} />;
