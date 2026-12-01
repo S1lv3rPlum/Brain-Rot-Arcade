@@ -54,7 +54,8 @@ export const approveParent = onCall(async (req) => {
 
   const batch = db.batch();
   batch.set(db.doc(`households/${uid}`), { parentEmail: email, createdAt: FieldValue.serverTimestamp(), banned: false });
-  for (const nickname of kids.slice(0, 6)) addKidToBatch(batch, uid, nickname);
+  const firstLot = await nextLot();
+  kids.slice(0, 6).forEach((nickname, i) => addKidToBatch(batch, uid, nickname, firstLot + i));
   batch.update(reqRef, { status: 'approved', approvedAt: FieldValue.serverTimestamp() });
   await batch.commit();
   // Keep any existing claims (Renee approving her own family keeps admin).
@@ -63,7 +64,8 @@ export const approveParent = onCall(async (req) => {
   return { ok: true };
 });
 
-function addKidToBatch(batch, uid, nickname) {
+// lot = the kid's house spot in the Neighborhood (0, 1, 2, ... clockwise).
+function addKidToBatch(batch, uid, nickname, lot) {
   const kidRef = db.collection(`households/${uid}/kids`).doc();
   batch.set(kidRef, {
     nickname: String(nickname).slice(0, 12),
@@ -89,8 +91,11 @@ function addKidToBatch(batch, uid, nickname) {
     doorLocked: false,
     trophyCase: [],
     auraLevel: 0,
+    lot,
   });
 }
+
+const nextLot = async () => (await db.collection('players').count().get()).data().count;
 
 // An approved parent adds another kid to their own family.
 export const addKid = onCall(async (req) => {
@@ -106,7 +111,7 @@ export const addKid = onCall(async (req) => {
     await db.doc(`households/${household}`).set({ parentEmail: req.auth.token.email || '', createdAt: FieldValue.serverTimestamp(), banned: false });
   }
   const batch = db.batch();
-  addKidToBatch(batch, household, nickname);
+  addKidToBatch(batch, household, nickname, await nextLot());
   await batch.commit();
   return { ok: true };
 });
