@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { WORLD_RADIUS, ROADS, PLAZA } from './layout.js';
 
 // Corner map: roads, shops, games, and houses; you as a yellow dot, friends as pink dots.
-export default function Minimap({ buildings, me, others, kidId }) {
+export default function Minimap({ buildings, me, others, kidId, partyAt = null }) {
   const canvas = useRef();
   useEffect(() => {
     let raf;
@@ -50,6 +50,14 @@ export default function Minimap({ buildings, me, others, kidId }) {
             g.setLineDash([]);
           }
         }
+        // a pulsing ring where the dance party is
+        const partySpot = partyAt && buildings.find((b) => b.id === partyAt);
+        if (partySpot) {
+          const pulse = 6 + ((Date.now() / 120) % 8);
+          g.strokeStyle = '#ff5c8a';
+          g.lineWidth = 2.5;
+          g.beginPath(); g.arc(px(partySpot.x), pz(partySpot.z), pulse, 0, Math.PI * 2); g.stroke();
+        }
         // friends, then you on top
         g.fillStyle = '#ff5c8a';
         for (const o of Object.values(others.current)) { g.beginPath(); g.arc(px(o.x), pz(o.z), 3.5, 0, Math.PI * 2); g.fill(); }
@@ -73,6 +81,6 @@ export default function Minimap({ buildings, me, others, kidId }) {
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [buildings, me, others, kidId]);
+  }, [buildings, me, others, kidId, partyAt]);
   return <canvas ref={canvas} className="minimap" aria-label="Map" />;
 }

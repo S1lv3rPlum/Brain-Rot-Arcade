@@ -45,3 +45,18 @@ describe('map layout', () => {
     expect(lotOf('a')).toBe(1);
   });
 });
+
+import { stageSpot, onStage, STAGE_RADIUS } from '../src/world/layout.js';
+
+describe('Event Stage', () => {
+  it('counts the plaza side of the stage as on stage, and the back as off', () => {
+    const s = stageSpot();
+    const front = { x: s.x + Math.sin(s.rot) * 2, z: s.z + Math.cos(s.rot) * 2 };
+    const back = { x: s.x - Math.sin(s.rot) * 2, z: s.z - Math.cos(s.rot) * 2 };
+    expect(onStage(front.x, front.z, s)).toBe(true);
+    expect(onStage(back.x, back.z, s)).toBe(false);
+    expect(onStage(s.x + Math.sin(s.rot) * (STAGE_RADIUS + 1), s.z + Math.cos(s.rot) * (STAGE_RADIUS + 1), s)).toBe(false);
+    // The stage's front faces the plaza.
+    expect(Math.hypot(front.x, front.z)).toBeLessThan(Math.hypot(s.x, s.z));
+  });
+});

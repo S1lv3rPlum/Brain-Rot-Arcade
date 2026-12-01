@@ -43,7 +43,14 @@ export const TROPHIES = [
   { id: 'monthly-champ', name: 'Monthly Champion', how: '#1 on a monthly board' },
   { id: 'aura-10', name: 'Aura 10', how: 'Reach Aura Level 10' },
   { id: 'explorer', name: 'Explorer', how: 'Play every released game' },
+  { id: 'party-animal', name: 'Party Animal', how: 'Dance on stage during a dance party' },
+  { id: 'set-knight', name: 'Knight', how: 'Collect the whole Knight set' },
 ];
+
+// Dance parties: tickets for dancing on stage during one (once per party),
+// and how long you need to be up there.
+export const PARTY_REWARD = 25;
+export const PARTY_DANCE_SECONDS = 10;
 
 export const DEFAULT_QUICK_CHAT = [
   'W!', 'GG', 'Follow me!', "Let's play!", 'Over here!', 'That\'s so Ohio', 'Skill issue', 'Brb, dinner', 'Nice outfit!', 'Race you!',

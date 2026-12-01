@@ -8,7 +8,8 @@ import { getDatabase } from 'firebase-admin/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineString } from 'firebase-functions/params';
 import { judgeScore, isBetter } from './scoring.js';
-import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, auraLevel } from './shared/catalog.js';
+import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, PARTY_REWARD, auraLevel } from './shared/catalog.js';
+import { periodKeys } from './shared/periods.js';
 import { checkNickname } from './shared/slang.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 
@@ -147,6 +148,7 @@ export const submitScore = onCall(async (req) => {
 
     const entryRefs = verdict.boards.map((b) => db.doc(`boards/${b}/entries/${kidId}`));
     const entries = await Promise.all(entryRefs.map((r) => tx.get(r)));
+    addAura(tx, kidId, kid, household, verdict.tickets);
     entries.forEach((e, i) => {
       if (isBetter(verdict.game, score, e.exists ? e.data().score : null)) {
         tx.set(entryRefs[i], { nickname: kid.nickname, score, household, at: FieldValue.serverTimestamp() });
@@ -165,6 +167,42 @@ export const submitScore = onCall(async (req) => {
     tx.update(kidRef, updates);
     tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
     return { tickets: verdict.tickets, auraLevel: auraLevel(lifetime) };
+  });
+});
+
+// "Most Aura" boards: tickets earned this week, this month, and all time.
+function addAura(tx, kidId, kid, household, tickets) {
+  if (!tickets) return;
+  for (const p of Object.values(periodKeys())) {
+    tx.set(db.doc(`boards/aura__${p}/entries/${kidId}`), {
+      nickname: kid.nickname, household, score: FieldValue.increment(tickets), at: FieldValue.serverTimestamp(),
+    }, { merge: true });
+  }
+}
+
+// Dancing on stage during a dance party pays PARTY_REWARD tickets, once per party.
+export const claimPartyReward = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId } = req.data || {};
+  const cfg = (await db.doc('config/main').get()).data() || {};
+  const party = cfg.party;
+  if (!party?.id || !(party.endsAt > Date.now())) throw new HttpsError('failed-precondition', 'No dance party right now');
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(kidRef);
+    if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
+    const kid = snap.data();
+    if ((kid.parties || []).includes(party.id)) return { tickets: 0, already: true };
+    const lifetime = (kid.lifetimeTickets || 0) + PARTY_REWARD;
+    tx.update(kidRef, {
+      tickets: FieldValue.increment(PARTY_REWARD),
+      lifetimeTickets: lifetime,
+      parties: FieldValue.arrayUnion(party.id),
+      trophies: FieldValue.arrayUnion('party-animal'),
+    });
+    tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
+    addAura(tx, kidId, kid, household, PARTY_REWARD);
+    return { tickets: PARTY_REWARD };
   });
 });
 

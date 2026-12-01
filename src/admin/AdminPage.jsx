@@ -123,6 +123,51 @@ function Settings() {
   );
 }
 
+function DanceParty() {
+  const [cfg, setCfg] = useState(null);
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => watchConfig(setCfg), []);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 5000); return () => clearInterval(t); }, []);
+  if (!cfg) return null;
+  const live = cfg.party?.endsAt > now;
+  const start = (minutes) => {
+    const party = { id: `party-${Date.now()}`, endsAt: Date.now() + minutes * 60000 };
+    setCfg({ ...cfg, party });
+    saveConfig({ party });
+  };
+  const end = () => {
+    const party = { ...cfg.party, endsAt: Date.now() };
+    setCfg({ ...cfg, party });
+    saveConfig({ party });
+  };
+  return (
+    <div className="panel">
+      <h2>Dance party</h2>
+      {live ? (
+        <>
+          <p>Party on! {Math.ceil((cfg.party.endsAt - now) / 60000)} minutes left. Kids who dance on the stage get 25 tickets once.</p>
+          <div className="row">
+            <button className="secondary small" onClick={() => {
+              // Same party, so nobody gets paid twice.
+              const party = { ...cfg.party, endsAt: cfg.party.endsAt + 15 * 60000 };
+              setCfg({ ...cfg, party });
+              saveConfig({ party });
+            }}>Add 15 minutes</button>
+            <button className="pink small" onClick={end}>End party</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="muted small">Everyone online sees a banner and a marker on their map.</p>
+          <div className="row">
+            {[10, 30, 60].map((m) => <button key={m} className="small" onClick={() => start(m)}>Start {m} min</button>)}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Reports() {
   const [rows, setRows] = useState([]);
   useEffect(() => { listReports().then(setRows); }, []);
@@ -167,6 +212,7 @@ export default function AdminPage() {
     <div className="admin-screen">
       <div className="panel"><h1 style={{ fontSize: 40 }}>Admin dashboard</h1></div>
       <Requests />
+      <DanceParty />
       <Players />
       <Reports />
       <Settings />
