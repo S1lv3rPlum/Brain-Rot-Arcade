@@ -16,6 +16,7 @@ import { load, save } from './storage.js';
 import { DEFAULT_CHARACTER, DEFAULT_SLANG, DEFAULT_QUICK_CHAT, STARTER_TICKETS, auraLevel } from '../config/catalog.js';
 import { gameById, ticketsForScore, boardKind } from '../config/games.js';
 import { periodKeys } from './periods.js';
+import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
 
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
 
@@ -253,6 +254,40 @@ export async function getMyRequest(uid) {
   if (DEMO) return null;
   const s = await getDoc(doc(db, 'requests', uid));
   return s.exists() ? s.data() : null;
+}
+
+// ---------- Shops ----------
+export async function buyItem(household, kid, itemId) {
+  if (DEMO) return demoBuy(kid, [itemId], null);
+  return call('buyItem', { kidId: kid.id, itemId });
+}
+
+export async function buySet(household, kid, setId) {
+  if (DEMO) return demoBuy(kid, null, setId);
+  return call('buySet', { kidId: kid.id, setId });
+}
+
+function demoBuy(kid, itemIds, setId) {
+  const me = demoKids().find((k) => k.id === kid.id);
+  const wallet = { tickets: me.tickets || 0, aura: auraLevel(me.lifetimeTickets || 0), inventory: me.inventory || [] };
+  let ids;
+  let cost;
+  if (setId) {
+    const p = setPrice(setById(setId), wallet.inventory);
+    if (!p.missing.length) throw new Error('You already have the whole set');
+    if (wallet.tickets < p.cost) throw new Error(`Needs ${p.cost - wallet.tickets} more tickets`);
+    ids = p.missing.map((i) => i.id);
+    cost = p.cost;
+  } else {
+    const v = checkBuy(itemById(itemIds[0]), wallet);
+    if (!v.ok) throw new Error(v.reason);
+    ids = itemIds;
+    cost = v.cost;
+  }
+  const inventory = [...wallet.inventory, ...ids];
+  const trophies = [...new Set([...(me.trophies || []), ...completedSets(inventory).map((s) => `set-${s.id}`)])];
+  saveDemoKids(demoKids().map((k) => (k.id === kid.id ? { ...k, tickets: wallet.tickets - cost, inventory, trophies } : k)));
+  return { ok: true };
 }
 
 export const addKid = (nickname) => (DEMO ? Promise.resolve({ ok: true }) : call('addKid', { nickname }));

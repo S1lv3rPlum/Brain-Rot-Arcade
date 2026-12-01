@@ -18,7 +18,10 @@ const CAM_OFFSET = new THREE.Vector3(0, 11, 10); // high, behind: Animal Crossin
 const STALE_MS = 60000;
 const BUBBLE_MS = 4000;
 
-function Scene({ look, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId }) {
+// Where you were when you went into a game or shop, so you come back there.
+let lastSpot = null;
+
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId }) {
   const sun = useRef();
   const sunTarget = useMemo(() => new THREE.Object3D(), []);
   const player = useRef();
@@ -140,7 +143,7 @@ function Scene({ look, input, me, others, buildings, onNear, presence, labelEls,
       <mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[1.6, 1.8, 0.8, 16]} /><meshStandardMaterial color="#d8d2e8" /></mesh>
       <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[1.35, 1.35, 0.05, 16]} /><meshStandardMaterial color="#4fb8ff" emissive="#123a66" /></mesh>
       {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} />)}
-      <group ref={player}><Character look={look} bounce={1} emote={myEmote} movingRef={me} /></group>
+      <group ref={player}><Character look={look} outfit={outfit} bounce={1} emote={myEmote} movingRef={me} /></group>
       <Others others={others} />
     </>
   );
@@ -153,7 +156,7 @@ function OtherKid({ data }) {
     g.current.position.set(data.sx, 0, data.sz);
     g.current.rotation.y = data.rot || 0;
   });
-  return <group ref={g}><Character look={data.look} emote={data.emote} bounce={0} /></group>;
+  return <group ref={g}><Character look={data.look} outfit={data.outfit} emote={data.emote} bounce={0} /></group>;
 }
 
 function Others({ others }) {
@@ -171,7 +174,7 @@ function promptTitle(spot, kidId) {
 function promptText(spot) {
   if (spot.state === 'construction') return 'Under construction. Coming soon!';
   if (spot.kind === 'game') return `${spot.game.era}${spot.state === 'test' ? ' · In test' : ''}`;
-  if (spot.kind === 'shop') return `${spot.shop.sells} · Opening soon!`;
+  if (spot.kind === 'shop') return spot.state === 'open' ? `${spot.shop.sells} · Tap Enter` : `${spot.shop.sells} · Opening soon!`;
   return spot.owner.doorLocked ? 'Door locked' : 'House visits coming soon!';
 }
 
@@ -182,9 +185,10 @@ const COACH_STEPS = [
   { id: 'play', text: 'Walk up to a building and press Play!' },
 ];
 
-export default function World({ kid, household, config, onPlay, onEditCharacter, onSwitchPlayer }) {
+export default function World({ kid, household, config, onPlay, onEnterShop, onEditCharacter, onSwitchPlayer }) {
   const input = useRef({ x: 0, y: 0 });
-  const me = useRef({ ...SPAWN, walked: 0, moving: false, dirty: true, emote: 0, chat: 0 });
+  const me = useRef({ ...(lastSpot?.kidId === kid.id ? lastSpot : SPAWN), walked: 0, moving: false, dirty: true, emote: 0, chat: 0 });
+  useEffect(() => () => { lastSpot = { kidId: kid.id, x: me.current.x, z: me.current.z, rot: me.current.rot }; }, [kid.id]);
   const others = useRef({});
   const labelEls = useRef({});
   const presence = useRef({ update: () => {}, leave: () => {} });
@@ -201,6 +205,13 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
   const phrases = useMemo(() => allowedPhrases(config.quickChat, config.slang), [config]);
   const [players, setPlayers] = useState([]);
   useEffect(() => watchPlayers(setPlayers), []);
+  // Keep friends' looks and outfits live as they change them.
+  useEffect(() => {
+    for (const p of players) {
+      looks.current[p.id] = p;
+      if (others.current[p.id]) Object.assign(others.current[p.id], { look: p.character, outfit: p.outfit, name: p.nickname });
+    }
+  }, [players]);
   const hidden = useMemo(() => new Set(kid.hidden || []), [kid.hidden]);
   const buildings = useMemo(() => [
     ...shopSpots().map((s) => ({ ...s, state: s.shop.status })),
@@ -231,13 +242,13 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
     for (const [id, s] of Object.entries(all)) {
       if (id === kid.id || hidden.has(id) || now - s.t > STALE_MS) continue;
       const prev = others.current[id];
-      next[id] = { ...s, sx: prev?.sx ?? s.x, sz: prev?.sz ?? s.z, look: looks.current[id]?.character, name: looks.current[id]?.nickname };
+      next[id] = { ...s, sx: prev?.sx ?? s.x, sz: prev?.sz ?? s.z, look: looks.current[id]?.character, outfit: looks.current[id]?.outfit, name: looks.current[id]?.nickname };
       if (!looks.current[id]) {
         looks.current[id] = {};
         getPlayer(id).then((p) => {
           if (!p) return;
           looks.current[id] = p;
-          if (others.current[id]) Object.assign(others.current[id], { look: p.character, name: p.nickname });
+          if (others.current[id]) Object.assign(others.current[id], { look: p.character, outfit: p.outfit, name: p.nickname });
         });
       }
     }
@@ -284,12 +295,13 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
   };
 
   const canPlay = near?.kind === 'game' && (near.state === 'open' || near.state === 'test');
+  const canEnter = near?.kind === 'shop' && near.state === 'open';
   const coachStep = COACH_STEPS[coach];
 
   return (
     <div style={{ position: 'fixed', inset: 0 }}>
-      <Canvas shadows camera={{ fov: 45, position: [SPAWN.x, 11, SPAWN.z + 10] }} dpr={[1, 1.75]}>
-        <Scene look={kid.character} input={input} me={me} others={others} buildings={buildings}
+      <Canvas shadows camera={{ fov: 45, position: [me.current.x, 11, me.current.z + 10] }} dpr={[1, 1.75]}>
+        <Scene look={kid.character} outfit={kid.outfit} input={input} me={me} others={others} buildings={buildings}
           onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} />
       </Canvas>
 
@@ -343,9 +355,14 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
             <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}>☺</button>
             <button className="round secondary" aria-label="Quick chat" onClick={() => setSheet(sheet === 'chat' ? null : 'chat')}>…</button>
           </div>
-          <button className="play-btn" disabled={!canPlay}
-            onClick={() => { advanceCoach('play'); sfx.win(); onPlay(near.game.id); }}>
-            Play
+          <button className="play-btn" disabled={!canPlay && !canEnter}
+            onClick={() => {
+              sfx.win();
+              if (canEnter) { onEnterShop(near.shop.id); return; }
+              advanceCoach('play');
+              onPlay(near.game.id);
+            }}>
+            {canEnter ? 'Enter' : 'Play'}
           </button>
         </div>
 

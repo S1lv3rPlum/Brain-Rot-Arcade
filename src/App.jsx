@@ -9,6 +9,7 @@ import WhoIsPlaying from './screens/WhoIsPlaying.jsx';
 import CharacterBuilder from './screens/CharacterBuilder.jsx';
 import World from './world/World.jsx';
 import GameHost from './games/GameHost.jsx';
+import ShopScreen from './screens/ShopScreen.jsx';
 
 export default function App() {
   const [started, setStarted] = useState(false);
@@ -17,6 +18,7 @@ export default function App() {
   const [kidId, setKidId] = useState(() => load('bra.kidId', null));
   const [editing, setEditing] = useState(false);
   const [gameId, setGameId] = useState(null);
+  const [shopId, setShopId] = useState(null);
   const [config, setConfig] = useState(null);
 
   useEffect(() => watchSession(setSession), []);
@@ -45,6 +47,9 @@ export default function App() {
   if (!kid.character?.done || editing) {
     return <CharacterBuilder kid={kid} household={session.household} onDone={() => setEditing(false)} />;
   }
+  if (shopId) {
+    return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
+  }
   if (gameId) {
     return <GameHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)} />;
   }
@@ -54,6 +59,7 @@ export default function App() {
       household={session.household}
       config={config}
       onPlay={setGameId}
+      onEnterShop={setShopId}
       onEditCharacter={() => setEditing(true)}
       onSwitchPlayer={() => pickKid(null)}
     />

@@ -1,0 +1,83 @@
+// Shop items, outfit sets, and the buying rules. Shared by the app and the
+// server (functions copy this file), so it must not import anything.
+//
+// slot: where it's worn. One item per slot.
+// price: tickets. aura: Aura Level needed instead of a price.
+// months: only sold in these months (1-12, New York time). Owned items stay forever.
+// set: belongs to an outfit set.
+
+export const SLOTS = [
+  { id: 'hat', name: 'Hats' },
+  { id: 'face', name: 'Face' },
+  { id: 'neck', name: 'Neck' },
+  { id: 'top', name: 'Tops' },
+  { id: 'feet', name: 'Feet' },
+  { id: 'back', name: 'Back' },
+  { id: 'body', name: 'Special' },
+];
+
+export const ITEMS = [
+  // Hats
+  { id: 'trucker', name: '2000s trucker hat', slot: 'hat', shop: 'prize-booth', price: 150, color: '#3d6bff' },
+  { id: 'top-hat', name: 'Top hat', slot: 'hat', shop: 'prize-booth', price: 250, color: '#222233' },
+  { id: 'wizard-hat', name: 'Wizard hat', slot: 'hat', shop: 'prize-booth', price: 300, color: '#5b3cc4' },
+  { id: 'crown', name: 'Crown', slot: 'hat', shop: 'prize-booth', price: 500, color: '#ffcc33' },
+  { id: 'santa-hat', name: 'Santa hat', slot: 'hat', shop: 'prize-booth', price: 200, color: '#d7261e', months: [12] },
+  { id: 'knight-helmet', name: 'Knight helmet', slot: 'hat', shop: 'prize-booth', price: 300, color: '#b8c0cc', set: 'knight' },
+  // Face
+  { id: 'mustache', name: 'Fancy mustache', slot: 'face', shop: 'prize-booth', price: 100, color: '#3a2410' },
+  { id: 'star-glasses', name: 'Star glasses', slot: 'face', shop: 'prize-booth', price: 150, color: '#ff5c8a' },
+  { id: 'pixel-shades', name: 'Pixel sunglasses', slot: 'face', shop: 'prize-booth', price: 200, color: '#111111' },
+  // Neck
+  { id: 'bowtie', name: 'Bow tie', slot: 'neck', shop: 'prize-booth', price: 80, color: '#ff5c8a' },
+  { id: 'scarf', name: 'Cozy scarf', slot: 'neck', shop: 'prize-booth', price: 120, color: '#2fbf71' },
+  { id: 'chain', name: 'Drip chain', slot: 'neck', shop: 'prize-booth', price: 400, color: '#ffcc33' },
+  // Tops
+  { id: 'striped-shirt', name: 'Striped shirt', slot: 'top', shop: 'prize-booth', price: 120, color: '#ff8a3d' },
+  { id: 'knight-armor', name: 'Knight armor', slot: 'top', shop: 'prize-booth', price: 350, color: '#b8c0cc', set: 'knight' },
+  // Feet
+  { id: 'sneakers', name: 'Fresh sneakers', slot: 'feet', shop: 'prize-booth', price: 100, color: '#ffffff' },
+  { id: 'knight-boots', name: 'Knight boots', slot: 'feet', shop: 'prize-booth', price: 200, color: '#8a929e', set: 'knight' },
+  { id: 'rainbow-sneakers', name: 'Rainbow sneakers', slot: 'feet', shop: 'prize-booth', aura: 10, color: '#ff5c8a' },
+  // Back
+  { id: 'backpack', name: 'Backpack', slot: 'back', shop: 'prize-booth', price: 150, color: '#3cbf8a' },
+  { id: 'knight-shield', name: 'Knight shield', slot: 'back', shop: 'prize-booth', price: 250, color: '#3d6bff', set: 'knight' },
+  { id: 'cape', name: 'Hero cape', slot: 'back', shop: 'prize-booth', price: 600, color: '#d7261e' },
+  { id: 'wings', name: 'Angel wings', slot: 'back', shop: 'prize-booth', price: 800, color: '#ffffff' },
+  // Special
+  { id: 'golden-glow', name: 'Golden glow (any body)', slot: 'body', shop: 'prize-booth', aura: 20, color: '#ffcc33' },
+];
+
+export const SETS = [
+  { id: 'knight', name: 'Knight set', items: ['knight-helmet', 'knight-armor', 'knight-boots', 'knight-shield'], discount: 0.2 },
+];
+
+export const itemById = (id) => ITEMS.find((i) => i.id === id);
+export const setById = (id) => SETS.find((s) => s.id === id);
+
+export function nyMonth(date = new Date()) {
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric' }).format(date));
+}
+
+export const onSale = (item, date = new Date()) => !item.months || item.months.includes(nyMonth(date));
+
+// Can this kid get this item right now? Returns { ok, reason?, cost }.
+export function checkBuy(item, { tickets = 0, aura = 0, inventory = [] }, date = new Date()) {
+  if (!item) return { ok: false, reason: 'That item does not exist' };
+  if (inventory.includes(item.id)) return { ok: false, reason: 'You already have it' };
+  if (!onSale(item, date)) return { ok: false, reason: 'Not in the shop right now' };
+  if (item.aura != null) {
+    return aura >= item.aura ? { ok: true, cost: 0 } : { ok: false, reason: `Unlocks at Aura Level ${item.aura}` };
+  }
+  return tickets >= item.price ? { ok: true, cost: item.price } : { ok: false, reason: `Needs ${item.price - tickets} more tickets` };
+}
+
+// Bundle price for the pieces of a set the kid doesn't own yet.
+export function setPrice(set, inventory = []) {
+  const missing = set.items.map(itemById).filter((i) => i && !inventory.includes(i.id));
+  const full = missing.reduce((sum, i) => sum + (i.price || 0), 0);
+  return { missing, cost: Math.round(full * (1 - set.discount)) };
+}
+
+// Sets that this inventory completes (for trophies).
+export const completedSets = (inventory) => SETS.filter((s) => s.items.every((id) => inventory.includes(id)));
