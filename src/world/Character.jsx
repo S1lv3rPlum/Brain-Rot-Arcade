@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { SAUCES } from '../config/catalog.js';
 import { OutfitHat, OutfitFace, OutfitNeck, OutfitTop, OutfitBack, footColor } from './Outfit.jsx';
+import { bodyFit } from './bodyShape.js';
 
 // A chunky low-poly character built from simple shapes.
 // look = { body, face, color, sauce, hat }
@@ -86,9 +87,6 @@ function Sauce({ type }) {
   );
 }
 
-// How far out the arms sit for each body shape.
-const SHOULDER_X = { nugget: 0.72, potato: 0.58, bean: 0.5, egg: 0.6, toast: 0.56 };
-
 function Arm({ side, armRef, color }) {
   return (
     <group ref={armRef} position={[side * 0.01, 0, 0]}>
@@ -140,7 +138,10 @@ export default function Character({ look, outfit = {}, spin = false, bounce = 0,
     if (footR.current) footR.current.position.z = 0.05 + fR;
   });
   if (!look) return null;
-  const sx = SHOULDER_X[look.body] ?? 0.6;
+  // Faces, hats, and clothes were drawn for the nugget; fit moves and
+  // stretches them onto whichever body this is.
+  const fit = bodyFit(look.body);
+  const sx = fit.shoulder.x + 0.02;
   const o = outfit || {};
   const feet = footColor(o.feet);
   const footMat = (side) => (feet === 'rainbow'
@@ -150,15 +151,19 @@ export default function Character({ look, outfit = {}, spin = false, bounce = 0,
     <group {...props}>
       <group ref={g}>
         <Body type={look.body} color={look.color} golden={o.body === 'golden-glow'} />
-        <Face type={look.face} />
-        <Sauce type={look.sauce} />
-        {o.hat ? <OutfitHat id={o.hat} /> : <Hat type={look.hat} />}
-        {o.face && <OutfitFace id={o.face} />}
-        {o.neck && <OutfitNeck id={o.neck} />}
-        {o.top && <OutfitTop id={o.top} sx={sx * 0.85} />}
-        {o.back && <OutfitBack id={o.back} />}
-        <group position={[-sx, 0.8, 0]}><Arm side={-1} armRef={armL} color={look.color} /></group>
-        <group position={[sx, 0.8, 0]}><Arm side={1} armRef={armR} color={look.color} /></group>
+        <group position={[0, fit.eyeY - 0.95, fit.eye.z - 0.5]}>
+          <Face type={look.face} />
+          {o.face && <OutfitFace id={o.face} />}
+        </group>
+        <group position={[0, fit.top - 1.32, 0]}><Sauce type={look.sauce} /></group>
+        <group position={[0, fit.hatY, 0]} scale={fit.hatScale}>
+          <group position={[0, -1.28, 0]}>{o.hat ? <OutfitHat id={o.hat} /> : <Hat type={look.hat} />}</group>
+        </group>
+        {o.neck && <group position={[0, fit.neckY - 0.62, 0]}><OutfitNeck id={o.neck} sec={fit.neck} /></group>}
+        {o.top && <OutfitTop id={o.top} fit={fit} />}
+        {o.back && <group position={[0, fit.shape.c - 0.75, 0.48 - fit.chestMax.z]}><OutfitBack id={o.back} /></group>}
+        <group position={[-sx, fit.shoulderY, 0]}><Arm side={-1} armRef={armL} color={look.color} /></group>
+        <group position={[sx, fit.shoulderY, 0]}><Arm side={1} armRef={armR} color={look.color} /></group>
         {/* little feet */}
         <mesh ref={footL} position={[-0.22, 0.08, 0.05]}><boxGeometry args={[0.2, o.feet === 'knight-boots' ? 0.26 : 0.16, 0.3]} />{footMat(-1)}</mesh>
         <mesh ref={footR} position={[0.22, 0.08, 0.05]}><boxGeometry args={[0.2, o.feet === 'knight-boots' ? 0.26 : 0.16, 0.3]} />{footMat(1)}</mesh>
