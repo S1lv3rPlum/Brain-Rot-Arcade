@@ -93,11 +93,12 @@ export function OutfitFace({ id }) {
   return null;
 }
 
-export function OutfitNeck({ id }) {
+// sec = the body's half width (x) and half depth (z) at the neck.
+export function OutfitNeck({ id, sec = { x: 0.74, z: 0.55 } }) {
   const c = itemById(id)?.color;
   if (id === 'bowtie') {
     return (
-      <group position={[0, 0.62, 0.5]}>
+      <group position={[0, 0.62, sec.z + 0.03]}>
         <mesh position={[-0.09, 0, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.08, 0.16, 4]} /><M color={c} /></mesh>
         <mesh position={[0.09, 0, 0]} rotation={[0, 0, -Math.PI / 2]}><coneGeometry args={[0.08, 0.16, 4]} /><M color={c} /></mesh>
         <mesh><sphereGeometry args={[0.05, 8, 6]} /><M color={c} /></mesh>
@@ -105,31 +106,59 @@ export function OutfitNeck({ id }) {
     );
   }
   if (id === 'scarf' || id === 'chain') {
+    const thick = id === 'scarf' ? 0.08 : 0.035;
+    const avg = (sec.x + sec.z) / 2 + thick * 0.6;
     return (
       <group position={[0, 0.62, 0]}>
-        <mesh rotation={[Math.PI / 2 + 0.15, 0, 0]}><torusGeometry args={[0.46, id === 'scarf' ? 0.09 : 0.035, 8, 24]} /><M color={c} metal={id === 'chain'} /></mesh>
-        {id === 'scarf' && <mesh position={[0.18, -0.2, 0.45]}><boxGeometry args={[0.14, 0.32, 0.06]} /><M color={c} /></mesh>}
-        {id === 'chain' && <mesh position={[0, -0.12, 0.47]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.09, 0.09, 0.03, 12]} /><M color={c} metal /></mesh>}
+        {/* A ring stretched to the body's own width and depth. */}
+        <group scale={[sec.x + thick * 0.6, avg, sec.z + thick * 0.6]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[1, thick / avg, 8, 32]} /><M color={c} metal={id === 'chain'} /></mesh>
+        </group>
+        {id === 'scarf' && <mesh position={[0.15, -0.2, sec.z + 0.06]}><boxGeometry args={[0.14, 0.32, 0.06]} /><M color={c} /></mesh>}
+        {id === 'chain' && <mesh position={[0, -0.12, sec.z + 0.04]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.09, 0.09, 0.03, 12]} /><M color={c} metal /></mesh>}
       </group>
     );
   }
   return null;
 }
 
-export function OutfitTop({ id, sx }) {
+// A shirt band stretched around the body: round bodies get an oval tube,
+// toast gets a box.
+function Band({ fit, y, height, color, metal, grow = 1.06 }) {
+  const w = fit.chestMax.x * grow;
+  const d = fit.chestMax.z * grow;
+  if (fit.shape.type === 'box') {
+    return <mesh position={[0, y, 0]}><boxGeometry args={[w * 2, height, d * 2 + 0.04]} /><M color={color} metal={metal} /></mesh>;
+  }
+  return (
+    <mesh position={[0, y, 0]} scale={[w, height, d]}>
+      <cylinderGeometry args={[1, 1, 1, 24]} />
+      <M color={color} metal={metal} />
+    </mesh>
+  );
+}
+
+export function OutfitTop({ id, fit }) {
   const c = itemById(id)?.color;
+  const h = fit.chestHeight;
   if (id === 'striped-shirt') {
     return (
-      <group position={[0, 0.5, 0]}>
-        {[0, 0.16].map((y, i) => <mesh key={y} position={[0, y, 0]}><cylinderGeometry args={[sx * 0.98, sx * 0.98, 0.12, 20]} /><M color={i ? '#ffffff' : c} /></mesh>)}
+      <group>
+        <Band fit={fit} y={fit.chestY - h / 4} height={h / 2} color={c} />
+        <Band fit={fit} y={fit.chestY + h / 4} height={h / 2} color="#ffffff" />
       </group>
     );
   }
   if (id === 'knight-armor') {
     return (
-      <group position={[0, 0.55, 0]}>
-        <mesh><cylinderGeometry args={[sx * 1.02, sx * 0.95, 0.42, 16]} /><M color={c} metal /></mesh>
-        {[-1, 1].map((s) => <mesh key={s} position={[s * sx, 0.3, 0]}><sphereGeometry args={[0.16, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><M color={c} metal /></mesh>)}
+      <group>
+        <Band fit={fit} y={fit.chestY} height={h} color={c} metal grow={1.09} />
+        {[-1, 1].map((s) => (
+          <mesh key={s} position={[s * (fit.shoulder.x + 0.02), fit.shoulderY, 0]}>
+            <sphereGeometry args={[0.17, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <M color={c} metal />
+          </mesh>
+        ))}
       </group>
     );
   }
