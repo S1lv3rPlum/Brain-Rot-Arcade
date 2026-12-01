@@ -83,17 +83,61 @@ function Sauce({ type }) {
   );
 }
 
-export default function Character({ look, spin = false, bounce = 0, emote = 0, ...props }) {
+// How far out the arms sit for each body shape.
+const SHOULDER_X = { nugget: 0.72, potato: 0.58, bean: 0.5, egg: 0.6, toast: 0.56 };
+
+function Arm({ side, armRef, color }) {
+  return (
+    <group ref={armRef} position={[side * 0.01, 0, 0]}>
+      <mesh position={[side * 0.1, -0.22, 0]}>
+        <capsuleGeometry args={[0.09, 0.34, 4, 8]} />
+        <meshStandardMaterial color={color} flatShading />
+      </mesh>
+    </group>
+  );
+}
+
+// Emote numbers match EMOTES in catalog.js (1-based):
+// 1 wave, 2 dance, 3 high-five, 4 griddy, 5 mewing, 6 laugh.
+export default function Character({ look, spin = false, bounce = 0, emote = 0, movingRef = null, ...props }) {
   const g = useRef();
+  const armL = useRef();
+  const armR = useRef();
+  const footL = useRef();
+  const footR = useRef();
+
   useFrame((state, dt) => {
     if (!g.current) return;
     if (spin) g.current.rotation.y += dt * 0.8;
     const t = state.clock.elapsedTime;
-    g.current.position.y = bounce ? Math.abs(Math.sin(t * 10)) * 0.12 * bounce : 0;
-    // Emote 2 = dance wiggle.
-    g.current.rotation.z = emote === 2 ? Math.sin(t * 12) * 0.25 : 0;
+    const moving = movingRef ? movingRef.current.moving : bounce > 0;
+    let y = moving && bounce ? Math.abs(Math.sin(t * 10)) * 0.12 * bounce : 0;
+    let rz = 0;
+    let rx = 0;
+    let aL = 0.25; // arm angle out from the body (0 = straight down)
+    let aR = -0.25;
+    let fL = 0;
+    let fR = 0;
+    if (moving) { aL = 0.25 + Math.sin(t * 10) * 0.3; aR = -0.25 + Math.sin(t * 10) * 0.3; }
+    switch (emote) {
+      case 1: aR = -2.6 + Math.sin(t * 12) * 0.4; break;
+      case 2: rz = Math.sin(t * 12) * 0.25; aL = 1.2 + Math.sin(t * 12) * 0.6; aR = -1.2 + Math.sin(t * 12) * 0.6; break;
+      case 3: aL = 2.8; aR = -2.8; y = Math.abs(Math.sin(t * 7)) * 0.35; break;
+      case 4: fL = Math.sin(t * 16) * 0.18; fR = -fL; rz = Math.sin(t * 8) * 0.12; aL = 0.6 + Math.sin(t * 16) * 0.8; aR = -0.6 + Math.sin(t * 16) * 0.8; break;
+      case 5: rx = -0.3; aL = 0.9; aR = -0.9; y = Math.sin(t * 3) * 0.03; break;
+      case 6: y = Math.abs(Math.sin(t * 22)) * 0.08; rx = -0.15; aL = 0.5 + Math.sin(t * 22) * 0.15; aR = -0.5 - Math.sin(t * 22) * 0.15; break;
+      default: break;
+    }
+    g.current.position.y = y;
+    g.current.rotation.z = rz;
+    g.current.rotation.x = rx;
+    if (armL.current) armL.current.rotation.z = -aL; // positive angles swing the arm outward
+    if (armR.current) armR.current.rotation.z = -aR;
+    if (footL.current) footL.current.position.z = 0.05 + fL;
+    if (footR.current) footR.current.position.z = 0.05 + fR;
   });
   if (!look) return null;
+  const sx = SHOULDER_X[look.body] ?? 0.6;
   return (
     <group {...props}>
       <group ref={g}>
@@ -101,9 +145,11 @@ export default function Character({ look, spin = false, bounce = 0, emote = 0, .
         <Face type={look.face} />
         <Sauce type={look.sauce} />
         <Hat type={look.hat} />
+        <group position={[-sx, 0.8, 0]}><Arm side={-1} armRef={armL} color={look.color} /></group>
+        <group position={[sx, 0.8, 0]}><Arm side={1} armRef={armR} color={look.color} /></group>
         {/* little feet */}
-        <mesh position={[-0.22, 0.08, 0.05]}><boxGeometry args={[0.2, 0.16, 0.3]} /><meshStandardMaterial color="#2c1460" /></mesh>
-        <mesh position={[0.22, 0.08, 0.05]}><boxGeometry args={[0.2, 0.16, 0.3]} /><meshStandardMaterial color="#2c1460" /></mesh>
+        <mesh ref={footL} position={[-0.22, 0.08, 0.05]}><boxGeometry args={[0.2, 0.16, 0.3]} /><meshStandardMaterial color="#2c1460" /></mesh>
+        <mesh ref={footR} position={[0.22, 0.08, 0.05]}><boxGeometry args={[0.2, 0.16, 0.3]} /><meshStandardMaterial color="#2c1460" /></mesh>
       </group>
     </group>
   );
