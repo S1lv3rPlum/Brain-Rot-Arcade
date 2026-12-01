@@ -33,17 +33,6 @@ export const DEFAULT_CHARACTER = { body: 'nugget', face: 'googly', color: '#e0a0
 
 export const STARTER_TICKETS = 100;
 
-// unlock: { tickets: n } is bought; { aura: n } unlocks at an Aura Level.
-export const PRIZES = [
-  { id: 'crown', name: 'Crown', slot: 'hat', unlock: { tickets: 500 } },
-  { id: 'chain', name: 'Drip chain', slot: 'neck', unlock: { tickets: 1000 } },
-  { id: 'cape', name: 'Cape', slot: 'back', unlock: { tickets: 2500 } },
-  { id: 'pixel-shades', name: 'Pixel sunglasses', slot: 'face', unlock: { tickets: 750 } },
-  { id: 'trucker', name: '2000s trucker hat', slot: 'hat', unlock: { tickets: 600 } },
-  { id: 'rainbow-sneakers', name: 'Rainbow sneakers', slot: 'feet', unlock: { aura: 10 } },
-  { id: 'golden-nugget', name: 'Golden nugget body', slot: 'body', unlock: { aura: 20 } },
-];
-
 // Aura Level rises with lifetime tickets earned and never drops.
 export const auraLevel = (lifetimeTickets) => Math.floor(Math.sqrt(Math.max(0, lifetimeTickets) / 100));
 

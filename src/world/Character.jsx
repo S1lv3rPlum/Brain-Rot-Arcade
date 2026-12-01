@@ -1,11 +1,14 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { SAUCES } from '../config/catalog.js';
+import { OutfitHat, OutfitFace, OutfitNeck, OutfitTop, OutfitBack, footColor } from './Outfit.jsx';
 
 // A chunky low-poly character built from simple shapes.
 // look = { body, face, color, sauce, hat }
-function Body({ type, color }) {
-  const mat = <meshStandardMaterial color={color} flatShading roughness={0.8} />;
+function Body({ type, color, golden }) {
+  const mat = golden
+    ? <meshStandardMaterial color="#ffcc33" metalness={0.7} roughness={0.25} emissive="#553300" flatShading />
+    : <meshStandardMaterial color={color} flatShading roughness={0.8} />;
   switch (type) {
     case 'potato':
       return <mesh castShadow position={[0, 0.75, 0]} scale={[0.6, 0.8, 0.55]}><icosahedronGeometry args={[1, 1]} />{mat}</mesh>;
@@ -99,7 +102,7 @@ function Arm({ side, armRef, color }) {
 
 // Emote numbers match EMOTES in catalog.js (1-based):
 // 1 wave, 2 dance, 3 high-five, 4 griddy, 5 mewing, 6 laugh.
-export default function Character({ look, spin = false, bounce = 0, emote = 0, movingRef = null, ...props }) {
+export default function Character({ look, outfit = {}, spin = false, bounce = 0, emote = 0, movingRef = null, ...props }) {
   const g = useRef();
   const armL = useRef();
   const armR = useRef();
@@ -138,18 +141,27 @@ export default function Character({ look, spin = false, bounce = 0, emote = 0, m
   });
   if (!look) return null;
   const sx = SHOULDER_X[look.body] ?? 0.6;
+  const o = outfit || {};
+  const feet = footColor(o.feet);
+  const footMat = (side) => (feet === 'rainbow'
+    ? <meshStandardMaterial color={side < 0 ? '#ff5c8a' : '#3cf0b4'} emissive={side < 0 ? '#551122' : '#115533'} />
+    : <meshStandardMaterial color={feet || '#2c1460'} metalness={o.feet === 'knight-boots' ? 0.6 : 0} roughness={0.5} />);
   return (
     <group {...props}>
       <group ref={g}>
-        <Body type={look.body} color={look.color} />
+        <Body type={look.body} color={look.color} golden={o.body === 'golden-glow'} />
         <Face type={look.face} />
         <Sauce type={look.sauce} />
-        <Hat type={look.hat} />
+        {o.hat ? <OutfitHat id={o.hat} /> : <Hat type={look.hat} />}
+        {o.face && <OutfitFace id={o.face} />}
+        {o.neck && <OutfitNeck id={o.neck} />}
+        {o.top && <OutfitTop id={o.top} sx={sx * 0.85} />}
+        {o.back && <OutfitBack id={o.back} />}
         <group position={[-sx, 0.8, 0]}><Arm side={-1} armRef={armL} color={look.color} /></group>
         <group position={[sx, 0.8, 0]}><Arm side={1} armRef={armR} color={look.color} /></group>
         {/* little feet */}
-        <mesh ref={footL} position={[-0.22, 0.08, 0.05]}><boxGeometry args={[0.2, 0.16, 0.3]} /><meshStandardMaterial color="#2c1460" /></mesh>
-        <mesh ref={footR} position={[0.22, 0.08, 0.05]}><boxGeometry args={[0.2, 0.16, 0.3]} /><meshStandardMaterial color="#2c1460" /></mesh>
+        <mesh ref={footL} position={[-0.22, 0.08, 0.05]}><boxGeometry args={[0.2, o.feet === 'knight-boots' ? 0.26 : 0.16, 0.3]} />{footMat(-1)}</mesh>
+        <mesh ref={footR} position={[0.22, 0.08, 0.05]}><boxGeometry args={[0.2, o.feet === 'knight-boots' ? 0.26 : 0.16, 0.3]} />{footMat(1)}</mesh>
       </group>
     </group>
   );

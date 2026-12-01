@@ -10,6 +10,7 @@ import { defineString } from 'firebase-functions/params';
 import { judgeScore, isBetter } from './scoring.js';
 import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, auraLevel } from './shared/catalog.js';
 import { checkNickname } from './shared/slang.js';
+import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 
 initializeApp();
 const db = getFirestore();
@@ -190,4 +191,56 @@ export const adminSetBan = onCall(async (req) => {
     await Promise.all(kids.docs.map((k) => getDatabase().ref(`presence/${k.id}`).remove()));
   }
   return { ok: true };
+});
+
+// ---------- Shops ----------
+// Buying is checked here so tickets can't be faked. Wearing items is saved
+// by the app (outfit), since it can't change tickets.
+
+async function loadKidForShop(tx, household, kidId) {
+  const ref = db.doc(`households/${household}/kids/${kidId}`);
+  const snap = await tx.get(ref);
+  if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
+  const kid = snap.data();
+  return { ref, kid, wallet: { tickets: kid.tickets || 0, aura: auraLevel(kid.lifetimeTickets || 0), inventory: kid.inventory || [] } };
+}
+
+function finishPurchase(tx, ref, kid, newItems, cost) {
+  const inventory = [...(kid.inventory || []), ...newItems];
+  const newTrophies = completedSets(inventory).map((s) => `set-${s.id}`).filter((t) => !(kid.trophies || []).includes(t));
+  tx.update(ref, {
+    tickets: FieldValue.increment(-cost),
+    inventory,
+    ...(newTrophies.length ? { trophies: FieldValue.arrayUnion(...newTrophies) } : {}),
+  });
+  return { ok: true, tickets: (kid.tickets || 0) - cost, inventory, newTrophies };
+}
+
+export const buyItem = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId, itemId } = req.data || {};
+  return db.runTransaction(async (tx) => {
+    const { ref, kid, wallet } = await loadKidForShop(tx, household, kidId);
+    const verdict = checkBuy(itemById(itemId), wallet);
+    if (!verdict.ok) throw new HttpsError('failed-precondition', verdict.reason);
+    return finishPurchase(tx, ref, kid, [itemId], verdict.cost);
+  });
+});
+
+export const buySet = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId, setId } = req.data || {};
+  const set = setById(setId);
+  if (!set) throw new HttpsError('not-found', 'That set does not exist');
+  return db.runTransaction(async (tx) => {
+    const { ref, kid, wallet } = await loadKidForShop(tx, household, kidId);
+    const { missing, cost } = setPrice(set, wallet.inventory);
+    if (!missing.length) throw new HttpsError('failed-precondition', 'You already have the whole set');
+    for (const item of missing) {
+      const v = checkBuy(item, { ...wallet, tickets: Infinity });
+      if (!v.ok) throw new HttpsError('failed-precondition', v.reason);
+    }
+    if (wallet.tickets < cost) throw new HttpsError('failed-precondition', `Needs ${cost - wallet.tickets} more tickets`);
+    return finishPurchase(tx, ref, kid, missing.map((i) => i.id), cost);
+  });
 });
