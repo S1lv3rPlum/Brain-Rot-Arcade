@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import {
-  watchSession, sendParentLink, finishParentLink, submitParentRequest, getMyRequest,
+  watchSession, finishParentLink, authMessage, submitParentRequest, getMyRequest,
   approvePairing, refreshClaims, parentSignOut, watchKids, addKid,
 } from '../lib/api.js';
 import { checkNickname } from '../lib/slang.js';
+import SignInPanel from './SignInPanel.jsx';
 import { DEFAULT_SLANG } from '../config/catalog.js';
 import { DEMO } from '../lib/firebase.js';
 
@@ -34,26 +35,6 @@ function Welcome() {
         </div>
       </div>
     </div>
-  );
-}
-
-function SignIn() {
-  const [email, setEmail] = useState('');
-  const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-  if (sent) return <div className="panel"><h3>Check your email</h3><p>Tap the sign-in link we sent to {email}. Open it on this phone.</p></div>;
-  return (
-    <form className="panel" onSubmit={async (e) => {
-      e.preventDefault();
-      if (!/^\S+@\S+\.\S+$/.test(email)) { setError('Enter a valid email'); return; }
-      try { await sendParentLink(email); setSent(true); } catch (err) { setError(err.message); }
-    }}>
-      <h3>Parent sign-in</h3>
-      <label htmlFor="email">Your email</label>
-      <input id="email" type="email" value={email} onChange={(e) => { setEmail(e.target.value); setError(''); }} placeholder="name@example.com" />
-      {error && <p className="error">{error}</p>}
-      <p><button type="submit">Send sign-in link</button></p>
-    </form>
   );
 }
 
@@ -123,7 +104,7 @@ function PairDevice({ household }) {
       <form className="panel" onSubmit={async (e) => {
         e.preventDefault();
         setMsg('');
-        try { await approvePairing(code); setMsg('Device added! Your kid can start playing.'); setCode(''); } catch (err) { setMsg(err.message); }
+        try { await approvePairing(code); setMsg('Device added! Your kid can start playing.'); setCode(''); } catch (err) { setMsg(authMessage(err)); }
       }}>
         <h3>Add a device</h3>
         <p className="muted">Open the arcade on your kid's phone or tablet and type the 4-digit code it shows.</p>
@@ -147,7 +128,7 @@ export default function ParentPage() {
   const [request, setRequest] = useState(undefined);
   const [error, setError] = useState('');
 
-  useEffect(() => { finishParentLink().catch((e) => setError(e.message)); }, []);
+  useEffect(() => { finishParentLink().catch((e) => setError(authMessage(e))); }, []);
   useEffect(() => watchSession(setSession), []);
   useEffect(() => {
     if (session?.email && !session.isParent) getMyRequest(session.uid).then(setRequest).catch(() => setRequest(null));
@@ -160,7 +141,7 @@ export default function ParentPage() {
       <Welcome />
       {error && <div className="panel error">{error}</div>}
       {session === undefined && <div className="panel">Loading…</div>}
-      {session !== undefined && !signedInParent && <SignIn />}
+      {session !== undefined && !signedInParent && <SignInPanel title="Parent sign-in" returnPath="/parent" />}
       {signedInParent && session.isParent && <PairDevice household={session.household} />}
       {signedInParent && !session.isParent && request === null && <RequestForm session={session} onSent={() => getMyRequest(session.uid).then(setRequest)} />}
       {signedInParent && !session.isParent && request?.status === 'pending' && (

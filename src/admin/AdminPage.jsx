@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import SignInPanel from '../parent/SignInPanel.jsx';
 import {
-  watchSession, sendParentLink, finishParentLink, claimAdmin, refreshClaims, watchRequests, approveParent,
+  watchSession, finishParentLink, claimAdmin, authMessage, refreshClaims, watchRequests, approveParent,
   listHouseholds, adminSetKid, adminSetBan, watchConfig, saveConfig, listReports,
 } from '../lib/api.js';
 
@@ -137,22 +138,16 @@ function Reports() {
 
 export default function AdminPage() {
   const [session, setSession] = useState(undefined);
-  const [email, setEmail] = useState('');
   const [msg, setMsg] = useState('');
-  useEffect(() => { finishParentLink().catch((e) => setMsg(e.message)); }, []);
+  useEffect(() => { finishParentLink().catch((e) => setMsg(authMessage(e))); }, []);
   useEffect(() => watchSession(setSession), []);
 
   if (session === undefined) return <div className="admin-screen"><div className="panel">Loading…</div></div>;
   if (!session?.email) {
     return (
       <div className="admin-screen">
-        <form className="panel" onSubmit={async (e) => { e.preventDefault(); await sendParentLink(email, '/admin'); setMsg('Check your email for the sign-in link.'); }}>
-          <h2>Admin sign-in</h2>
-          <label htmlFor="ae">Email</label>
-          <input id="ae" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-          <p><button type="submit">Send sign-in link</button></p>
-          {msg && <p>{msg}</p>}
-        </form>
+        <SignInPanel title="Admin sign-in" returnPath="/admin" />
+        {msg && <div className="panel error">{msg}</div>}
       </div>
     );
   }
@@ -162,7 +157,7 @@ export default function AdminPage() {
         <div className="panel">
           <h2>Finish admin setup</h2>
           <p>Signed in as {session.email}. If this is the admin email, tap below.</p>
-          <button onClick={async () => { try { await claimAdmin(); await refreshClaims(); } catch (e) { setMsg(e.message); } }}>Make me admin</button>
+          <button onClick={async () => { try { await claimAdmin(); await refreshClaims(); } catch (e) { setMsg(authMessage(e)); } }}>Make me admin</button>
           {msg && <p className="error">{msg}</p>}
         </div>
       </div>
