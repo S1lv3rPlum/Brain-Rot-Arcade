@@ -2,10 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { gameById } from '../config/games.js';
 import { submitScore, topScores } from '../lib/api.js';
 import FlappyNugget from './flappy-nugget/FlappyNugget.jsx';
+import FanumTax from './fanum-tax/FanumTax.jsx';
+import AuraMaze from './aura-maze/AuraMaze.jsx';
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
   'flappy-nugget': FlappyNugget,
+  'fanum-tax': FanumTax,
+  'aura-maze': AuraMaze,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];

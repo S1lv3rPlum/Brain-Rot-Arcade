@@ -14,14 +14,17 @@ import { load, save } from '../lib/storage.js';
 import { sfx, setMuted, isMuted } from '../lib/sound.js';
 
 const SPEED = 7;
-const CAM_OFFSET = new THREE.Vector3(0, 11, 10); // high, behind: Animal Crossing style
+// High camera behind the player, Animal Crossing style. camYaw turns it around the player.
+const CAM_HEIGHT = 11;
+const CAM_BACK = 10;
 const STALE_MS = 60000;
 const BUBBLE_MS = 4000;
 
 // Where you were when you went into a game or shop, so you come back there.
 let lastSpot = null;
 
-function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId }) {
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw }) {
+  const yaw = useRef(camYaw.current);
   const sun = useRef();
   const sunTarget = useMemo(() => new THREE.Object3D(), []);
   const player = useRef();
@@ -42,8 +45,17 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.1);
     const k = keys.current;
-    let x = input.current.x + ((k.d || k.arrowright) ? 1 : 0) - ((k.a || k.arrowleft) ? 1 : 0);
-    let z = input.current.y + ((k.s || k.arrowdown) ? 1 : 0) - ((k.w || k.arrowup) ? 1 : 0);
+    if (k.q) camYaw.current += dt * 2;
+    if (k.e) camYaw.current -= dt * 2;
+    // Ease the camera toward its target angle.
+    yaw.current += (camYaw.current - yaw.current) * Math.min(1, dt * 8);
+    const sx = input.current.x + ((k.d || k.arrowright) ? 1 : 0) - ((k.a || k.arrowleft) ? 1 : 0);
+    const sz = input.current.y + ((k.s || k.arrowdown) ? 1 : 0) - ((k.w || k.arrowup) ? 1 : 0);
+    // "Up" on the stick always means "away from the camera".
+    const cy = Math.cos(yaw.current);
+    const syw = Math.sin(yaw.current);
+    let x = sx * cy + sz * syw;
+    let z = -sx * syw + sz * cy;
     const len = Math.hypot(x, z);
     const m = me.current;
     m.moving = len > 0.1;
@@ -75,7 +87,8 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
       player.current.position.set(m.x, 0, m.z);
       player.current.rotation.y = m.rot;
     }
-    v.set(m.x, 0, m.z).add(CAM_OFFSET);
+    v.set(m.x + Math.sin(yaw.current) * CAM_BACK, CAM_HEIGHT, m.z + Math.cos(yaw.current) * CAM_BACK);
+    m.camYaw = yaw.current;
     camera.position.lerp(v, 0.12);
     camera.lookAt(m.x, 1, m.z);
     // The sun follows the player so shadows stay sharp across the big map.
@@ -187,8 +200,10 @@ const COACH_STEPS = [
 
 export default function World({ kid, household, config, onPlay, onEnterShop, onEditCharacter, onSwitchPlayer }) {
   const input = useRef({ x: 0, y: 0 });
+  const camYaw = useRef(lastSpot?.kidId === kid.id ? lastSpot.camYaw || 0 : 0);
+  const drag = useRef(null);
   const me = useRef({ ...(lastSpot?.kidId === kid.id ? lastSpot : SPAWN), walked: 0, moving: false, dirty: true, emote: 0, chat: 0 });
-  useEffect(() => () => { lastSpot = { kidId: kid.id, x: me.current.x, z: me.current.z, rot: me.current.rot }; }, [kid.id]);
+  useEffect(() => () => { lastSpot = { kidId: kid.id, x: me.current.x, z: me.current.z, rot: me.current.rot, camYaw: camYaw.current }; }, [kid.id]);
   const others = useRef({});
   const labelEls = useRef({});
   const presence = useRef({ update: () => {}, leave: () => {} });
@@ -299,10 +314,21 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const coachStep = COACH_STEPS[coach];
 
   return (
-    <div style={{ position: 'fixed', inset: 0 }}>
+    <div
+      style={{ position: 'fixed', inset: 0, touchAction: 'none' }}
+      // Drag anywhere on the world (not on buttons) to turn the camera.
+      onPointerDown={(e) => { if (e.target.tagName === 'CANVAS') drag.current = { id: e.pointerId, x: e.clientX }; }}
+      onPointerMove={(e) => {
+        if (drag.current?.id !== e.pointerId) return;
+        camYaw.current -= ((e.clientX - drag.current.x) / window.innerWidth) * Math.PI * 1.5;
+        drag.current.x = e.clientX;
+      }}
+      onPointerUp={() => { drag.current = null; }}
+      onPointerCancel={() => { drag.current = null; }}
+    >
       <Canvas shadows camera={{ fov: 45, position: [me.current.x, 11, me.current.z + 10] }} dpr={[1, 1.75]}>
         <Scene look={kid.character} outfit={kid.outfit} input={input} me={me} others={others} buildings={buildings}
-          onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} />
+          onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} camYaw={camYaw} />
       </Canvas>
 
       {/* Name tags and chat bubbles */}
@@ -334,6 +360,10 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu">Menu</button>
         </div>
         <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} />
+        <div className="cam-buttons">
+          <button className="round secondary" aria-label="Turn camera left" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current += Math.PI / 4; }}>⟲</button>
+          <button className="round secondary" aria-label="Turn camera right" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current -= Math.PI / 4; }}>⟳</button>
+        </div>
 
         {coachStep && (
           <div className="coach" role="status">
