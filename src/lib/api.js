@@ -3,6 +3,7 @@
 import {
   signInAnonymously, onIdTokenChanged, sendSignInLinkToEmail,
   isSignInWithEmailLink, signInWithEmailLink, signOut,
+  GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
 } from 'firebase/auth';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where,
@@ -188,7 +189,42 @@ export async function sendParentLink(email, returnPath = '/parent') {
   await sendSignInLinkToEmail(auth, email, { url: window.location.origin + returnPath, handleCodeInApp: true });
 }
 
+// Parents and the admin can sign in with Google instead of an email link.
+export async function signInWithGoogle() {
+  if (DEMO) return;
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  try {
+    await signInWithPopup(auth, provider);
+  } catch (e) {
+    // Some phones block pop-ups; fall back to a full-page redirect.
+    if (e.code === 'auth/popup-blocked' || e.code === 'auth/operation-not-supported-in-this-environment') {
+      await signInWithRedirect(auth, provider);
+    } else {
+      throw e;
+    }
+  }
+}
+
+// Plain-language messages for sign-in errors.
+export function authMessage(e) {
+  const map = {
+    'auth/operation-not-allowed': 'This sign-in method is turned off in Firebase (Authentication → Sign-in method).',
+    'auth/invalid-email': 'That email address doesn\'t look right.',
+    'auth/unauthorized-continue-uri': 'This website isn\'t on Firebase\'s list of authorized domains.',
+    'auth/unauthorized-domain': 'This website isn\'t on Firebase\'s list of authorized domains.',
+    'auth/quota-exceeded': 'Too many sign-in emails today. Try again tomorrow, or use Google.',
+    'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+    'auth/popup-closed-by-user': 'Sign-in was closed before it finished.',
+    'auth/cancelled-popup-request': 'Sign-in was closed before it finished.',
+    'auth/invalid-action-code': 'That sign-in link expired or was already used. Send a new one.',
+    'auth/network-request-failed': 'No internet connection. Check your signal and try again.',
+  };
+  return map[e?.code] || e?.message || 'Something went wrong. Try again.';
+}
+
 export async function finishParentLink() {
+  if (!DEMO) await getRedirectResult(auth).catch(() => {});
   if (DEMO || !isSignInWithEmailLink(auth, window.location.href)) return false;
   const email = load('bra.parentEmail', null) || window.prompt?.('Confirm your email');
   if (!email) return false;
