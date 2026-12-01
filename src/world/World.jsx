@@ -140,7 +140,7 @@ function Scene({ look, input, me, others, buildings, onNear, presence, labelEls,
       <mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[1.6, 1.8, 0.8, 16]} /><meshStandardMaterial color="#d8d2e8" /></mesh>
       <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[1.35, 1.35, 0.05, 16]} /><meshStandardMaterial color="#4fb8ff" emissive="#123a66" /></mesh>
       {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} />)}
-      <group ref={player}><Character look={look} bounce={1} emote={myEmote} /></group>
+      <group ref={player}><Character look={look} bounce={1} emote={myEmote} movingRef={me} /></group>
       <Others others={others} />
     </>
   );
@@ -153,7 +153,7 @@ function OtherKid({ data }) {
     g.current.position.set(data.sx, 0, data.sz);
     g.current.rotation.y = data.rot || 0;
   });
-  return <group ref={g}><Character look={data.look} emote={data.emote} /></group>;
+  return <group ref={g}><Character look={data.look} emote={data.emote} bounce={0} /></group>;
 }
 
 function Others({ others }) {
@@ -297,6 +297,7 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
       <div className="hud" style={{ pointerEvents: 'none' }}>
         <div ref={(el) => { labelEls.current.me = el; }} style={{ position: 'absolute', left: 0, top: 0 }}>
           {myChat && <div className="pill" style={{ background: '#fff', color: '#1b0b3a' }}>{myChat}</div>}
+          {myEmote > 0 && !myChat && <div className="pill small" style={{ fontSize: 15 }}>{EMOTES[myEmote - 1]}!</div>}
         </div>
         {otherIds.map((id) => {
           const o = others.current[id];
@@ -304,6 +305,7 @@ export default function World({ kid, household, config, onPlay, onEditCharacter,
           return (
             <div key={id} ref={(el) => { labelEls.current[id] = el; }} style={{ position: 'absolute', left: 0, top: 0, textAlign: 'center' }}>
               {chat && <div className="pill" style={{ background: '#fff', color: '#1b0b3a', marginBottom: 4 }}>{chat}</div>}
+              {!chat && o?.emote > 0 && <div className="pill small" style={{ fontSize: 15, marginBottom: 4 }}>{EMOTES[o.emote - 1]}!</div>}
               <button className="pill small" style={{ pointerEvents: 'auto', minHeight: 32, padding: '4px 12px', fontSize: 15, boxShadow: 'none', color: '#fff' }}
                 onClick={() => setSheet({ player: id })}>
                 {looks.current[id]?.nickname || 'Friend'}
