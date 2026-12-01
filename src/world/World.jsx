@@ -5,13 +5,14 @@ import Character from './Character.jsx';
 import Building from './Building.jsx';
 import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
-import { shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN } from './layout.js';
+import { shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
+import StageFX from './Stage.jsx';
 import { buildingState } from '../config/games.js';
-import { EMOTES, auraLevel } from '../config/catalog.js';
-import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers } from '../lib/api.js';
+import { EMOTES, auraLevel, PARTY_DANCE_SECONDS } from '../config/catalog.js';
+import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop } from '../lib/api.js';
 import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
-import { sfx, setMuted, isMuted } from '../lib/sound.js';
+import { sfx, setMuted, isMuted, startBeat, stopBeat } from '../lib/sound.js';
 
 const SPEED = 7;
 // High camera behind the player, Animal Crossing style. camYaw turns it around the player.
@@ -23,7 +24,9 @@ const BUBBLE_MS = 4000;
 // Where you were when you went into a game or shop, so you come back there.
 let lastSpot = null;
 
-function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw }) {
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId }) {
+  const stage = useMemo(() => stageSpot(), []);
+  const wasOnStage = useRef(false);
   const yaw = useRef(camYaw.current);
   const sun = useRef();
   const sunTarget = useMemo(() => new THREE.Object3D(), []);
@@ -77,14 +80,19 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
       const dx = m.x - b.x;
       const dz = m.z - b.z;
       const dist = Math.hypot(dx, dz);
-      if (dist < b.r) { m.x = b.x + (dx / dist) * b.r; m.z = b.z + (dz / dist) * b.r; }
+      // The stage's front is walk-on; its back wall and everything else are solid.
+      const solid = b.id !== 'event-stage' || dx * Math.sin(b.rot) + dz * Math.cos(b.rot) < -0.2;
+      if (dist < b.r && solid) { m.x = b.x + (dx / dist) * b.r; m.z = b.z + (dz / dist) * b.r; }
       if (dist < b.r + 2.6 && (!closest || dist < closest.dist)) closest = { b, dist };
     }
     const nearId = closest?.b.id || null;
     if (nearId !== near.current) { near.current = nearId; onNear(closest?.b || null); }
 
+    const up = onStage(m.x, m.z, stage);
+    m.y = (m.y || 0) + ((up ? STAGE_HEIGHT : 0) - (m.y || 0)) * Math.min(1, dt * 12);
+    if (up !== wasOnStage.current) { wasOnStage.current = up; onStageChange(up); }
     if (player.current) {
-      player.current.position.set(m.x, 0, m.z);
+      player.current.position.set(m.x, m.y, m.z);
       player.current.rotation.y = m.rot;
     }
     v.set(m.x + Math.sin(yaw.current) * CAM_BACK, CAM_HEIGHT, m.z + Math.cos(yaw.current) * CAM_BACK);
@@ -156,26 +164,54 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
       <mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[1.6, 1.8, 0.8, 16]} /><meshStandardMaterial color="#d8d2e8" /></mesh>
       <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[1.35, 1.35, 0.05, 16]} /><meshStandardMaterial color="#4fb8ff" emissive="#123a66" /></mesh>
       {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} />)}
-      <group ref={player}><Character look={look} outfit={outfit} bounce={1} emote={myEmote} movingRef={me} /></group>
-      <Others others={others} />
+      <group ref={player}>
+        <Character look={look} outfit={outfit} bounce={1} emote={myEmote} movingRef={me} />
+        {champId === kidId && <ChampCrown />}
+      </group>
+      <Others others={others} stage={stage} champId={champId} />
+      <StageFX spot={stage} party={partyOn} />
     </>
   );
 }
 
-function OtherKid({ data }) {
+function OtherKid({ data, stage, crowned }) {
   const g = useRef();
   useFrame(() => {
     if (!g.current) return;
-    g.current.position.set(data.sx, 0, data.sz);
+    g.current.position.set(data.sx, onStage(data.sx, data.sz, stage) ? STAGE_HEIGHT : 0, data.sz);
     g.current.rotation.y = data.rot || 0;
   });
-  return <group ref={g}><Character look={data.look} outfit={data.outfit} emote={data.emote} bounce={0} /></group>;
+  return (
+    <group ref={g}>
+      <Character look={data.look} outfit={data.outfit} emote={data.emote} bounce={0} />
+      {crowned && <ChampCrown />}
+    </group>
+  );
 }
 
-function Others({ others }) {
+// Floats over last week's Most Aura champion.
+function ChampCrown() {
+  const g = useRef();
+  useFrame(() => {
+    if (!g.current) return;
+    const t = Date.now() / 1000;
+    g.current.position.y = 2.25 + Math.sin(t * 2) * 0.08;
+    g.current.rotation.y = t;
+  });
+  return (
+    <group ref={g}>
+      <mesh><cylinderGeometry args={[0.22, 0.18, 0.18, 6, 1, true]} /><meshStandardMaterial color="#ffcc33" emissive="#aa7700" metalness={0.6} roughness={0.3} side={2} /></mesh>
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <mesh key={i} position={[Math.sin(i) * 0.4, Math.cos(i * 2) * 0.15, Math.cos(i) * 0.4]}><octahedronGeometry args={[0.05]} /><meshBasicMaterial color="#fff6b0" /></mesh>
+      ))}
+    </group>
+  );
+}
+
+function Others({ others, stage, champId }) {
   const [, force] = useState(0);
   useEffect(() => { const t = setInterval(() => force((n) => n + 1), 500); return () => clearInterval(t); }, []);
-  return Object.entries(others.current).filter(([, o]) => o.look).map(([id, o]) => <OtherKid key={id} data={o} />);
+  return Object.entries(others.current).filter(([, o]) => o.look).map(([id, o]) => <OtherKid key={id} data={o} stage={stage} crowned={id === champId} />);
 }
 
 function promptTitle(spot, kidId) {
@@ -187,6 +223,7 @@ function promptTitle(spot, kidId) {
 function promptText(spot) {
   if (spot.state === 'construction') return 'Under construction. Coming soon!';
   if (spot.kind === 'game') return `${spot.game.era}${spot.state === 'test' ? ' · In test' : ''}`;
+  if (spot.shop?.id === 'event-stage') return 'Hop up on the stage and dance!';
   if (spot.kind === 'shop') return spot.state === 'open' ? `${spot.shop.sells} · Tap Enter` : `${spot.shop.sells} · Opening soon!`;
   return spot.owner.doorLocked ? 'Door locked' : 'House visits coming soon!';
 }
@@ -216,6 +253,46 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [coach, setCoach] = useState(() => load(`bra.coach.${kid.id}`, 0));
   const [muted, setMute] = useState(isMuted());
   const [toast, setToast] = useState('');
+  const [onStageNow, setOnStageNow] = useState(false);
+  const [champId, setChampId] = useState(null);
+  const [now, setNow] = useState(Date.now());
+  const party = config.party?.endsAt > now ? config.party : null;
+
+  // Last week's Most Aura champion wears the crown.
+  useEffect(() => { boardTop('aura', 'lastWeek', 1).then((r) => setChampId(r[0]?.id || null)).catch(() => {}); }, []);
+
+  // Music plays while you're on the stage.
+  useEffect(() => {
+    if (onStageNow) startBeat(); else stopBeat();
+    return () => stopBeat();
+  }, [onStageNow]);
+
+  // Dance-party countdown, and the reward after dancing on stage long enough.
+  // One steady timer reads the latest values from refs, so data refreshes
+  // don't restart it.
+  const stageSeconds = useRef(0);
+  const claimed = useRef(new Set());
+  const live = useRef({});
+  live.current = { party, onStageNow, kid };
+  useEffect(() => {
+    const t = setInterval(() => {
+      setNow(Date.now());
+      const { party: p, onStageNow: up, kid: k } = live.current;
+      if (!p || !up || claimed.current.has(p.id)) { stageSeconds.current = 0; return; }
+      stageSeconds.current += 1;
+      if (stageSeconds.current >= PARTY_DANCE_SECONDS) {
+        claimed.current.add(p.id);
+        claimPartyReward(k).then((r) => {
+          if (r?.tickets) {
+            sfx.win();
+            setToast(`+${r.tickets} tickets! Party Animal!`);
+            setTimeout(() => setToast(''), 3500);
+          }
+        }).catch(() => {});
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, []);
 
   const phrases = useMemo(() => allowedPhrases(config.quickChat, config.slang), [config]);
   const [players, setPlayers] = useState([]);
@@ -310,7 +387,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   };
 
   const canPlay = near?.kind === 'game' && (near.state === 'open' || near.state === 'test');
-  const canEnter = near?.kind === 'shop' && near.state === 'open';
+  const canEnter = near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage';
   const coachStep = COACH_STEPS[coach];
 
   return (
@@ -328,7 +405,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     >
       <Canvas shadows camera={{ fov: 45, position: [me.current.x, 11, me.current.z + 10] }} dpr={[1, 1.75]}>
         <Scene look={kid.character} outfit={kid.outfit} input={input} me={me} others={others} buildings={buildings}
-          onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} camYaw={camYaw} />
+          onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} camYaw={camYaw}
+          onStageChange={setOnStageNow} partyOn={!!party} champId={champId} />
       </Canvas>
 
       {/* Name tags and chat bubbles */}
@@ -359,7 +437,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <span className="pill">Aura Lv {auraLevel(kid.lifetimeTickets || 0)}</span>
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu">Menu</button>
         </div>
-        <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} />
+        <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} partyAt={party ? 'event-stage' : null} />
         <div className="cam-buttons">
           <button className="round secondary" aria-label="Turn camera left" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current += Math.PI / 4; }}>⟲</button>
           <button className="round secondary" aria-label="Turn camera right" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current -= Math.PI / 4; }}>⟳</button>
@@ -371,8 +449,18 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           </div>
         )}
         {toast && <div className="toast">{toast}</div>}
+        {party && (
+          <div className="party-banner" role="status">
+            Dance party at the Event Stage! {Math.max(0, Math.ceil((party.endsAt - now) / 60000))} min left
+          </div>
+        )}
+        {onStageNow && !sheet && (
+          <div className="dance-bar">
+            {EMOTES.map((e, i) => <button key={e} className="pink small" onClick={() => doEmote(i)}>{e}</button>)}
+          </div>
+        )}
 
-        {near && !sheet && (
+        {near && !sheet && !onStageNow && (
           <div className="prompt">
             <div className="title">{promptTitle(near, kid.id)}</div>
             <div className="small">{promptText(near)}</div>

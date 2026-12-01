@@ -7,7 +7,7 @@ import {
 } from 'firebase/auth';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, onSnapshot, query, where,
-  orderBy, limit, getDocs, serverTimestamp, addDoc,
+  orderBy, limit, getDocs, serverTimestamp, addDoc, getCountFromServer,
 } from 'firebase/firestore';
 import { ref, set, onValue, onDisconnect, remove } from 'firebase/database';
 import { httpsCallable } from 'firebase/functions';
@@ -15,7 +15,7 @@ import { DEMO, auth, db, rtdb, fns } from './firebase.js';
 import { load, save } from './storage.js';
 import { DEFAULT_CHARACTER, DEFAULT_SLANG, DEFAULT_QUICK_CHAT, STARTER_TICKETS, auraLevel } from '../config/catalog.js';
 import { gameById, ticketsForScore, boardKind } from '../config/games.js';
-import { periodKeys } from './periods.js';
+import { periodKeys, weekKey } from './periods.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
 
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
@@ -119,6 +119,11 @@ export async function submitScore(household, kid, gameId, score) {
       const prev = boards[key]?.[kid.id]?.score;
       if (prev == null || score > prev) boards[key] = { ...(boards[key] || {}), [kid.id]: { nickname: kid.nickname, score } };
     }
+    for (const p of Object.values(periodKeys())) {
+      const key = `aura__${p}`;
+      const prev = boards[key]?.[kid.id]?.score || 0;
+      if (tickets) boards[key] = { ...(boards[key] || {}), [kid.id]: { nickname: kid.nickname, score: prev + tickets } };
+    }
     save('bra.demoBoards', boards);
     const me = kids.find((k) => k.id === kid.id);
     return { tickets, auraLevel: auraLevel(me.lifetimeTickets) };
@@ -138,12 +143,69 @@ export async function topScores(gameId, period = 'week', n = 10) {
   return (await getDocs(q)).docs.map((d) => d.data());
 }
 
+// Board ids: a game's board is `<game>__<live|test>__<period>`; "Most Aura" is `aura__<period>`.
+// period is 'week', 'month', 'all', or 'lastWeek' (for champions).
+export function boardKey(gameId, period) {
+  const p = period === 'lastWeek' ? weekKey(new Date(Date.now() - 7 * 864e5)) : periodKeys()[period];
+  if (gameId === 'aura') return `aura__${p}`;
+  return `${gameId}__${boardKind(gameById(gameId))}__${p}`;
+}
+
+const isDesc = (gameId) => gameId === 'aura' || gameById(gameId)?.scoreOrder !== 'low';
+
+// Top n rows: [{ id, nickname, score }]
+export async function boardTop(gameId, period, n = 10) {
+  const key = boardKey(gameId, period);
+  const desc = isDesc(gameId);
+  if (DEMO) {
+    const rows = Object.entries(load('bra.demoBoards', {})[key] || {}).map(([id, r]) => ({ id, ...r }));
+    return rows.sort((a, b) => (desc ? b.score - a.score : a.score - b.score)).slice(0, n);
+  }
+  const q = query(collection(db, 'boards', key, 'entries'), orderBy('score', desc ? 'desc' : 'asc'), limit(n));
+  return (await getDocs(q)).docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+
+// Your own place on a board, even outside the top 10: { rank, score } or null.
+export async function boardRank(gameId, period, kidId) {
+  const key = boardKey(gameId, period);
+  const desc = isDesc(gameId);
+  if (DEMO) {
+    const rows = load('bra.demoBoards', {})[key] || {};
+    const mine = rows[kidId];
+    if (!mine) return null;
+    const better = Object.values(rows).filter((r) => (desc ? r.score > mine.score : r.score < mine.score)).length;
+    return { rank: better + 1, score: mine.score };
+  }
+  const mine = await getDoc(doc(db, 'boards', key, 'entries', kidId));
+  if (!mine.exists()) return null;
+  const score = mine.data().score;
+  const better = await getCountFromServer(query(collection(db, 'boards', key, 'entries'), where('score', desc ? '>' : '<', score)));
+  return { rank: better.data().count + 1, score };
+}
+
+export async function claimPartyReward(kid) {
+  if (DEMO) {
+    const cfg = load('bra.demoConfig', {});
+    const party = cfg.party;
+    const me = demoKids().find((k) => k.id === kid.id);
+    if (!party || party.endsAt < Date.now() || (me.parties || []).includes(party.id)) return { tickets: 0 };
+    saveDemoKids(demoKids().map((k) => (k.id === kid.id ? {
+      ...k, tickets: (k.tickets || 0) + 25, lifetimeTickets: (k.lifetimeTickets || 0) + 25,
+      parties: [...(k.parties || []), party.id], trophies: [...new Set([...(k.trophies || []), 'party-animal'])],
+    } : k)));
+    return { tickets: 25 };
+  }
+  return call('claimPartyReward', { kidId: kid.id });
+}
+
 // ---------- Settings, slang, quick-chat ----------
 export function watchConfig(cb) {
   const defaults = { slang: DEFAULT_SLANG, quickChat: DEFAULT_QUICK_CHAT, voiceEnabled: false, openHours: null };
   if (DEMO) {
-    cb({ ...defaults, ...load('bra.demoConfig', {}) });
-    return () => {};
+    const send = () => cb({ ...defaults, ...load('bra.demoConfig', {}) });
+    send();
+    const t = setInterval(send, 2000);
+    return () => clearInterval(t);
   }
   return onSnapshot(doc(db, 'config', 'main'), (s) => cb({ ...defaults, ...(s.exists() ? s.data() : {}) }), () => cb(defaults));
 }

@@ -110,7 +110,8 @@ export default function Character({ look, outfit = {}, spin = false, bounce = 0,
   useFrame((state, dt) => {
     if (!g.current) return;
     if (spin) g.current.rotation.y += dt * 0.8;
-    const t = state.clock.elapsedTime;
+    // Emotes use the wall clock so dancers on different devices move in sync.
+    const t = emote ? (Date.now() % 1e6) / 1000 : state.clock.elapsedTime;
     const moving = movingRef ? movingRef.current.moving : bounce > 0;
     let y = moving && bounce ? Math.abs(Math.sin(t * 10)) * 0.12 * bounce : 0;
     let rz = 0;

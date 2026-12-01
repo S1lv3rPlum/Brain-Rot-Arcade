@@ -10,6 +10,7 @@ import CharacterBuilder from './screens/CharacterBuilder.jsx';
 import World from './world/World.jsx';
 import GameHost from './games/GameHost.jsx';
 import ShopScreen from './screens/ShopScreen.jsx';
+import HallOfFame from './screens/HallOfFame.jsx';
 
 export default function App() {
   const [started, setStarted] = useState(false);
@@ -47,6 +48,7 @@ export default function App() {
   if (!kid.character?.done || editing) {
     return <CharacterBuilder kid={kid} household={session.household} onDone={() => setEditing(false)} />;
   }
+  if (shopId === 'hall-of-fame') return <HallOfFame kid={kid} onExit={() => setShopId(null)} />;
   if (shopId) {
     return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
   }

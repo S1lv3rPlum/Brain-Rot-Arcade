@@ -75,3 +75,18 @@ export function houseSpots(players) {
   }
   return spots;
 }
+
+// ---------- Event Stage ----------
+// The stage is a half-circle platform (radius 3.2, 0.8 high) on the plaza side
+// of the Event Stage spot. Kids can walk onto it.
+export const STAGE_RADIUS = 3.1;
+export const STAGE_HEIGHT = 0.8;
+export const stageSpot = () => shopSpots().find((s) => s.shop.id === 'event-stage');
+
+export function onStage(x, z, stage = stageSpot()) {
+  const dx = x - stage.x;
+  const dz = z - stage.z;
+  // How far toward the plaza (the stage's front) this point is.
+  const front = dx * Math.sin(stage.rot) + dz * Math.cos(stage.rot);
+  return Math.hypot(dx, dz) < STAGE_RADIUS && front > -0.2;
+}

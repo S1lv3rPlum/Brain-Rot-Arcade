@@ -35,3 +35,45 @@ export const sfx = {
   tap: () => beep({ freq: 660, dur: 0.05, type: 'triangle', vol: 0.1 }),
   win: () => { beep({ freq: 660, dur: 0.1 }); setTimeout(() => beep({ freq: 990, dur: 0.18 }), 110); },
 };
+
+// A simple chiptune dance beat at 120 beats a minute, lined up with the
+// clock so everyone on the stage hears (and dances to) the same beat.
+let beatTimer = null;
+const BASS = [110, 110, 165, 147, 110, 110, 196, 165];
+
+export function startBeat() {
+  if (beatTimer || !ctx) return;
+  let step = Math.floor(Date.now() / 250);
+  const tick = () => {
+    const now = Date.now();
+    while (step * 250 < now + 120) {
+      const at = ctx.currentTime + Math.max(0, (step * 250 - now) / 1000);
+      if (!muted) {
+        if (step % 2 === 0) blip(at, 150, 50, 0.12, 'sine', 0.35); // kick
+        if (step % 4 === 2) blip(at, 2400, 1800, 0.04, 'square', 0.04); // snare tick
+        blip(at, BASS[Math.floor(step / 2) % BASS.length] * (step % 2 ? 2 : 1), null, 0.1, 'square', 0.05); // bass
+      }
+      step += 1;
+    }
+  };
+  tick();
+  beatTimer = setInterval(tick, 60);
+}
+
+export function stopBeat() {
+  clearInterval(beatTimer);
+  beatTimer = null;
+}
+
+function blip(at, freq, to, dur, type, vol) {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, at);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, at + dur);
+  g.gain.setValueAtTime(vol, at);
+  g.gain.exponentialRampToValueAtTime(0.001, at + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(at);
+  o.stop(at + dur);
+}
