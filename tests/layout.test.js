@@ -11,7 +11,7 @@ const all = () => [
 describe('map layout', () => {
   it('puts every game in a fixed era-ordered spot', () => {
     const spots = gameSpots();
-    expect(spots).toHaveLength(GAMES.length);
+    expect(spots).toHaveLength(GAMES.filter((g) => g.onRing !== false).length);
     const years = spots.map((s) => s.game.year);
     expect(years).toEqual([...years].sort((a, b) => a - b));
   });

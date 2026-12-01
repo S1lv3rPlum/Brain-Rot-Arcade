@@ -42,6 +42,7 @@ h3 { font-size: 22px; }
 }
 .screen > :first-child { margin-top: auto; }
 .screen > :last-child { margin-bottom: auto; }
+.screen.top > :first-child { margin-top: 0; }
 .panel { background: rgba(255,255,255,0.07); border: 2px solid rgba(255,255,255,0.12); border-radius: var(--radius); padding: 20px; width: min(560px, 100%); text-align: left; }
 .muted { color: var(--muted); }
 .small { font-size: 14px; }
