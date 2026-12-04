@@ -4,6 +4,7 @@ import { submitScore } from '../../lib/api.js';
 import { gameById } from '../../config/games.js';
 import { sfx } from '../../lib/sound.js';
 import { MULTIPLAYER } from './registry.js';
+import PlaceIcon from '../../icons/PlaceIcon.jsx';
 
 // Lobby, game, and results for a multiplayer game. The host's device runs
 // the game (hostTick) a few times a second; everyone renders the shared state.
@@ -70,7 +71,7 @@ export default function MultiplayerHost({ gameId, kid, household, onExit }) {
   return (
     <div className="screen top" style={{ justifyContent: 'flex-start', paddingTop: 'max(14px, env(safe-area-inset-top))' }}>
       <div className="row" style={{ width: 'min(720px, 100%)', justifyContent: 'space-between' }}>
-        <h2>{game?.name}</h2>
+        <h2 className="icon-label"><PlaceIcon id={gameId} size={40} />{game?.name}</h2>
         <button className="ghost small" onClick={onExit}>Leave</button>
       </div>
 

@@ -6,6 +6,7 @@ import { ITEMS, SETS, SLOTS, itemById, checkBuy, setPrice, onSale } from '../con
 import { auraLevel } from '../config/catalog.js';
 import { buyItem, buySet, updateKid, authMessage } from '../lib/api.js';
 import { sfx } from '../lib/sound.js';
+import PlaceIcon from '../icons/PlaceIcon.jsx';
 
 // A shop screen: your character spins on the left (or top); tap an item to
 // try it on, then buy it or wear it. 3D shop interiors come in a later update.
@@ -81,7 +82,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
       </div>
       <div className="controls">
         <div className="row" style={{ justifyContent: 'space-between' }}>
-          <h2>{shop?.name}</h2>
+          <h2 className="icon-label"><PlaceIcon id={shopId} size={40} />{shop?.name}</h2>
           <span className="pill">Tickets {wallet.tickets}</span>
         </div>
         <div className="row" role="tablist" style={{ margin: '12px 0' }}>

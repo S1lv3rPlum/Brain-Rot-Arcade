@@ -70,6 +70,8 @@ input[type=text], input[type=email], input[type=number] {
   background: rgba(0,0,0,.25); color: var(--ink);
 }
 label { display: block; margin: 12px 0 6px; }
+.icon-label { display: inline-flex; align-items: center; gap: 8px; }
+button.round { display: inline-flex; align-items: center; justify-content: center; }
 .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px; width: 100%; }
 .error { color: #ff9aa9; }

@@ -3,6 +3,7 @@ import { GAMES, buildingState } from '../config/games.js';
 import { TROPHIES } from '../config/catalog.js';
 import { boardTop, boardRank } from '../lib/api.js';
 import { sfx } from '../lib/sound.js';
+import PlaceIcon from '../icons/PlaceIcon.jsx';
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
 
@@ -40,15 +41,15 @@ export default function HallOfFame({ kid, onExit }) {
   return (
     <div className="parent-screen" style={{ background: 'radial-gradient(circle at 50% 0%, #4a2a00, var(--grape) 60%)' }}>
       <div className="panel" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <h1 style={{ fontSize: 40, color: 'var(--nugget)' }}>Hall of Fame</h1>
+        <h1 className="icon-label" style={{ fontSize: 40, color: 'var(--nugget)' }}><PlaceIcon id="hall-of-fame" size={48} />Hall of Fame</h1>
         <button className="secondary small" onClick={onExit}>Leave</button>
       </div>
 
       <div className="panel">
         <div className="row scroll" role="tablist" style={{ flexWrap: 'nowrap', paddingBottom: 6 }}>
           {tabs.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} className={`chip ${tab === t.id ? 'on' : ''}`} style={{ flex: 'none' }}
-              onClick={() => { sfx.tap(); setTab(t.id); }}>{t.name}</button>
+            <button key={t.id} role="tab" aria-selected={tab === t.id} className={`chip icon-label ${tab === t.id ? 'on' : ''}`} style={{ flex: 'none' }}
+              onClick={() => { sfx.tap(); setTab(t.id); }}><PlaceIcon id={t.id === 'aura' ? 'hall-of-fame' : t.id} size={26} />{t.name}</button>
           ))}
         </div>
         <div className="row" role="tablist" style={{ margin: '10px 0' }}>
@@ -85,7 +86,7 @@ export default function HallOfFame({ kid, onExit }) {
           <tbody>
             {champs.map((c) => (
               <tr key={c.id}>
-                <td>{c.name}</td>
+                <td><span className="icon-label"><PlaceIcon id={c.id === 'aura' ? 'hall-of-fame' : c.id} size={24} />{c.name}</span></td>
                 <td style={{ textAlign: 'right' }}>{c.champ ? `${c.champ.nickname} · ${c.champ.score}` : 'No champion yet'}</td>
               </tr>
             ))}
