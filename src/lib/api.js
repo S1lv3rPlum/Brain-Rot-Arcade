@@ -13,9 +13,9 @@ import { ref, set, onValue, onDisconnect, remove } from 'firebase/database';
 import { httpsCallable } from 'firebase/functions';
 import { DEMO, auth, db, rtdb, fns } from './firebase.js';
 import { load, save } from './storage.js';
-import { DEFAULT_CHARACTER, DEFAULT_SLANG, DEFAULT_QUICK_CHAT, STARTER_TICKETS, auraLevel } from '../config/catalog.js';
+import { DEFAULT_CHARACTER, DEFAULT_SLANG, DEFAULT_QUICK_CHAT, STARTER_TICKETS, PARTY_REWARD, KID_PARTY, kidPartyBlock, auraLevel } from '../config/catalog.js';
 import { gameById, ticketsForScore, boardKind } from '../config/games.js';
-import { periodKeys, weekKey } from './periods.js';
+import { periodKeys, weekKey, dayKey } from './periods.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
 import { finishQuest, questById } from '../config/quests.js';
 
@@ -202,13 +202,29 @@ export async function claimPartyReward(kid) {
     const party = cfg.party;
     const me = demoKids().find((k) => k.id === kid.id);
     if (!party || party.endsAt < Date.now() || (me.parties || []).includes(party.id)) return { tickets: 0 };
+    const reward = party.reward ?? PARTY_REWARD;
     saveDemoKids(demoKids().map((k) => (k.id === kid.id ? {
-      ...k, tickets: (k.tickets || 0) + 25, lifetimeTickets: (k.lifetimeTickets || 0) + 25,
+      ...k, tickets: (k.tickets || 0) + reward, lifetimeTickets: (k.lifetimeTickets || 0) + reward,
       parties: [...(k.parties || []), party.id], trophies: [...new Set([...(k.trophies || []), 'party-animal'])],
     } : k)));
-    return { tickets: 25 };
+    return { tickets: reward };
   }
   return call('claimPartyReward', { kidId: kid.id });
+}
+
+export async function startKidParty(kid) {
+  if (DEMO) {
+    const cfg = load('bra.demoConfig', {});
+    const me = demoKids().find((k) => k.id === kid.id);
+    const block = kidPartyBlock(cfg, me, dayKey());
+    if (block) throw new Error(block.text);
+    const now = Date.now();
+    const party = { id: `party-${now}`, endsAt: now + KID_PARTY.minutes * 60000, reward: KID_PARTY.reward, by: me.nickname };
+    save('bra.demoConfig', { ...cfg, party });
+    saveDemoKids(demoKids().map((k) => (k.id === kid.id ? { ...k, partyStartedOn: dayKey() } : k)));
+    return { ok: true, party };
+  }
+  return call('startKidParty', { kidId: kid.id });
 }
 
 // ---------- Settings, slang, quick-chat ----------

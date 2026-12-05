@@ -8,8 +8,8 @@ import { getDatabase } from 'firebase-admin/database';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineString } from 'firebase-functions/params';
 import { judgeScore, isBetter } from './scoring.js';
-import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, PARTY_REWARD, auraLevel } from './shared/catalog.js';
-import { periodKeys } from './shared/periods.js';
+import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, PARTY_REWARD, KID_PARTY, kidPartyBlock, auraLevel } from './shared/catalog.js';
+import { periodKeys, dayKey } from './shared/periods.js';
 import { checkNickname } from './shared/slang.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 import { finishQuest, questById } from './shared/quests.js';
@@ -201,16 +201,38 @@ export const claimPartyReward = onCall(async (req) => {
     if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
     const kid = snap.data();
     if ((kid.parties || []).includes(party.id)) return { tickets: 0, already: true };
-    const lifetime = (kid.lifetimeTickets || 0) + PARTY_REWARD;
+    const reward = party.reward ?? PARTY_REWARD;
+    const lifetime = (kid.lifetimeTickets || 0) + reward;
     tx.update(kidRef, {
-      tickets: FieldValue.increment(PARTY_REWARD),
+      tickets: FieldValue.increment(reward),
       lifetimeTickets: lifetime,
       parties: FieldValue.arrayUnion(party.id),
       trophies: FieldValue.arrayUnion('party-animal'),
     });
     tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
-    addAura(tx, kidId, kid, household, PARTY_REWARD);
-    return { tickets: PARTY_REWARD };
+    addAura(tx, kidId, kid, household, reward);
+    return { tickets: reward };
+  });
+});
+
+// Any kid can start a short party from the stage (see KID_PARTY rules).
+export const startKidParty = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId } = req.data || {};
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+  const cfgRef = db.doc('config/main');
+  return db.runTransaction(async (tx) => {
+    const [kidSnap, cfgSnap] = await Promise.all([tx.get(kidRef), tx.get(cfgRef)]);
+    if (!kidSnap.exists) throw new HttpsError('not-found', 'Player not found');
+    const kid = kidSnap.data();
+    const today = dayKey();
+    const block = kidPartyBlock(cfgSnap.data(), kid, today);
+    if (block) throw new HttpsError('failed-precondition', block.text);
+    const now = Date.now();
+    const party = { id: `party-${now}`, endsAt: now + KID_PARTY.minutes * 60000, reward: KID_PARTY.reward, by: kid.nickname };
+    tx.set(cfgRef, { party }, { merge: true });
+    tx.update(kidRef, { partyStartedOn: today });
+    return { ok: true, party };
   });
 });
 

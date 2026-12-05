@@ -10,8 +10,9 @@ import StageFX from './Stage.jsx';
 import UiIcon from '../icons/UiIcon.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { buildingState, gameById } from '../config/games.js';
-import { EMOTES, auraLevel, PARTY_DANCE_SECONDS } from '../config/catalog.js';
-import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest } from '../lib/api.js';
+import { EMOTES, auraLevel, PARTY_DANCE_SECONDS, kidPartyBlock } from '../config/catalog.js';
+import { dayKey } from '../lib/periods.js';
+import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest, startKidParty, authMessage } from '../lib/api.js';
 import { STARTER_QUESTS, QUEST_BONUS, questById, questsDone, allQuestsDone } from '../config/quests.js';
 import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
@@ -261,6 +262,20 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [champId, setChampId] = useState(null);
   const [now, setNow] = useState(Date.now());
   const party = config.party?.endsAt > now ? config.party : null;
+  const partyBlock = kidPartyBlock(config, kid, dayKey(new Date(now)), now);
+  const [starting, setStarting] = useState(false);
+  const startParty = async () => {
+    setStarting(true);
+    try {
+      await startKidParty(kid);
+      sfx.win();
+    } catch (e) {
+      setToast(authMessage(e));
+      setTimeout(() => setToast(''), 3000);
+    } finally {
+      setStarting(false);
+    }
+  };
 
   // Last week's Most Aura champion wears the crown.
   useEffect(() => { boardTop('aura', 'lastWeek', 1).then((r) => setChampId(r[0]?.id || null)).catch(() => {}); }, []);
@@ -487,12 +502,17 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         {toast && <div className="toast">{toast}</div>}
         {party && (
           <div className="party-banner" role="status">
-            Dance party at the Event Stage! {Math.max(0, Math.ceil((party.endsAt - now) / 60000))} min left
+            {party.by ? `${party.by}'s dance party` : 'Dance party'} at the Event Stage! {Math.max(0, Math.ceil((party.endsAt - now) / 60000))} min left
           </div>
         )}
         {onStageNow && !sheet && (
           <div className="dance-bar">
             {EMOTES.map((e, i) => <button key={e} className="pink small icon-label" onClick={() => doEmote(i)}><UiIcon name={e} size={22} />{e}</button>)}
+            {!party && partyBlock?.why !== 'off' && (
+              <button className="small icon-label" disabled={!!partyBlock || starting} onClick={startParty}>
+                <UiIcon name="dance" size={22} />{partyBlock ? partyBlock.text : 'Start a party (10 min)'}
+              </button>
+            )}
             {freezeOpen && <button className="small icon-label" onClick={() => { sfx.win(); onPlay('freeze-dance'); }}><PlaceIcon id="freeze-dance" size={26} />Play Freeze Dance</button>}
           </div>
         )}
