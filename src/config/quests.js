@@ -6,7 +6,7 @@
 // by: 'app' quests are claimed by the app when the kid does the thing.
 
 export const STARTER_QUESTS = [
-  { id: 'look', name: 'Make it yours', how: 'Change something on your character', tickets: 10, by: 'app' },
+  { id: 'look', name: 'Make it yours', how: 'Change your look or put on new clothes', tickets: 10, by: 'app' },
   { id: 'hi', name: 'Say hi', how: 'Send a quick-chat or an emote', tickets: 10, by: 'app' },
   { id: 'game', name: 'Play a game', how: 'Finish any game', tickets: 15, by: 'server' },
   { id: 'shop', name: 'Go shopping', how: 'Buy anything at the Prize Booth', tickets: 15, by: 'server' },
