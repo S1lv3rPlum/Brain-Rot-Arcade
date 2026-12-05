@@ -145,7 +145,7 @@ function DanceParty() {
       <h2>Dance party</h2>
       {live ? (
         <>
-          <p>Party on! {Math.ceil((cfg.party.endsAt - now) / 60000)} minutes left. Kids who dance on the stage get 25 tickets once.</p>
+          <p>Party on{cfg.party.by ? ` (started by ${cfg.party.by})` : ''}! {Math.ceil((cfg.party.endsAt - now) / 60000)} minutes left. Kids who dance on the stage get {cfg.party.reward ?? 25} tickets once.</p>
           <div className="row">
             <button className="secondary small" onClick={() => {
               // Same party, so nobody gets paid twice.
@@ -164,6 +164,11 @@ function DanceParty() {
           </div>
         </>
       )}
+      <label className="row" style={{ gap: 10, marginTop: 16 }}>
+        <input type="checkbox" checked={cfg.kidParties !== false} style={{ width: 24, height: 24 }}
+          onChange={(e) => { const kidParties = e.target.checked; setCfg({ ...cfg, kidParties }); saveConfig({ kidParties }); }} />
+        Kids can start parties (10 min, 10 tickets, one per kid per day, 1 hour rest between parties)
+      </label>
     </div>
   );
 }

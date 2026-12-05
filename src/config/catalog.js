@@ -52,6 +52,25 @@ export const TROPHIES = [
 export const PARTY_REWARD = 25;
 export const PARTY_DANCE_SECONDS = 10;
 
+// Parties kids start from the stage: shorter, smaller reward, one per kid per
+// day, and a rest hour after any party ends. Renee can switch them off.
+export const KID_PARTY = { minutes: 10, reward: 10, restMinutes: 60 };
+
+// Why a kid can't start a party right now (or null if they can).
+// cfg: config/main; kid: the kid doc; today: New York date key, e.g. '2026-12-05'.
+export function kidPartyBlock(cfg, kid, today, now = Date.now()) {
+  if (cfg?.kidParties === false) return { why: 'off', text: 'Kid parties are off' };
+  const p = cfg?.party;
+  if (p?.endsAt > now) return { why: 'live', text: 'A party is on now!' };
+  if (kid?.partyStartedOn === today) return { why: 'used', text: 'You started one today. Try tomorrow!' };
+  const restEnds = (p?.endsAt || 0) + KID_PARTY.restMinutes * 60000;
+  if (restEnds > now) {
+    const min = Math.ceil((restEnds - now) / 60000);
+    return { why: 'rest', text: `Next party in ${min} min` };
+  }
+  return null;
+}
+
 export const DEFAULT_QUICK_CHAT = [
   'W!', 'GG', 'Follow me!', "Let's play!", 'Over here!', 'That\'s so Ohio', 'Skill issue', 'Brb, dinner', 'Nice outfit!', 'Race you!',
 ];

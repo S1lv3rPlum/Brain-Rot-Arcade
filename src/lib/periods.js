@@ -22,4 +22,10 @@ export function weekKey(date = new Date()) {
   return monday.toISOString().slice(0, 10);
 }
 
+// Today in New York, as YYYY-MM-DD.
+export function dayKey(date = new Date()) {
+  const { y, m, d } = nyParts(date);
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
 export const periodKeys = (date = new Date()) => ({ week: weekKey(date), month: monthKey(date), all: 'all' });
