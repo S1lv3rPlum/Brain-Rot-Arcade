@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { GAMES, buildingState } from '../config/games.js';
 import { TROPHIES } from '../config/catalog.js';
-import { boardTop, boardRank } from '../lib/api.js';
+import { boardTop, boardRank, claimQuest } from '../lib/api.js';
 import { sfx } from '../lib/sound.js';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 
@@ -25,6 +25,13 @@ export default function HallOfFame({ kid, onExit }) {
       .catch(() => { if (live) { setRows([]); setMine(null); } });
     return () => { live = false; };
   }, [tab, period, kid.id]);
+
+  // Visiting finishes the "Check the champs" starter quest.
+  useEffect(() => {
+    claimQuest(kid, 'champs').catch(() => {});
+    // Once per visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kid.id]);
 
   useEffect(() => {
     Promise.all(tabs.map((t) => boardTop(t.id, 'lastWeek', 1).then((r) => ({ ...t, champ: r[0] })).catch(() => ({ ...t }))))

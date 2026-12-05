@@ -17,15 +17,27 @@ import { DEFAULT_CHARACTER, DEFAULT_SLANG, DEFAULT_QUICK_CHAT, STARTER_TICKETS, 
 import { gameById, ticketsForScore, boardKind } from '../config/games.js';
 import { periodKeys, weekKey } from './periods.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
+import { finishQuest, questById } from '../config/quests.js';
 
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
 
 // ---------- Demo mode (this device only) ----------
 const DEMO_HH = 'demo-household';
 const demoKids = () => load('bra.demoKids', [
-  { id: 'demo-kid', nickname: 'Nugget Kid', character: DEFAULT_CHARACTER, tickets: STARTER_TICKETS, lifetimeTickets: 0, beta: true, trophies: [] },
+  { id: 'demo-kid', nickname: 'Nugget Kid', character: DEFAULT_CHARACTER, tickets: STARTER_TICKETS, lifetimeTickets: 0, beta: true, trophies: [], quests: [] },
 ]);
 const saveDemoKids = (kids) => save('bra.demoKids', kids);
+// Demo version of the server's starter-quest bookkeeping.
+function demoQuest(kidId, questId) {
+  const me = demoKids().find((k) => k.id === kidId);
+  const q = me && finishQuest(me.quests, questId);
+  if (!q) return { tickets: 0 };
+  saveDemoKids(demoKids().map((k) => (k.id === kidId ? {
+    ...k, quests: q.quests, tickets: (k.tickets || 0) + q.tickets, lifetimeTickets: (k.lifetimeTickets || 0) + q.tickets,
+    trophies: q.trophy ? [...new Set([...(k.trophies || []), q.trophy])] : (k.trophies || []),
+  } : k)));
+  return { tickets: q.tickets, trophy: q.trophy };
+}
 
 // ---------- Device session ----------
 // Calls back with { uid, household, isParent, isAdmin } whenever sign-in changes.
@@ -125,8 +137,9 @@ export async function submitScore(household, kid, gameId, score) {
       if (tickets) boards[key] = { ...(boards[key] || {}), [kid.id]: { nickname: kid.nickname, score: prev + tickets } };
     }
     save('bra.demoBoards', boards);
-    const me = kids.find((k) => k.id === kid.id);
-    return { tickets, auraLevel: auraLevel(me.lifetimeTickets) };
+    const quest = demoQuest(kid.id, 'game');
+    const me = demoKids().find((k) => k.id === kid.id);
+    return { tickets, questTickets: quest.tickets, auraLevel: auraLevel(me.lifetimeTickets) };
   }
   return call('submitScore', { kidId: kid.id, gameId, score });
 }
@@ -319,6 +332,14 @@ export async function getMyRequest(uid) {
 }
 
 // ---------- Shops ----------
+// Starter quests the app sees happen: 'look', 'hi', 'champs', 'stage'.
+// Skips the call when the quest is already done.
+export async function claimQuest(kid, questId) {
+  if (!kid || (kid.quests || []).includes(questId) || questById(questId)?.by !== 'app') return { tickets: 0 };
+  if (DEMO) return demoQuest(kid.id, questId);
+  return call('claimQuest', { kidId: kid.id, questId });
+}
+
 export async function buyItem(household, kid, itemId) {
   if (DEMO) return demoBuy(kid, [itemId], null);
   return call('buyItem', { kidId: kid.id, itemId });
@@ -349,6 +370,7 @@ function demoBuy(kid, itemIds, setId) {
   const inventory = [...wallet.inventory, ...ids];
   const trophies = [...new Set([...(me.trophies || []), ...completedSets(inventory).map((s) => `set-${s.id}`)])];
   saveDemoKids(demoKids().map((k) => (k.id === kid.id ? { ...k, tickets: wallet.tickets - cost, inventory, trophies } : k)));
+  demoQuest(kid.id, 'shop');
   return { ok: true };
 }
 
