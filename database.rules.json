@@ -27,6 +27,9 @@
         },
         "t": {
           ".validate": "newData.isNumber()"
+        },
+        "room": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
         }
       }
     },

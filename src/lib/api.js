@@ -18,6 +18,7 @@ import { gameById, ticketsForScore, boardKind } from '../config/games.js';
 import { periodKeys, weekKey, dayKey } from './periods.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
 import { finishQuest, questById } from '../config/quests.js';
+import { homeItem, checkHomeBuy } from '../config/home.js';
 
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
 
@@ -250,7 +251,8 @@ export function joinPresence(kidId, household) {
   const r = ref(rtdb, `presence/${kidId}`);
   onDisconnect(r).remove();
   return {
-    update: (s) => set(r, { household, x: s.x, z: s.z, rot: s.rot, emote: s.emote ?? 0, chat: s.chat ?? 0, t: Date.now() }).catch(() => {}),
+    // room: '' in the world, or 'house-<kidId>-<floor>' inside a house.
+    update: (s) => set(r, { household, x: s.x, z: s.z, rot: s.rot, emote: s.emote ?? 0, chat: s.chat ?? 0, room: s.room || '', t: Date.now() }).catch(() => {}),
     leave: () => remove(r).catch(() => {}),
   };
 }
@@ -266,10 +268,28 @@ export function watchPresence(cb) {
 // Everyone's public profile, for houses in the Neighborhood.
 export function watchPlayers(cb) {
   if (DEMO) {
-    cb(demoKids().map((k, i) => ({ id: k.id, nickname: k.nickname, character: k.character, lot: i, doorLocked: !!k.doorLocked })));
-    return () => {};
+    const send = () => cb(demoKids().map((k, i) => demoPlayer(k, i)));
+    send();
+    const t = setInterval(send, 1000);
+    return () => clearInterval(t);
   }
   return onSnapshot(collection(db, 'players'), (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data() }))), () => cb([]));
+}
+
+const demoPlayer = (k, i) => ({
+  id: k.id, nickname: k.nickname, character: k.character, outfit: k.outfit || {}, lot: i,
+  doorLocked: !!k.doorLocked, house: k.house || null, trophyCase: k.trophyCase || [],
+});
+
+// One player's public profile, kept live (for visiting their house).
+export function watchPlayer(kidId, cb) {
+  if (DEMO) {
+    const send = () => { const i = demoKids().findIndex((k) => k.id === kidId); cb(i < 0 ? null : demoPlayer(demoKids()[i], i)); };
+    send();
+    const t = setInterval(send, 1000);
+    return () => clearInterval(t);
+  }
+  return onSnapshot(doc(db, 'players', kidId), (s) => cb(s.exists() ? { id: s.id, ...s.data() } : null), () => cb(null));
 }
 
 export async function getPlayer(kidId) {
@@ -354,6 +374,21 @@ export async function claimQuest(kid, questId) {
   if (!kid || (kid.quests || []).includes(questId) || questById(questId)?.by !== 'app') return { tickets: 0 };
   if (DEMO) return demoQuest(kid.id, questId);
   return call('claimQuest', { kidId: kid.id, questId });
+}
+
+export async function buyHomeItem(household, kid, key) {
+  if (DEMO) {
+    const me = demoKids().find((k) => k.id === kid.id);
+    const item = homeItem(key);
+    const wallet = { tickets: me.tickets || 0, aura: auraLevel(me.lifetimeTickets || 0), inventory: me.inventory || [], furniture: me.furniture || {} };
+    const v = checkHomeBuy(item, wallet);
+    if (!v.ok) throw new Error(v.reason);
+    saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : item.cat === 'furniture'
+      ? { ...k, tickets: wallet.tickets - v.cost, furniture: { ...wallet.furniture, [item.id]: (wallet.furniture[item.id] || 0) + 1 } }
+      : { ...k, tickets: wallet.tickets - v.cost, inventory: [...wallet.inventory, item.key] })));
+    return { ok: true };
+  }
+  return call('buyHomeItem', { kidId: kid.id, key });
 }
 
 export async function buyItem(household, kid, itemId) {

@@ -125,6 +125,10 @@ button.round { display: inline-flex; align-items: center; justify-content: cente
 .quest-row .what b { font: 400 18px 'Lilita One', sans-serif; }
 .quest-row.done .what { opacity: .6; }
 .quest-row .reward { font: 400 18px 'Lilita One', sans-serif; color: var(--nugget); }
+.floor-on { background: var(--mint) !important; color: #003322 !important; }
+.deco-sheet { bottom: max(12px, env(safe-area-inset-bottom)); max-height: 42vh; overflow-y: auto; }
+.deco-list { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; width: 100%; }
+.deco-list .chip, .deco-sheet .chip.small { min-height: 40px; padding: 6px 12px; font-size: 15px; }
 .toast { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: var(--mint); color: #003322; padding: 10px 18px; border-radius: 16px; font-weight: 800; }
 
 /* Aura Maze: maze beside the arrows in landscape, above them in portrait */

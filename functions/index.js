@@ -13,6 +13,7 @@ import { periodKeys, dayKey } from './shared/periods.js';
 import { checkNickname } from './shared/slang.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 import { finishQuest, questById } from './shared/quests.js';
+import { homeItem, checkHomeBuy } from './shared/home.js';
 
 initializeApp();
 const db = getFirestore();
@@ -293,6 +294,24 @@ function finishPurchase(tx, ref, kid, newItems, cost) {
   });
   return { ok: true, tickets: (kid.tickets || 0) - cost + bonus, inventory, newTrophies, questTickets: bonus };
 }
+
+// Home Shop: furniture adds one piece; everything else is owned once.
+export const buyHomeItem = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId, key } = req.data || {};
+  const item = homeItem(key);
+  return db.runTransaction(async (tx) => {
+    const { ref, kid, wallet } = await loadKidForShop(tx, household, kidId);
+    const furniture = kid.furniture || {};
+    const verdict = checkHomeBuy(item, { ...wallet, furniture });
+    if (!verdict.ok) throw new HttpsError('failed-precondition', verdict.reason);
+    if (item.cat === 'furniture') {
+      tx.update(ref, { tickets: FieldValue.increment(-verdict.cost), [`furniture.${item.id}`]: FieldValue.increment(1) });
+      return { ok: true };
+    }
+    return finishPurchase(tx, ref, kid, [item.key], verdict.cost);
+  });
+});
 
 // The app claims the starter quests it can see happen (look, hi, champs, stage).
 // Game and shop quests are only marked by submitScore and the shop functions.

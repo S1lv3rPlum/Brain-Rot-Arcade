@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { tileUrl } from '../icons/places.js';
+import HouseExterior from '../house/HouseExterior.jsx';
 
 // A signpost with the place's icon, so kids can spot each building from afar.
 function SignPost({ id, color, position }) {
@@ -104,16 +105,11 @@ function Shop({ color, id }) {
 }
 
 function House({ owner, mine }) {
-  const color = owner?.character?.color || '#e0a043';
   return (
     <group>
-      <mesh position={[0, 1.1, 0]} castShadow receiveShadow><boxGeometry args={[3, 2.2, 2.6]} /><meshStandardMaterial color="#fdf2dc" flatShading /></mesh>
-      <mesh position={[0, 2.75, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[2.4, 1.3, 4]} /><meshStandardMaterial color={color} flatShading /></mesh>
-      <mesh position={[0, 0.75, 1.32]}><boxGeometry args={[0.8, 1.5, 0.06]} /><meshStandardMaterial color={owner?.doorLocked ? '#6b2a2a' : '#5a3a1a'} /></mesh>
-      {/* mailbox */}
-      <mesh position={[1.3, 0.45, 2.2]}><boxGeometry args={[0.1, 0.9, 0.1]} /><meshStandardMaterial color="#555" /></mesh>
-      <mesh position={[1.3, 1, 2.2]}><boxGeometry args={[0.5, 0.35, 0.3]} /><meshStandardMaterial color={mine ? '#ffcc33' : color} /></mesh>
-      <mesh position={[0, 0.02, 2]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.9, 1.6]} /><meshStandardMaterial color="#d6c7a1" /></mesh>
+      <HouseExterior house={owner?.house} color={owner?.character?.color} locked={!!owner?.doorLocked} />
+      {/* a gold star over your own house so you can find it */}
+      {mine && <mesh position={[0, 0.05, 3.6]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.35, 5]} /><meshBasicMaterial color="#ffcc33" /></mesh>}
     </group>
   );
 }
