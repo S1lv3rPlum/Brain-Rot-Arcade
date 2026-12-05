@@ -12,6 +12,7 @@ import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, PARTY_REWARD, auraLe
 import { periodKeys } from './shared/periods.js';
 import { checkNickname } from './shared/slang.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
+import { finishQuest, questById } from './shared/quests.js';
 
 initializeApp();
 const db = getFirestore();
@@ -76,6 +77,7 @@ function addKidToBatch(batch, uid, nickname, lot) {
     lifetimeTickets: 0,
     inventory: [],
     trophies: [],
+    quests: [],
     trophyCase: [],
     hidden: [],
     doorLocked: false,
@@ -148,25 +150,31 @@ export const submitScore = onCall(async (req) => {
 
     const entryRefs = verdict.boards.map((b) => db.doc(`boards/${b}/entries/${kidId}`));
     const entries = await Promise.all(entryRefs.map((r) => tx.get(r)));
-    addAura(tx, kidId, kid, household, verdict.tickets);
     entries.forEach((e, i) => {
       if (isBetter(verdict.game, score, e.exists ? e.data().score : null)) {
         tx.set(entryRefs[i], { nickname: kid.nickname, score, household, at: FieldValue.serverTimestamp() });
       }
     });
 
-    const lifetime = (kid.lifetimeTickets || 0) + verdict.tickets;
+    const quest = finishQuest(kid.quests, 'game');
+    const earned = verdict.tickets + (quest?.tickets || 0);
+    addAura(tx, kidId, kid, household, earned);
+    const lifetime = (kid.lifetimeTickets || 0) + earned;
     const updates = {
-      tickets: FieldValue.increment(verdict.tickets),
+      tickets: FieldValue.increment(earned),
       lifetimeTickets: lifetime,
       lastScoreAt: Timestamp.now(),
     };
-    if (verdict.game.status === 'in-test' && !(kid.trophies || []).includes('beta-tester')) {
-      updates.trophies = FieldValue.arrayUnion('beta-tester');
+    const trophies = [];
+    if (verdict.game.status === 'in-test' && !(kid.trophies || []).includes('beta-tester')) trophies.push('beta-tester');
+    if (quest) {
+      updates.quests = quest.quests;
+      if (quest.trophy) trophies.push(quest.trophy);
     }
+    if (trophies.length) updates.trophies = FieldValue.arrayUnion(...trophies);
     tx.update(kidRef, updates);
     tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
-    return { tickets: verdict.tickets, auraLevel: auraLevel(lifetime) };
+    return { tickets: verdict.tickets, questTickets: quest?.tickets || 0, auraLevel: auraLevel(lifetime) };
   });
 });
 
@@ -246,13 +254,49 @@ async function loadKidForShop(tx, household, kidId) {
 function finishPurchase(tx, ref, kid, newItems, cost) {
   const inventory = [...(kid.inventory || []), ...newItems];
   const newTrophies = completedSets(inventory).map((s) => `set-${s.id}`).filter((t) => !(kid.trophies || []).includes(t));
+  // First purchase finishes the "Go shopping" starter quest.
+  const quest = finishQuest(kid.quests, 'shop');
+  if (quest?.trophy) newTrophies.push(quest.trophy);
+  const bonus = quest?.tickets || 0;
+  if (quest) {
+    const lifetime = (kid.lifetimeTickets || 0) + bonus;
+    tx.set(db.doc(`players/${ref.id}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
+    addAura(tx, ref.id, kid, ref.parent.parent.id, bonus);
+  }
   tx.update(ref, {
-    tickets: FieldValue.increment(-cost),
+    tickets: FieldValue.increment(bonus - cost),
     inventory,
+    ...(quest ? { quests: quest.quests, lifetimeTickets: (kid.lifetimeTickets || 0) + bonus } : {}),
     ...(newTrophies.length ? { trophies: FieldValue.arrayUnion(...newTrophies) } : {}),
   });
-  return { ok: true, tickets: (kid.tickets || 0) - cost, inventory, newTrophies };
+  return { ok: true, tickets: (kid.tickets || 0) - cost + bonus, inventory, newTrophies, questTickets: bonus };
 }
+
+// The app claims the starter quests it can see happen (look, hi, champs, stage).
+// Game and shop quests are only marked by submitScore and the shop functions.
+export const claimQuest = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId, questId } = req.data || {};
+  if (questById(questId)?.by !== 'app') throw new HttpsError('invalid-argument', 'Unknown quest');
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(kidRef);
+    if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
+    const kid = snap.data();
+    const quest = finishQuest(kid.quests, questId);
+    if (!quest) return { tickets: 0, already: true };
+    const lifetime = (kid.lifetimeTickets || 0) + quest.tickets;
+    tx.update(kidRef, {
+      tickets: FieldValue.increment(quest.tickets),
+      lifetimeTickets: lifetime,
+      quests: quest.quests,
+      ...(quest.trophy ? { trophies: FieldValue.arrayUnion(quest.trophy) } : {}),
+    });
+    tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
+    addAura(tx, kidId, kid, household, quest.tickets);
+    return { tickets: quest.tickets, trophy: quest.trophy };
+  });
+});
 
 export const buyItem = onCall(async (req) => {
   const household = await requireHousehold(req);

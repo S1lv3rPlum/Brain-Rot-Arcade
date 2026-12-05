@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import Character from '../world/Character.jsx';
 import { BODIES, FACES, SAUCES, STARTER_HATS, DEFAULT_CHARACTER } from '../config/catalog.js';
-import { updateKid } from '../lib/api.js';
+import { updateKid, claimQuest } from '../lib/api.js';
 import { sfx } from '../lib/sound.js';
 
 const COLORS = ['#e0a043', '#b98a55', '#ff6fa8', '#9fe08a', '#e8b874', '#7aa7ff', '#b07cff', '#ff5c5c', '#3cf0b4', '#ffffff', '#333344', '#ffcc33'];
@@ -28,6 +28,7 @@ export default function CharacterBuilder({ kid, household, onDone }) {
     setSaving(true);
     try {
       await updateKid(household, kid.id, { character: { ...look, done: true } });
+      claimQuest(kid, 'look').catch(() => {});
       sfx.win();
       onDone();
     } finally {

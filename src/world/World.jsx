@@ -11,7 +11,8 @@ import UiIcon from '../icons/UiIcon.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { buildingState, gameById } from '../config/games.js';
 import { EMOTES, auraLevel, PARTY_DANCE_SECONDS } from '../config/catalog.js';
-import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop } from '../lib/api.js';
+import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest } from '../lib/api.js';
+import { STARTER_QUESTS, QUEST_BONUS, questById, questsDone, allQuestsDone } from '../config/quests.js';
 import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
 import { sfx, setMuted, isMuted, startBeat, stopBeat } from '../lib/sound.js';
@@ -297,6 +298,30 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     return () => clearInterval(t);
   }, []);
 
+  // Starter quests: celebrate any that finished since this kid last saw the
+  // world (game and shop quests finish on other screens).
+  const doneKey = (kid.quests || []).join(',');
+  useEffect(() => {
+    const seenKey = `bra.questsSeen.${kid.id}`;
+    const seen = load(seenKey, null);
+    const done = questsDone(kid);
+    save(seenKey, done);
+    if (!seen) return; // First visit on this device: nothing to celebrate yet.
+    const fresh = done.filter((id) => !seen.includes(id)).map(questById);
+    if (!fresh.length) return;
+    const tickets = fresh.reduce((n, q) => n + q.tickets, 0);
+    const finished = allQuestsDone(kid);
+    sfx.win();
+    setToast(finished
+      ? `All quests done! New Kid trophy! +${tickets + QUEST_BONUS} tickets`
+      : `Quest done: ${fresh.map((q) => q.name).join(', ')}! +${tickets} tickets`);
+    const t = setTimeout(() => setToast(''), 3500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kid.id, doneKey]);
+  const quest = (id) => claimQuest(kid, id).catch(() => {});
+  const questCount = questsDone(kid).length;
+
   const phrases = useMemo(() => allowedPhrases(config.quickChat, config.slang), [config]);
   const [players, setPlayers] = useState([]);
   useEffect(() => watchPlayers(setPlayers), []);
@@ -365,6 +390,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     me.current.emote = i + 1;
     me.current.dirty = true;
     advanceCoach('emote');
+    quest('hi');
+    if (live.current.onStageNow) quest('stage');
     setTimeout(() => { setMyEmote(0); me.current.emote = 0; me.current.dirty = true; }, 3000);
   };
   const doChat = (text) => {
@@ -374,6 +401,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     me.current.chat = config.quickChat.indexOf(text) + 1;
     me.current.dirty = true;
     advanceCoach('chat');
+    quest('hi');
     setTimeout(() => { setMyChat(''); me.current.chat = 0; me.current.dirty = true; }, BUBBLE_MS);
   };
   const hidePlayer = async (id) => {
@@ -439,6 +467,11 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <span className="pill">Tickets {kid.tickets ?? 0}</span>
           <span className="pill">Aura Lv {auraLevel(kid.lifetimeTickets || 0)}</span>
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu"><span className="icon-label"><UiIcon name="menu" size={20} />Menu</span></button>
+          {questCount < STARTER_QUESTS.length && (
+            <button className="pill quest-pill" onClick={() => setSheet(sheet === 'quests' ? null : 'quests')} aria-label="Starter quests">
+              <span className="icon-label"><UiIcon name="quest" size={20} />Quests {questCount}/{STARTER_QUESTS.length}</span>
+            </button>
+          )}
         </div>
         <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} partyAt={party ? 'event-stage' : null} />
         <div className="cam-buttons">
@@ -499,6 +532,23 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         {sheet === 'chat' && (
           <div className="sheet" style={{ bottom: 190 }}>
             {phrases.map((p) => <button key={p} className="chip" onClick={() => doChat(p)}>{p}</button>)}
+          </div>
+        )}
+        {sheet === 'quests' && (
+          <div className="sheet quest-sheet" style={{ top: 70, bottom: 'auto' }}>
+            <div className="title" style={{ width: '100%', textAlign: 'center' }}>Starter quests</div>
+            {STARTER_QUESTS.map((q) => {
+              const done = (kid.quests || []).includes(q.id);
+              return (
+                <div key={q.id} className={`quest-row${done ? ' done' : ''}`}>
+                  <span className="check">{done && <UiIcon name="check" size={18} stroke={3.4} />}</span>
+                  <span className="what"><b>{q.name}</b><span className="small">{q.how}</span></span>
+                  <span className="reward">+{q.tickets}</span>
+                </div>
+              );
+            })}
+            <div className="small" style={{ width: '100%', textAlign: 'center' }}>Finish them all for the New Kid trophy and +{QUEST_BONUS} bonus tickets!</div>
+            <button className="chip icon-label" onClick={() => setSheet(null)}><UiIcon name="close" size={22} />Close</button>
           </div>
         )}
         {sheet === 'menu' && (
