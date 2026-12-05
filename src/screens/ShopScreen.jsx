@@ -4,7 +4,7 @@ import Character from '../world/Character.jsx';
 import { SHOPS } from '../config/shops.js';
 import { ITEMS, SETS, SLOTS, itemById, checkBuy, setPrice, onSale } from '../config/items.js';
 import { auraLevel } from '../config/catalog.js';
-import { buyItem, buySet, updateKid, authMessage } from '../lib/api.js';
+import { buyItem, buySet, updateKid, authMessage, claimQuest } from '../lib/api.js';
 import { sfx } from '../lib/sound.js';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 
@@ -40,15 +40,20 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
     }
   };
 
-  const wear = (item) => run(() => updateKid(household, kid.id, { outfit: { ...outfit, [item.slot]: item.id } }), `Wearing the ${item.name}!`);
+  // Changing clothes counts for the "Make it yours" starter quest.
+  const dress = async (next) => {
+    await updateKid(household, kid.id, { outfit: next });
+    claimQuest(kid, 'look').catch(() => {});
+  };
+  const wear = (item) => run(() => dress({ ...outfit, [item.slot]: item.id }), `Wearing the ${item.name}!`);
   const takeOff = (item) => {
     const next = { ...outfit };
     delete next[item.slot];
-    return run(() => updateKid(household, kid.id, { outfit: next }), 'Taken off');
+    return run(() => dress(next), 'Taken off');
   };
   const buy = (item) => run(async () => {
     await buyItem(household, kid, item.id);
-    await updateKid(household, kid.id, { outfit: { ...outfit, [item.slot]: item.id } });
+    await dress({ ...outfit, [item.slot]: item.id });
   }, `You got the ${item.name}!`);
 
   let action = null;
@@ -133,7 +138,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
                           await buySet(household, kid, s.id);
                           const next = { ...outfit };
                           for (const id of s.items) next[itemById(id).slot] = id;
-                          await updateKid(household, kid.id, { outfit: next });
+                          await dress(next);
                         }, `${s.name} complete! Check your trophies.`)}>
                         {wallet.tickets < p.cost ? `Needs ${p.cost - wallet.tickets} more tickets` : `Buy set for ${p.cost} tickets`}
                       </button>
