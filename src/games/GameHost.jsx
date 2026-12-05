@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { gameById } from '../config/games.js';
 import { submitScore, topScores } from '../lib/api.js';
 import FlappyNugget from './flappy-nugget/FlappyNugget.jsx';
+import PlaceIcon from '../icons/PlaceIcon.jsx';
 import FanumTax from './fanum-tax/FanumTax.jsx';
 import AuraMaze from './aura-maze/AuraMaze.jsx';
 
@@ -33,6 +34,7 @@ function Results({ game, kid, score, onAgain, onExit }) {
 
   return (
     <div className="screen">
+      <PlaceIcon id={game.id} size={72} />
       <h2>{score > 0 ? 'W run!' : 'Skill issue!'}</h2>
       <div className="code" style={{ fontSize: 56 }}>{score}</div>
       {reward?.tickets > 0 && <p className="pill" style={{ background: 'var(--mint)', color: '#003322' }}>+{reward.tickets} tickets</p>}
@@ -67,6 +69,7 @@ export default function GameHost({ gameId, kid, household, onExit }) {
   if (!game || !Comp) {
     return (
       <div className="screen">
+        {game && <PlaceIcon id={game.id} size={96} />}
         <h2>{game?.name || 'This game'} is still being built!</h2>
         <button onClick={onExit}>Back to world</button>
       </div>

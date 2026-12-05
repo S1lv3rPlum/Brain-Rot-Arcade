@@ -1,3 +1,23 @@
+import { useMemo } from 'react';
+import * as THREE from 'three';
+import { tileUrl } from '../icons/places.js';
+
+// A signpost with the place's icon, so kids can spot each building from afar.
+function SignPost({ id, color, position }) {
+  const texture = useMemo(() => {
+    const t = new THREE.TextureLoader().load(tileUrl(id, color, 256));
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  }, [id, color]);
+  return (
+    <group position={position}>
+      <mesh position={[0, 1, 0]} castShadow><cylinderGeometry args={[0.08, 0.08, 2, 8]} /><meshStandardMaterial color="#6b4a2a" /></mesh>
+      <mesh position={[0, 2.35, 0]}><boxGeometry args={[1.5, 1.5, 0.08]} /><meshStandardMaterial color="#1b0b3a" /></mesh>
+      <mesh position={[0, 2.35, 0.05]}><planeGeometry args={[1.4, 1.4]} /><meshBasicMaterial map={texture} transparent /></mesh>
+    </group>
+  );
+}
+
 // Placeholder 3D buildings. Each one faces the plaza. Games, shops, and houses
 // each get their own simple look; themed models (giant fry box, arcade
 // cabinet, and so on) replace these over time.
@@ -106,5 +126,13 @@ export default function Building({ spot, mine }) {
   else if (spot.state === 'construction') body = <Scaffold color={spot.kind === 'game' ? spot.game.color : spot.shop.color} />;
   else if (spot.kind === 'shop') body = <Shop color={spot.shop.color} id={spot.shop.id} />;
   else body = <GameHall color={spot.game.color} test={spot.state === 'test'} />;
-  return <group position={[spot.x, 0, spot.z]} rotation={[0, spot.rot, 0]}>{body}</group>;
+  const showSign = spot.kind !== 'house' && spot.state !== 'future';
+  const color = spot.kind === 'game' ? spot.game.color : spot.shop?.color;
+  const signAt = spot.id === 'event-stage' ? [3.8, 0, 1.2] : [2.9, 0, 2.9];
+  return (
+    <group position={[spot.x, 0, spot.z]} rotation={[0, spot.rot, 0]}>
+      {body}
+      {showSign && <SignPost id={spot.id} color={color} position={signAt} />}
+    </group>
+  );
 }

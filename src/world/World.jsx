@@ -7,6 +7,8 @@ import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
 import { shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
 import StageFX from './Stage.jsx';
+import UiIcon from '../icons/UiIcon.jsx';
+import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { buildingState, gameById } from '../config/games.js';
 import { EMOTES, auraLevel, PARTY_DANCE_SECONDS } from '../config/catalog.js';
 import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop } from '../lib/api.js';
@@ -436,12 +438,12 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         <div className="hud-top">
           <span className="pill">Tickets {kid.tickets ?? 0}</span>
           <span className="pill">Aura Lv {auraLevel(kid.lifetimeTickets || 0)}</span>
-          <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu">Menu</button>
+          <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu"><span className="icon-label"><UiIcon name="menu" size={20} />Menu</span></button>
         </div>
         <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} partyAt={party ? 'event-stage' : null} />
         <div className="cam-buttons">
-          <button className="round secondary" aria-label="Turn camera left" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current += Math.PI / 4; }}>⟲</button>
-          <button className="round secondary" aria-label="Turn camera right" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current -= Math.PI / 4; }}>⟳</button>
+          <button className="round secondary" aria-label="Turn camera left" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current += Math.PI / 4; }}><UiIcon name="turnLeft" /></button>
+          <button className="round secondary" aria-label="Turn camera right" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current -= Math.PI / 4; }}><UiIcon name="turnRight" /></button>
         </div>
 
         {coachStep && (
@@ -457,14 +459,17 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         )}
         {onStageNow && !sheet && (
           <div className="dance-bar">
-            {EMOTES.map((e, i) => <button key={e} className="pink small" onClick={() => doEmote(i)}>{e}</button>)}
-            {freezeOpen && <button className="small" onClick={() => { sfx.win(); onPlay('freeze-dance'); }}>Play Freeze Dance</button>}
+            {EMOTES.map((e, i) => <button key={e} className="pink small icon-label" onClick={() => doEmote(i)}><UiIcon name={e} size={22} />{e}</button>)}
+            {freezeOpen && <button className="small icon-label" onClick={() => { sfx.win(); onPlay('freeze-dance'); }}><PlaceIcon id="freeze-dance" size={26} />Play Freeze Dance</button>}
           </div>
         )}
 
         {near && !sheet && !onStageNow && (
           <div className="prompt">
-            <div className="title">{promptTitle(near, kid.id)}</div>
+            <div className="title icon-label" style={{ justifyContent: 'center' }}>
+              {near.kind !== 'house' && <PlaceIcon id={near.id} size={34} />}
+              {promptTitle(near, kid.id)}
+            </div>
             <div className="small">{promptText(near)}</div>
           </div>
         )}
@@ -472,8 +477,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         <Joystick input={input} />
         <div className="actions">
           <div className="row">
-            <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}>☺</button>
-            <button className="round secondary" aria-label="Quick chat" onClick={() => setSheet(sheet === 'chat' ? null : 'chat')}>…</button>
+            <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}><UiIcon name="emote" /></button>
+            <button className="round secondary" aria-label="Quick chat" onClick={() => setSheet(sheet === 'chat' ? null : 'chat')}><UiIcon name="chat" /></button>
           </div>
           <button className="play-btn" disabled={!canPlay && !canEnter}
             onClick={() => {
@@ -482,13 +487,13 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
               advanceCoach('play');
               onPlay(near.game.id);
             }}>
-            {canEnter ? 'Enter' : 'Play'}
+            <span className="icon-label" style={{ flexDirection: 'column', gap: 2 }}><UiIcon name={canEnter ? 'enter' : 'play'} size={30} />{canEnter ? 'Enter' : 'Play'}</span>
           </button>
         </div>
 
         {sheet === 'emote' && (
           <div className="sheet" style={{ bottom: 190 }}>
-            {EMOTES.map((e, i) => <button key={e} className="chip" onClick={() => doEmote(i)}>{e}</button>)}
+            {EMOTES.map((e, i) => <button key={e} className="chip icon-label" onClick={() => doEmote(i)}><UiIcon name={e} size={22} />{e}</button>)}
           </div>
         )}
         {sheet === 'chat' && (
@@ -498,18 +503,18 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         )}
         {sheet === 'menu' && (
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
-            <button className="chip" onClick={() => { setSheet(null); onEditCharacter(); }}>Change my look</button>
-            <button className="chip" onClick={() => { setMuted(!muted); setMute(!muted); }}>{muted ? 'Sound on' : 'Mute'}</button>
-            <button className="chip" onClick={() => { setSheet(null); onSwitchPlayer(); }}>Switch player</button>
-            <button className="chip" onClick={() => setSheet(null)}>Close</button>
+            <button className="chip icon-label" onClick={() => { setSheet(null); onEditCharacter(); }}><UiIcon name="look" size={22} />Change my look</button>
+            <button className="chip icon-label" onClick={() => { setMuted(!muted); setMute(!muted); }}><UiIcon name={muted ? 'sound' : 'mute'} size={22} />{muted ? 'Sound on' : 'Mute'}</button>
+            <button className="chip icon-label" onClick={() => { setSheet(null); onSwitchPlayer(); }}><UiIcon name="switchPlayer" size={22} />Switch player</button>
+            <button className="chip icon-label" onClick={() => setSheet(null)}><UiIcon name="close" size={22} />Close</button>
           </div>
         )}
         {sheet?.player && (
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
             <div style={{ width: '100%', textAlign: 'center' }} className="title">{looks.current[sheet.player]?.nickname || 'Friend'}</div>
-            <button className="chip" onClick={() => hidePlayer(sheet.player)}>Hide on my screen</button>
-            <button className="chip" onClick={() => report(sheet.player)}>Tell a grown-up</button>
-            <button className="chip" onClick={() => setSheet(null)}>Close</button>
+            <button className="chip icon-label" onClick={() => hidePlayer(sheet.player)}><UiIcon name="hide" size={22} />Hide on my screen</button>
+            <button className="chip icon-label" onClick={() => report(sheet.player)}><UiIcon name="report" size={22} />Tell a grown-up</button>
+            <button className="chip icon-label" onClick={() => setSheet(null)}><UiIcon name="close" size={22} />Close</button>
           </div>
         )}
       </div>
