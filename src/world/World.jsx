@@ -13,6 +13,7 @@ import { buildingState, gameById } from '../config/games.js';
 import { EMOTES, auraLevel, PARTY_DANCE_SECONDS, kidPartyBlock } from '../config/catalog.js';
 import { dayKey } from '../lib/periods.js';
 import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest, startKidParty, authMessage } from '../lib/api.js';
+import { fullHouse } from '../config/home.js';
 import { STARTER_QUESTS, QUEST_BONUS, questById, questsDone, allQuestsDone } from '../config/quests.js';
 import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
@@ -229,7 +230,11 @@ function promptText(spot) {
   if (spot.kind === 'game') return `${spot.game.era}${spot.state === 'test' ? ' · In test' : ''}`;
   if (spot.shop?.id === 'event-stage') return 'Hop up on the stage and dance!';
   if (spot.kind === 'shop') return spot.state === 'open' ? `${spot.shop.sells} · Tap Enter` : `${spot.shop.sells} · Opening soon!`;
-  return spot.owner.doorLocked ? 'Door locked' : 'House visits coming soon!';
+  if (spot.owner.id === spot.me) return 'Tap Enter to go home';
+  if (spot.owner.hidden) return 'Hidden player';
+  if (spot.owner.doorLocked) return 'Door locked';
+  if (spot.owner.house?.keepOut?.includes(spot.me)) return "Can't visit right now";
+  return 'Tap Enter to visit';
 }
 
 const COACH_STEPS = [
@@ -239,7 +244,7 @@ const COACH_STEPS = [
   { id: 'play', text: 'Walk up to a building and press Play!' },
 ];
 
-export default function World({ kid, household, config, onPlay, onEnterShop, onEditCharacter, onSwitchPlayer }) {
+export default function World({ kid, household, config, onPlay, onEnterShop, onEnterHouse, onEditCharacter, onSwitchPlayer }) {
   const input = useRef({ x: 0, y: 0 });
   const camYaw = useRef(lastSpot?.kidId === kid.id ? lastSpot.camYaw || 0 : 0);
   const drag = useRef(null);
@@ -355,7 +360,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
       return { ...g, state: st === 'none' ? 'future' : st };
     }),
     // Hidden players' houses show as plain default houses.
-    ...houseSpots(players).map((h) => (hidden.has(h.owner.id) ? { ...h, owner: { id: h.owner.id, nickname: 'Neighbor' } } : h)),
+    ...houseSpots(players).map((h) => (hidden.has(h.owner.id) ? { ...h, owner: { id: h.owner.id, nickname: 'Neighbor', hidden: true } } : h)),
   ], [kid.beta, players, hidden]);
 
   const advanceCoach = (stepId) => {
@@ -375,7 +380,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     const now = Date.now();
     const next = {};
     for (const [id, s] of Object.entries(all)) {
-      if (id === kid.id || hidden.has(id) || now - s.t > STALE_MS) continue;
+      if (id === kid.id || hidden.has(id) || s.room || now - s.t > STALE_MS) continue;
       const prev = others.current[id];
       next[id] = { ...s, sx: prev?.sx ?? s.x, sz: prev?.sz ?? s.z, look: looks.current[id]?.character, outfit: looks.current[id]?.outfit, name: looks.current[id]?.nickname };
       if (!looks.current[id]) {
@@ -420,7 +425,9 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     setTimeout(() => { setMyChat(''); me.current.chat = 0; me.current.dirty = true; }, BUBBLE_MS);
   };
   const hidePlayer = async (id) => {
-    await updateKid(household, kid.id, { hidden: [...(kid.hidden || []), id] });
+    // Hidden players also can't come into your house.
+    const house = fullHouse(kid.house);
+    await updateKid(household, kid.id, { hidden: [...(kid.hidden || []), id], house: { ...house, keepOut: [...new Set([...(house.keepOut || []), id])] } });
     setSheet(null);
     setToast('Player hidden');
     setTimeout(() => setToast(''), 2000);
@@ -433,7 +440,9 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   };
 
   const canPlay = near?.kind === 'game' && (near.state === 'open' || near.state === 'test');
-  const canEnter = near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage';
+  const houseOpen = near?.kind === 'house' && !hidden.has(near.owner.id)
+    && (near.owner.id === kid.id || (!near.owner.doorLocked && !near.owner.house?.keepOut?.includes(kid.id)));
+  const canEnter = (near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage') || houseOpen;
   const coachStep = COACH_STEPS[coach];
 
   return (
@@ -523,7 +532,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
               {near.kind !== 'house' && <PlaceIcon id={near.id} size={34} />}
               {promptTitle(near, kid.id)}
             </div>
-            <div className="small">{promptText(near)}</div>
+            <div className="small">{promptText({ ...near, me: kid.id })}</div>
           </div>
         )}
 
@@ -536,6 +545,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <button className="play-btn" disabled={!canPlay && !canEnter}
             onClick={() => {
               sfx.win();
+              if (houseOpen) { onEnterHouse(near.owner.id); return; }
               if (canEnter) { onEnterShop(near.shop.id); return; }
               advanceCoach('play');
               onPlay(near.game.id);
