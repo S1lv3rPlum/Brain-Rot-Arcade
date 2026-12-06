@@ -16,15 +16,15 @@ describe('shop items', () => {
 
   it('checks tickets, Aura level, ownership, and holiday months', () => {
     const crown = itemById('crown');
-    expect(checkBuy(crown, { tickets: 499 }).ok).toBe(false);
-    expect(checkBuy(crown, { tickets: 500 })).toEqual({ ok: true, cost: 500 });
-    expect(checkBuy(crown, { tickets: 900, inventory: ['crown'] }).ok).toBe(false);
+    expect(checkBuy(crown, { tickets: 49999 }).ok).toBe(false);
+    expect(checkBuy(crown, { tickets: 50000 })).toEqual({ ok: true, cost: 50000 });
+    expect(checkBuy(crown, { tickets: 90000, inventory: ['crown'] }).ok).toBe(false);
     const rainbow = itemById('rainbow-sneakers');
     expect(checkBuy(rainbow, { aura: 9 }).ok).toBe(false);
     expect(checkBuy(rainbow, { aura: 10 })).toEqual({ ok: true, cost: 0 });
     const santa = itemById('santa-hat');
     expect(onSale(santa, new Date('2026-12-10T12:00:00Z'))).toBe(true);
-    expect(checkBuy(santa, { tickets: 999 }, new Date('2026-07-10T12:00:00Z')).ok).toBe(false);
+    expect(checkBuy(santa, { tickets: 9999 }, new Date('2026-07-10T12:00:00Z')).ok).toBe(false);
   });
 
   it('discounts only the set pieces you still need, and completes the set', () => {

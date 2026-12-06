@@ -24,21 +24,21 @@ describe('home shop catalog', () => {
 
   it('checks prices, ownership, aura, and upgrade order', () => {
     const vic = homeItem('layout:victorian');
-    expect(checkHomeBuy(vic, { tickets: 100 })).toEqual({ ok: false, reason: 'Needs 100 more tickets' });
-    expect(checkHomeBuy(vic, { tickets: 200 })).toEqual({ ok: true, cost: 200 });
+    expect(checkHomeBuy(vic, { tickets: 18000 })).toEqual({ ok: false, reason: 'Needs 2,000 more tickets' });
+    expect(checkHomeBuy(vic, { tickets: 20000 })).toEqual({ ok: true, cost: 20000 });
     expect(checkHomeBuy(vic, { tickets: 999, inventory: [vic.key] }).reason).toBe('You already have it');
     expect(checkHomeBuy(homeItem('layout:craftsman'), { tickets: 999 }).reason).toBe('You already have it');
-    expect(checkHomeBuy(homeItem('upgrade:floors-2'), { tickets: 999, aura: 1 }).reason).toBe('Unlocks at Aura Level 2');
+    expect(checkHomeBuy(homeItem('upgrade:floors-2'), { tickets: 99999, aura: 1 }).reason).toBe('Unlocks at Aura Level 2');
     expect(checkHomeBuy(homeItem('upgrade:floors-3'), { tickets: 9999, aura: 9 }).reason).toBe('Get 2 Floors first');
-    expect(checkHomeBuy(homeItem('upgrade:floors-3'), { tickets: 9999, aura: 9, inventory: ['upgrade:floors-2'] }).ok).toBe(true);
+    expect(checkHomeBuy(homeItem('upgrade:floors-3'), { tickets: 100000, aura: 9, inventory: ['upgrade:floors-2'] }).ok).toBe(true);
     expect(floorsOwned(['upgrade:floors-2'])).toBe(2);
     expect(floorsOwned([])).toBe(1);
   });
 
   it('lets furniture be bought again, up to the limit', () => {
     const couch = homeItem('furniture:couch');
-    expect(checkHomeBuy(couch, { tickets: 60, furniture: { couch: 3 } }).ok).toBe(true);
-    expect(checkHomeBuy(couch, { tickets: 60, furniture: { couch: 20 } }).ok).toBe(false);
+    expect(checkHomeBuy(couch, { tickets: 600, furniture: { couch: 3 } }).ok).toBe(true);
+    expect(checkHomeBuy(couch, { tickets: 600, furniture: { couch: 20 } }).ok).toBe(false);
     expect(piecesOwned({}, 'bed')).toBe(1); // free starter bed
     expect(ownsHome({ price: 0 }, [])).toBe(true);
   });

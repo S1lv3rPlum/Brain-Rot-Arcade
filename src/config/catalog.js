@@ -31,7 +31,7 @@ export const STARTER_HATS = [
 
 export const DEFAULT_CHARACTER = { body: 'nugget', face: 'googly', color: '#e0a043', sauce: 'none', hat: 'cap' };
 
-export const STARTER_TICKETS = 100;
+export const STARTER_TICKETS = 1000;
 
 // Aura Level rises with lifetime tickets earned and never drops.
 export const auraLevel = (lifetimeTickets) => Math.floor(Math.sqrt(Math.max(0, lifetimeTickets) / 100));

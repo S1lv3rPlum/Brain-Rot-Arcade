@@ -114,7 +114,7 @@ export default function HomeShop({ kid, household, onExit }) {
       ? <button className="secondary" disabled>Your house has it</button>
       : <button disabled={busy} onClick={() => use(selected)}>Use it</button>;
     else action = v.ok
-      ? <button disabled={busy} onClick={() => buy(selected)}>Buy for {v.cost} tickets{isFurniture ? ` (you have ${piecesOwned(wallet.furniture, selected.id)})` : ''}</button>
+      ? <button disabled={busy} onClick={() => buy(selected)}>Buy for {v.cost.toLocaleString('en-US')} tickets{isFurniture ? ` (you have ${piecesOwned(wallet.furniture, selected.id)})` : ''}</button>
       : <button className="secondary" disabled>{v.reason}</button>;
   }
 
@@ -146,7 +146,7 @@ export default function HomeShop({ kid, household, onExit }) {
       <div className="controls">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <h2 className="icon-label"><PlaceIcon id="home-shop" size={40} />Home Shop</h2>
-          <span className="pill">Tickets {wallet.tickets}</span>
+          <span className="pill">Tickets {wallet.tickets.toLocaleString('en-US')}</span>
         </div>
         <div className="row" role="tablist" style={{ margin: '12px 0 6px' }}>
           {GROUPS.map((g) => (
@@ -170,8 +170,8 @@ export default function HomeShop({ kid, household, onExit }) {
             const isFurniture = cat === 'furniture';
             const owned = !isFurniture && ownsHome(item, inventory);
             const using = owned && (cat === 'yard' ? house.yard.includes(item.id) : category.field && !category.room && house[category.field] === item.id);
-            let tag = `${item.price} tickets`;
-            if (isFurniture) { const n = piecesOwned(wallet.furniture, item.id); tag = `${item.price} tickets${n ? ` · have ${n}` : ''}`; }
+            let tag = `${item.price.toLocaleString('en-US')} tickets`;
+            if (isFurniture) { const n = piecesOwned(wallet.furniture, item.id); tag = `${item.price.toLocaleString('en-US')} tickets${n ? ` · have ${n}` : ''}`; }
             else if (using) tag = cat === 'upgrade' ? 'Owned' : 'On your house';
             else if (owned) tag = item.price === 0 ? 'Free' : 'Owned';
             if (!owned && item.aura) tag += ` · Aura Lv ${item.aura}`;

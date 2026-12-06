@@ -8,11 +8,13 @@ export const HOLES = 9;
 export const START_FRIES = 10;
 
 export const TUNING = {
-  reach: 1.6,       // seconds a hand stays up before grabbing (shrinks as you score)
-  minReach: 0.7,
-  spawnEvery: 1.0,  // seconds between new hands (shrinks as you score)
-  minSpawn: 0.35,
-  maxHands: 4,
+  reach: 1.3,       // seconds a hand stays up before grabbing (shrinks as you score)
+  minReach: 0.5,
+  spawnEvery: 0.8,  // seconds between new hands (shrinks as you score)
+  minSpawn: 0.25,
+  maxHands: 5,
+  rampScore: 30,    // score where it reaches top speed
+  handsEvery: 6,    // one more hand allowed every this many points
   goldenChance: 0.1,
 };
 
@@ -20,10 +22,10 @@ export const TUNING = {
 export const holePos = (i) => ({ x: 70 + (i % 3) * 110, y: 230 + Math.floor(i / 3) * 120 });
 
 export function newGame(rand = Math.random) {
-  return { hands: [], fries: START_FRIES, score: 0, t: 0, nextSpawn: 0.6, over: false, rand, pops: [] };
+  return { hands: [], fries: START_FRIES, score: 0, t: 0, nextSpawn: 0.4, over: false, rand, pops: [] };
 }
 
-const level = (g) => Math.min(1, g.score / 60);
+const level = (g) => Math.min(1, g.score / TUNING.rampScore);
 const reachTime = (g) => TUNING.reach - (TUNING.reach - TUNING.minReach) * level(g);
 const spawnTime = (g) => TUNING.spawnEvery - (TUNING.spawnEvery - TUNING.minSpawn) * level(g);
 
@@ -33,7 +35,7 @@ export function step(g, dt) {
   if (g.over) return ev;
   g.t += dt;
   g.nextSpawn -= dt;
-  const max = Math.min(TUNING.maxHands, 1 + Math.floor(g.score / 12));
+  const max = Math.min(TUNING.maxHands, 1 + Math.floor(g.score / TUNING.handsEvery));
   if (g.nextSpawn <= 0 && g.hands.length < max) {
     const free = [...Array(HOLES).keys()].filter((h) => !g.hands.some((x) => x.hole === h));
     if (free.length) {

@@ -6,34 +6,34 @@
 
 // Furniture. size = [width, depth] in floor tiles.
 export const FURNITURE = [
-  { id: 'bed', name: 'Comfy Bed', price: 80, size: [2, 2] },
-  { id: 'rug', name: 'Round Rug', price: 25, size: [2, 2], flat: true },
-  { id: 'couch', name: 'Couch', price: 60, size: [2, 1] },
-  { id: 'armchair', name: 'Armchair', price: 40, size: [1, 1] },
-  { id: 'beanbag', name: 'Nugget Beanbag', price: 30, size: [1, 1] },
-  { id: 'table', name: 'Table', price: 40, size: [1, 1] },
-  { id: 'chair', name: 'Chair', price: 20, size: [1, 1] },
-  { id: 'desk', name: 'Desk', price: 50, size: [2, 1] },
-  { id: 'lamp', name: 'Table Lamp', price: 25, size: [1, 1] },
-  { id: 'floor-lamp', name: 'Floor Lamp', price: 30, size: [1, 1] },
-  { id: 'lava-lamp', name: 'Aura Lava Lamp', price: 45, size: [1, 1] },
-  { id: 'plant', name: 'Little Plant', price: 20, size: [1, 1] },
-  { id: 'big-plant', name: 'Big Plant', price: 35, size: [1, 1] },
-  { id: 'bookshelf', name: 'Bookshelf', price: 50, size: [2, 1] },
-  { id: 'dresser', name: 'Dresser', price: 45, size: [2, 1] },
-  { id: 'toy-chest', name: 'Toy Chest', price: 35, size: [1, 1] },
-  { id: 'tv', name: 'Big TV', price: 80, size: [2, 1] },
-  { id: 'arcade', name: 'Arcade Cabinet', price: 150, size: [1, 1] },
-  { id: 'fish-tank', name: 'Fish Tank', price: 90, size: [2, 1] },
-  { id: 'fireplace', name: 'Fireplace', price: 120, size: [2, 1] },
-  { id: 'piano', name: 'Piano', price: 140, size: [2, 1] },
-  { id: 'fridge', name: 'Fanum Snack Fridge', price: 70, size: [1, 1] },
-  { id: 'throne', name: 'Sigma Throne', price: 150, size: [1, 1] },
-  { id: 'mirror', name: 'Rizz Mirror', price: 60, size: [1, 1] },
-  { id: 'disco', name: 'Disco Ball', price: 90, size: [1, 1] },
-  { id: 'nugget-statue', name: 'Golden Nugget Statue', price: 200, size: [1, 1] },
-  { id: 'pizza-rug', name: 'Pizza Rug', price: 40, size: [2, 2], flat: true },
-  { id: 'gaming-chair', name: 'Gaming Chair', price: 75, size: [1, 1] },
+  { id: 'bed', name: 'Comfy Bed', price: 800, size: [2, 2] },
+  { id: 'rug', name: 'Round Rug', price: 250, size: [2, 2], flat: true },
+  { id: 'couch', name: 'Couch', price: 600, size: [2, 1] },
+  { id: 'armchair', name: 'Armchair', price: 400, size: [1, 1] },
+  { id: 'beanbag', name: 'Nugget Beanbag', price: 300, size: [1, 1] },
+  { id: 'table', name: 'Table', price: 400, size: [1, 1] },
+  { id: 'chair', name: 'Chair', price: 200, size: [1, 1] },
+  { id: 'desk', name: 'Desk', price: 500, size: [2, 1] },
+  { id: 'lamp', name: 'Table Lamp', price: 250, size: [1, 1] },
+  { id: 'floor-lamp', name: 'Floor Lamp', price: 300, size: [1, 1] },
+  { id: 'lava-lamp', name: 'Aura Lava Lamp', price: 450, size: [1, 1] },
+  { id: 'plant', name: 'Little Plant', price: 200, size: [1, 1] },
+  { id: 'big-plant', name: 'Big Plant', price: 350, size: [1, 1] },
+  { id: 'bookshelf', name: 'Bookshelf', price: 500, size: [2, 1] },
+  { id: 'dresser', name: 'Dresser', price: 450, size: [2, 1] },
+  { id: 'toy-chest', name: 'Toy Chest', price: 350, size: [1, 1] },
+  { id: 'tv', name: 'Big TV', price: 800, size: [2, 1] },
+  { id: 'arcade', name: 'Arcade Cabinet', price: 1500, size: [1, 1] },
+  { id: 'fish-tank', name: 'Fish Tank', price: 900, size: [2, 1] },
+  { id: 'fireplace', name: 'Fireplace', price: 1200, size: [2, 1] },
+  { id: 'piano', name: 'Piano', price: 1400, size: [2, 1] },
+  { id: 'fridge', name: 'Fanum Snack Fridge', price: 700, size: [1, 1] },
+  { id: 'throne', name: 'Sigma Throne', price: 1500, size: [1, 1] },
+  { id: 'mirror', name: 'Rizz Mirror', price: 600, size: [1, 1] },
+  { id: 'disco', name: 'Disco Ball', price: 900, size: [1, 1] },
+  { id: 'nugget-statue', name: 'Golden Nugget Statue', price: 20000, size: [1, 1] },
+  { id: 'pizza-rug', name: 'Pizza Rug', price: 400, size: [2, 2], flat: true },
+  { id: 'gaming-chair', name: 'Gaming Chair', price: 750, size: [1, 1] },
 ];
 
 // Every kid starts with these pieces for free.
@@ -42,92 +42,92 @@ export const STARTER_FURNITURE = { bed: 1, rug: 1 };
 // Room looks (one choice per floor).
 export const WALLPAPERS = [
   { id: 'plain', name: 'Plain', price: 0, colors: ['#fff3dd', '#f3e2c0'] },
-  { id: 'stripes', name: 'Stripes', price: 30, colors: ['#bfe6ff', '#8fd0ff'] },
-  { id: 'polka', name: 'Polka Dots', price: 30, colors: ['#ffd6e8', '#ff8fbf'] },
-  { id: 'stars', name: 'Stars', price: 40, colors: ['#2a1a5e', '#ffdd55'] },
-  { id: 'bricks', name: 'Bricks', price: 40, colors: ['#c8553d', '#efe0d0'] },
-  { id: 'candy', name: 'Candy Stripe', price: 50, colors: ['#ffffff', '#ff5c8a'] },
-  { id: 'space', name: 'Outer Space', price: 60, colors: ['#0b0626', '#7a5cff'] },
+  { id: 'stripes', name: 'Stripes', price: 300, colors: ['#bfe6ff', '#8fd0ff'] },
+  { id: 'polka', name: 'Polka Dots', price: 300, colors: ['#ffd6e8', '#ff8fbf'] },
+  { id: 'stars', name: 'Stars', price: 400, colors: ['#2a1a5e', '#ffdd55'] },
+  { id: 'bricks', name: 'Bricks', price: 400, colors: ['#c8553d', '#efe0d0'] },
+  { id: 'candy', name: 'Candy Stripe', price: 500, colors: ['#ffffff', '#ff5c8a'] },
+  { id: 'space', name: 'Outer Space', price: 600, colors: ['#0b0626', '#7a5cff'] },
 ];
 
 export const FLOORS = [
   { id: 'wood', name: 'Wood', price: 0, colors: ['#c98d55', '#b07642'] },
-  { id: 'carpet', name: 'Carpet', price: 30, colors: ['#7a5cff', '#6b4fe6'] },
-  { id: 'tiles', name: 'Tiles', price: 30, colors: ['#ffffff', '#d8e6f0'] },
-  { id: 'checker', name: 'Checkerboard', price: 40, colors: ['#1b0b3a', '#ffffff'] },
-  { id: 'grass', name: 'Indoor Grass', price: 40, colors: ['#6cc24a', '#5aae3a'] },
-  { id: 'clouds', name: 'Clouds', price: 60, colors: ['#bfe6ff', '#ffffff'] },
+  { id: 'carpet', name: 'Carpet', price: 300, colors: ['#7a5cff', '#6b4fe6'] },
+  { id: 'tiles', name: 'Tiles', price: 300, colors: ['#ffffff', '#d8e6f0'] },
+  { id: 'checker', name: 'Checkerboard', price: 400, colors: ['#1b0b3a', '#ffffff'] },
+  { id: 'grass', name: 'Indoor Grass', price: 400, colors: ['#6cc24a', '#5aae3a'] },
+  { id: 'clouds', name: 'Clouds', price: 600, colors: ['#bfe6ff', '#ffffff'] },
 ];
 
 // Outside: layout (shape), roof, outer wall, paint, door, yard extras.
 export const LAYOUTS = [
   { id: 'craftsman', name: 'Craftsman', price: 0 },
-  { id: 'contemporary', name: 'Contemporary', price: 150 },
-  { id: 'victorian', name: 'Victorian', price: 200 },
-  { id: 'fantasy', name: 'Fantasy', price: 250 },
-  { id: 'log-cabin', name: 'Log Cabin', price: 150 },
-  { id: 'castle', name: 'Castle', price: 300 },
-  { id: 'treehouse', name: 'Treehouse', price: 250 },
-  { id: 'beach-hut', name: 'Beach Hut', price: 150 },
-  { id: 'igloo', name: 'Igloo', price: 200 },
+  { id: 'contemporary', name: 'Contemporary', price: 1500 },
+  { id: 'victorian', name: 'Victorian', price: 20000 },
+  { id: 'fantasy', name: 'Fantasy', price: 25000 },
+  { id: 'log-cabin', name: 'Log Cabin', price: 1500 },
+  { id: 'castle', name: 'Castle', price: 30000 },
+  { id: 'treehouse', name: 'Treehouse', price: 25000 },
+  { id: 'beach-hut', name: 'Beach Hut', price: 1500 },
+  { id: 'igloo', name: 'Igloo', price: 20000 },
 ];
 
 export const ROOFS = [
   { id: 'gable', name: 'Classic', price: 0 },
-  { id: 'flat', name: 'Flat Modern', price: 40 },
-  { id: 'dome', name: 'Round Dome', price: 80 },
-  { id: 'pizza', name: 'Pizza Slice', price: 120 },
-  { id: 'mushroom', name: 'Mushroom Cap', price: 120 },
-  { id: 'battlements', name: 'Castle Top', price: 150 },
+  { id: 'flat', name: 'Flat Modern', price: 400 },
+  { id: 'dome', name: 'Round Dome', price: 800 },
+  { id: 'pizza', name: 'Pizza Slice', price: 1200 },
+  { id: 'mushroom', name: 'Mushroom Cap', price: 1200 },
+  { id: 'battlements', name: 'Castle Top', price: 1500 },
 ];
 
 // paint: true = the paint color covers the whole wall; otherwise it colors the trim.
 export const WALLS = [
   { id: 'siding', name: 'Siding', price: 0, paint: true },
-  { id: 'stucco', name: 'Stucco', price: 40, paint: true },
-  { id: 'brick', name: 'Brick', price: 60 },
-  { id: 'stone', name: 'Stone', price: 80 },
-  { id: 'logs', name: 'Logs', price: 80 },
-  { id: 'candy', name: 'Candy', price: 120 },
-  { id: 'ice', name: 'Ice', price: 120 },
-  { id: 'haunted', name: 'Haunted Boards', price: 150 },
+  { id: 'stucco', name: 'Stucco', price: 400, paint: true },
+  { id: 'brick', name: 'Brick', price: 600 },
+  { id: 'stone', name: 'Stone', price: 800 },
+  { id: 'logs', name: 'Logs', price: 800 },
+  { id: 'candy', name: 'Candy', price: 1200 },
+  { id: 'ice', name: 'Ice', price: 1200 },
+  { id: 'haunted', name: 'Haunted Boards', price: 1500 },
 ];
 
 export const PAINTS = [
   { id: 'cream', name: 'Cream', price: 0, color: '#fdf2dc' },
-  { id: 'white', name: 'White', price: 40, color: '#ffffff' },
-  { id: 'sky', name: 'Sky Blue', price: 40, color: '#8fd0ff' },
-  { id: 'mint', name: 'Mint', price: 40, color: '#8ff0c8' },
-  { id: 'pink', name: 'Bubblegum', price: 40, color: '#ff9fc6' },
-  { id: 'lemon', name: 'Lemon', price: 40, color: '#ffe680' },
-  { id: 'grape', name: 'Grape', price: 40, color: '#b48cff' },
-  { id: 'tomato', name: 'Tomato', price: 40, color: '#ff7a5c' },
-  { id: 'night', name: 'Midnight', price: 40, color: '#3a3360' },
+  { id: 'white', name: 'White', price: 400, color: '#ffffff' },
+  { id: 'sky', name: 'Sky Blue', price: 400, color: '#8fd0ff' },
+  { id: 'mint', name: 'Mint', price: 400, color: '#8ff0c8' },
+  { id: 'pink', name: 'Bubblegum', price: 400, color: '#ff9fc6' },
+  { id: 'lemon', name: 'Lemon', price: 400, color: '#ffe680' },
+  { id: 'grape', name: 'Grape', price: 400, color: '#b48cff' },
+  { id: 'tomato', name: 'Tomato', price: 400, color: '#ff7a5c' },
+  { id: 'night', name: 'Midnight', price: 400, color: '#3a3360' },
 ];
 
 export const DOORS = [
   { id: 'classic', name: 'Classic', price: 0 },
-  { id: 'round', name: 'Round Hobbit', price: 30 },
-  { id: 'double', name: 'Double', price: 50 },
-  { id: 'barn', name: 'Barn', price: 50 },
-  { id: 'gate', name: 'Castle Gate', price: 80 },
-  { id: 'nugget', name: 'Giant Nugget', price: 80 },
+  { id: 'round', name: 'Round Hobbit', price: 300 },
+  { id: 'double', name: 'Double', price: 500 },
+  { id: 'barn', name: 'Barn', price: 500 },
+  { id: 'gate', name: 'Castle Gate', price: 800 },
+  { id: 'nugget', name: 'Giant Nugget', price: 800 },
 ];
 
 // Yard extras: own each once, show as many as you like.
 export const YARD = [
   { id: 'mailbox', name: 'Mailbox', price: 0 },
-  { id: 'flowers', name: 'Flower Beds', price: 20 },
-  { id: 'fence', name: 'Picket Fence', price: 40 },
-  { id: 'flag', name: 'Flag', price: 30 },
-  { id: 'yard-lamp', name: 'Lamp Post', price: 30 },
-  { id: 'gnome', name: 'Nugget Gnome', price: 60 },
+  { id: 'flowers', name: 'Flower Beds', price: 200 },
+  { id: 'fence', name: 'Picket Fence', price: 400 },
+  { id: 'flag', name: 'Flag', price: 300 },
+  { id: 'yard-lamp', name: 'Lamp Post', price: 300 },
+  { id: 'gnome', name: 'Nugget Gnome', price: 600 },
 ];
 
 // Bigger houses. Floor 3 needs floor 2 first.
 export const UPGRADES = [
-  { id: 'floors-2', name: '2 Floors', price: 500, aura: 2 },
-  { id: 'floors-3', name: '3 Floors', price: 1000, aura: 4, needs: 'floors-2' },
+  { id: 'floors-2', name: '2 Floors', price: 50000, aura: 2 },
+  { id: 'floors-3', name: '3 Floors', price: 100000, aura: 4, needs: 'floors-2' },
 ];
 
 // Every category, for the shop and for lookups. `field` is where the
@@ -196,7 +196,7 @@ export function checkHomeBuy(item, { tickets = 0, aura = 0, inventory = [], furn
   }
   if (item.needs && !inventory.includes(homeKey(item.cat, item.needs))) return { ok: false, reason: 'Get 2 Floors first' };
   if (item.aura && aura < item.aura) return { ok: false, reason: `Unlocks at Aura Level ${item.aura}` };
-  if (tickets < item.price) return { ok: false, reason: `Needs ${item.price - tickets} more tickets` };
+  if (tickets < item.price) return { ok: false, reason: `Needs ${(item.price - tickets).toLocaleString('en-US')} more tickets` };
   return { ok: true, cost: item.price };
 }
 

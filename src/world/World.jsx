@@ -488,7 +488,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
 
       <div className="hud">
         <div className="hud-top">
-          <span className="pill">Tickets {kid.tickets ?? 0}</span>
+          <span className="pill">Tickets {(kid.tickets ?? 0).toLocaleString('en-US')}</span>
           <span className="pill">Aura Lv {auraLevel(kid.lifetimeTickets || 0)}</span>
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu"><span className="icon-label"><UiIcon name="menu" size={20} />Menu</span></button>
           {questCount < STARTER_QUESTS.length && (
