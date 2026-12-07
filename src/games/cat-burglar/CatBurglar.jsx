@@ -1,6 +1,6 @@
 // Cat Burglar (Game Boy Color style): night rooftops in a small, bright
 // palette, chunky sprites, and a scrolling view.
-import { CanvasGame, text, sprite, SOUNDS } from '../kit.jsx';
+import { CanvasGame, text, sprite, SOUNDS, withBeat } from '../kit.jsx';
 import { T, LEVELS, WHIP_T, WHIP_REACH, newGame, step, jump, whip } from './engine.js';
 
 const W = 480;
@@ -137,11 +137,11 @@ function draw(x, g) {
 
 const hold = (k) => ({ down: (g) => { g.keys[k] = true; }, up: (g) => { g.keys[k] = false; } });
 
-export default function CatBurglar({ onEnd }) {
+export default function CatBurglar({ onEnd, level = 0, onBeat }) {
   const doJump = (g) => jump(g);
   const doWhip = (g) => { const s = whip(g); if (s) SOUNDS[s]?.(); };
   return (
-    <CanvasGame W={W} H={H} init={() => newGame()} step={step} draw={draw} onEnd={onEnd} bg="#0d0d2a" pixel label="Cat Burglar" endDelay={1800}
+    <CanvasGame W={W} H={H} init={() => newGame(level)} step={withBeat(step, level, onBeat)} draw={draw} onEnd={onEnd} bg="#0d0d2a" pixel label="Cat Burglar" endDelay={1800}
       input={{
         key: (g, code) => {
           if (code === 'ArrowLeft') g.keys.left = true;

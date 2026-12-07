@@ -103,9 +103,9 @@ function Scene({ game, onEvents }) {
 
 const PLACE = ['1st', '2nd', '3rd', '4th'];
 
-export default function NuggetKart({ onEnd }) {
+export default function NuggetKart({ onEnd, level = 0, onBeat }) {
   const game = useRef(null);
-  if (!game.current) game.current = newGame();
+  if (!game.current) game.current = newGame(Math.random, level);
   const [hud, setHud] = useState(null);
   const ended = useRef(false);
   const onEvents = useMemo(() => (ev) => ev.forEach((e) => SOUNDS[e]?.()), []);
@@ -129,11 +129,11 @@ export default function NuggetKart({ onEnd }) {
       const g = game.current;
       const me = g.karts[0];
       setHud({ lap: Math.min(LAPS, Math.max(1, me.lap + 1)), place: g.place, item: me.item, count: g.countdown, msg: g.msgT > 0 ? g.msg : '', drift: me.drift, track: g.def.name, order: standings(g).map((k) => k.name) });
-      if (g.over && !ended.current) { ended.current = true; setTimeout(() => onEnd(g.score), 2500); }
+      if (g.over && !ended.current) { ended.current = true; if (g.won) onBeat?.(level); setTimeout(() => onEnd(g.score), 2500); }
     }, 100);
     return () => { clearInterval(t); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
      
-  }, [onEnd]);
+  }, [onEnd, onBeat, level]);
 
   const hold = (on, off) => ({
     onPointerDown: (e) => { e.preventDefault(); on(); },
@@ -157,7 +157,7 @@ export default function NuggetKart({ onEnd }) {
           {game.current.t < 3.5 && <div className="toast" style={{ top: '45%' }}>{hud.track}</div>}
           {hud.msg && <div className="toast" style={{ top: '30%', fontSize: 34 }}>{hud.msg}</div>}
           {hud.drift > 0.8 && <div className="toast" style={{ top: '62%', background: '#ffcc33' }}>Let go for a BOOST!</div>}
-          {game.current.over && <div className="toast" style={{ top: '35%', fontSize: 36 }}>Finished {PLACE[hud.place - 1]}!</div>}
+          {game.current.over && <div className="toast" style={{ top: '35%', fontSize: 30 }}>Finished {PLACE[hud.place - 1]}!{game.current.won && level + 1 < 8 ? ' Next track unlocked!' : hud.place > 3 ? ' Top 3 opens the next track.' : ''}</div>}
           <div className="kart-controls">
             <div className="row" style={{ gap: 10 }}>
               <button className="game-btn" aria-label="Steer left" {...hold(() => steer(-1), () => steer(0))}>◀</button>

@@ -71,6 +71,16 @@ export function buildCity(rnd = Math.random) {
 export const RIVALS = [
   { name: 'Sigma Hole', color: '#ff5c8a', x: -24, z: -24 },
   { name: 'Ohio Hole', color: '#3cf0b4', x: 24, z: 24 },
+  { name: 'Gyatt Hole', color: '#ffcc33', x: 24, z: -24 },
+];
+// Six cities. Finish as the biggest hole to open the next one.
+export const LEVELS = [
+  { name: 'Tiny Town', rivals: 1, pace: 0.75, grow: 0.22 },
+  { name: 'Snack City', rivals: 2, pace: 0.8, grow: 0.24 },
+  { name: 'Rival Rush', rivals: 2, pace: 0.85, grow: 0.26 },
+  { name: 'Skyscraper Strip', rivals: 2, pace: 0.9, grow: 0.28 },
+  { name: 'Ohio Metro', rivals: 3, pace: 0.9, grow: 0.27 },
+  { name: 'Galaxy City', rivals: 3, pace: 0.95, grow: 0.3 },
 ];
 // Size goals: be at least this big by this time (seconds) for a bonus.
 export const GOALS = [
@@ -80,7 +90,7 @@ export const GOALS = [
   { r: 8, by: 120, bonus: 200 },
 ];
 export const SWALLOW_HOLE_PTS = 50;
-export const PLACE_BONUS = [150, 60, 0]; // biggest hole at the end
+export const PLACE_BONUS = [150, 60, 0, 0]; // biggest hole at the end
 const RESPAWN = 2.5;
 const SHIELD = 6;
 
@@ -88,10 +98,12 @@ function newHole(x, z, extra = {}) {
   return { x, z, r: START_R, area: Math.PI * START_R * START_R, out: 0, shield: SHIELD, ...extra };
 }
 
-export function newGame(rnd = Math.random) {
+export function newGame(rnd = Math.random, level = 0) {
+  const L = LEVELS[Math.min(level, LEVELS.length - 1)];
   return {
+    level, def: L,
     ...newHole(0, 0, { shield: 0, isMe: true }), things: buildCity(rnd), score: 0, t: 0, over: false, pops: [], rnd,
-    rivals: RIVALS.map((r) => newHole(r.x, r.z, { name: r.name, color: r.color, tx: 0, tz: 0, think: 0 })),
+    rivals: RIVALS.slice(0, L.rivals).map((r) => newHole(r.x, r.z, { name: r.name, color: r.color, tx: 0, tz: 0, think: 0 })),
     goal: 0, goalsHit: [], swallowed: 0, msg: '', msgT: 0, falling: [],
   };
 }
@@ -127,7 +139,7 @@ function eatThings(g, h, isMe, ev) {
     t.gone = true;
     t.eater = h;
     t.ft = 0;
-    grow(h, t.r, isMe ? 0.34 : 0.26);
+    grow(h, t.r, isMe ? 0.34 : g.def?.grow ?? 0.26);
     if (isMe) {
       g.score += KINDS[t.kind].pts;
       g.pops.push({ t: g.t, pts: KINDS[t.kind].pts });
@@ -182,7 +194,7 @@ export function step(g, dt, input = { x: 0, y: 0 }) {
     if (h.out) continue;
     h.think -= dt;
     if (h.think <= 0) { h.think = 0.8; thinkRival(g, h); }
-    moveHole(g, h, h.tx - h.x, h.tz - h.z, dt, 0.85); // rivals are a bit slower than you
+    moveHole(g, h, h.tx - h.x, h.tz - h.z, dt, g.def?.pace ?? 0.85); // rivals are a bit slower than you
     eatThings(g, h, false, ev);
   }
   // holes swallowing holes
@@ -205,6 +217,7 @@ export function step(g, dt, input = { x: 0, y: 0 }) {
     g.over = true;
     g.place = all.filter((h) => h !== g && h.r > g.r).length;
     g.score += PLACE_BONUS[g.place] || 0;
+    g.won = g.place === 0; // the biggest hole opens the next city
     ev.push('win');
   }
   return ev;

@@ -1,6 +1,6 @@
 // Garden Rot (2009 tower-defense style, original): bright cartoon lawn, chunky
 // seed packets, and goofy Brain Rots with big eyes.
-import { CanvasGame, text, SOUNDS } from '../kit.jsx';
+import { CanvasGame, text, SOUNDS, withBeat } from '../kit.jsx';
 import {
   W, H, LANES, ROWS, LANE_W, GRID_TOP, ROW_H, HOUSE_Y, BAR_Y, PLANTS, WORLDS,
   laneX, rowY, newGame, step, tap, pickSeed,
@@ -230,7 +230,7 @@ export default function GardenRot({ onEnd, level = 0, onBeat }) {
   return (
     <CanvasGame W={W} H={H} label="Garden Rot" bg={SKY[Math.floor(level / 5)]} endDelay={1800}
       init={() => newGame(level)}
-      step={(g, dt) => { const ev = step(g, dt); if (g.over && g.won && !g.reported) { g.reported = true; onBeat?.(level); } return ev; }}
+      step={withBeat(step, level, onBeat)}
       draw={draw}
       onEnd={onEnd}
       input={{ tap: (g, x, y) => { const e = onTap(g, x, y); if (e) SOUNDS[e]?.(); } }} />

@@ -148,3 +148,10 @@ export function sprite(ctx, rows, x, y, palette, p = 4) {
 export const rand = (a, b) => a + Math.random() * (b - a);
 export const randInt = (a, b) => Math.floor(rand(a, b + 1));
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Level games: tell the level picker when this level was beaten (g.won).
+export const withBeat = (step, level, onBeat) => (g, dt) => {
+  const ev = step(g, dt);
+  if (g.over && g.won && !g.beatSent) { g.beatSent = true; onBeat?.(level); }
+  return ev;
+};

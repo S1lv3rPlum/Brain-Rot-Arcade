@@ -1,9 +1,9 @@
 // Brain Rot Snap (late-90s console style): soft parallax scenery, chunky
 // round buddies, and a camera viewfinder.
-import { CanvasGame, text, SOUNDS } from '../kit.jsx';
+import { CanvasGame, text, SOUNDS, withBeat } from '../kit.jsx';
 import {
   W, H, TOP, VIEW_H, GROUND, FRAME, FILM, BUDDIES, RIDE_LEN,
-  newGame, step, snap, throwNugget, setAim, screenPos, zoneAt,
+  newGame, step, snap, throwNugget, setAim, screenPos, zoneAt, goalText, goalProgress,
 } from './engine.js';
 
 const FONT = '"Lilita One", "Arial Black", sans-serif';
@@ -98,6 +98,8 @@ function draw(x, g) {
     g.shot.img = c;
     g.photos.push(g.shot);
   }
+  // Night Safari: everything a bit darker
+  if (g.night) { x.fillStyle = 'rgba(10,6,40,.45)'; x.fillRect(0, TOP, W, VIEW_H); }
   // viewfinder
   const fx = g.aim.x - FRAME.w / 2;
   const fy = g.aim.y - FRAME.h / 2;
@@ -118,7 +120,7 @@ function draw(x, g) {
   // top bar
   x.fillStyle = '#1b1622';
   x.fillRect(0, 0, W, TOP);
-  text(x, `📸 ${g.film}/${FILM}`, 14, 40, { size: 22, color: '#fff', align: 'left', font: FONT });
+  text(x, `📸 ${g.film}/${g.def?.film || FILM}`, 14, 40, { size: 22, color: '#fff', align: 'left', font: FONT });
   text(x, `${g.score}`, W / 2, 40, { size: 22, color: '#ffe14d', font: FONT });
   text(x, zoneAt(g.x).name, W - 14, 40, { size: 18, color: '#bfe6ff', align: 'right', font: FONT });
   // ride progress
@@ -131,7 +133,7 @@ function draw(x, g) {
     x.fillStyle = 'rgba(255,255,255,.3)'; x.fillRect(b.x + 4, b.y + 4, b.w - 8, b.h / 3);
     text(x, label, b.x + b.w / 2, b.y + b.h / 2 + 10, { size: 26, color: '#fff', font: FONT });
   }
-  text(x, 'Drag to aim', W / 2, TOP + VIEW_H + 96, { size: 18, color: '#bfb8d0', font: FONT });
+  text(x, `Goal: ${goalText(g.goal)} (${Math.min(goalProgress(g), g.goal.n)}/${g.goal.n})`, W / 2, TOP + VIEW_H + 96, { size: 17, color: goalProgress(g) >= g.goal.n ? '#3cf0b4' : '#bfb8d0', font: FONT });
   if (g.t < 3) text(x, 'Snap the Brain Rot Buddies!', W / 2, TOP + 110, { size: 24, color: '#1b1622', font: FONT });
   // album at the end
   if (g.ended) {
@@ -146,16 +148,17 @@ function draw(x, g) {
       if (p.img) x.drawImage(p.img, px, py);
       text(x, `${p.points}`, px + 57, py + 100, { size: 14, color: '#1b1622', font: FONT });
     });
-    text(x, `TOTAL ${g.score}`, W / 2, TOP + VIEW_H - 24, { size: 26, color: '#fff', font: FONT });
+    text(x, `TOTAL ${g.score}`, W / 2, TOP + VIEW_H - 54, { size: 26, color: '#fff', font: FONT });
+    text(x, g.won ? 'GOAL MET! Next ride unlocked' : `Goal: ${goalText(g.goal)}`, W / 2, TOP + VIEW_H - 22, { size: 18, color: g.won ? '#3cf0b4' : '#ff8a8a', font: FONT });
   }
 }
 
 const inBtn = (b, px, py) => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h;
 let dragging = false;
 
-export default function BrainRotSnap({ onEnd }) {
+export default function BrainRotSnap({ onEnd, level = 0, onBeat }) {
   return (
-    <CanvasGame W={W} H={H} init={() => newGame()} step={step} draw={draw} onEnd={onEnd} bg="#1b1622" label="Brain Rot Snap" endDelay={200}
+    <CanvasGame W={W} H={H} init={() => newGame(Math.random, level)} step={withBeat(step, level, onBeat)} draw={draw} onEnd={onEnd} bg="#1b1622" label="Brain Rot Snap" endDelay={200}
       input={{
         down: (g, px, py) => {
           if (inBtn(SNAP_BTN, px, py)) { SOUNDS[snap(g)]?.(); return; }

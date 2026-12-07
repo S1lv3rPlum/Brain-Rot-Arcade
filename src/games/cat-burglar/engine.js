@@ -1,6 +1,6 @@
 // Cat Burglar: sneak across rooftops at night as a masked cat. Run, jump,
 // climb walls, whip guard dogs with your tail, grab gems and yarn, and dodge
-// searchlights. Three levels, with Big Dog waiting at the end.
+// searchlights. Eight levels (pick one); Big Dog guards levels 4 and 8.
 import { LEVELS } from './levels.js';
 
 export const T = 32;
@@ -30,7 +30,7 @@ function loadLevel(g) {
     if (c === 'G' || c === 'y') g.items.push({ kind: c === 'G' ? 'gem' : 'yarn', x: px + T / 2, y: py + T / 2 });
     if (c === 'D') g.dogs.push({ x: px, y: py + 4, w: 30, h: 28, vx: 60, stun: 0, alive: true });
     if (c === 'L') g.lights.push({ x: px + T / 2, y: py, a: 0, speed: 0.9 + g.level * 0.2 });
-    if (c === 'B') g.boss = { x: px, y: py - 24, w: 56, h: 52, vx: 90, vy: 0, hp: 3, hurt: 0, alive: true, jumpT: 2 };
+    if (c === 'B') g.boss = { x: px, y: py - 24, w: 56, h: 52, vx: 70 + (L.bossHp || 3) * 8, vy: 0, hp: L.bossHp || 3, hurt: 0, alive: true, jumpT: 2 };
     if (c === 'E') g.exit = { x: px, y: py };
     if ('PGyDLBE'.includes(c)) row[x] = '.';
   }));
@@ -39,8 +39,8 @@ function loadLevel(g) {
   g.banner = 1.4;
 }
 
-export function newGame() {
-  const g = { level: 0, lives: 3, score: 0, t: 0, over: false, won: false, cat: { w: 22, h: 26 }, keys: { left: false, right: false, up: false, down: false }, jumpQ: 0, hurt: 0, pops: [], clear: 0 };
+export function newGame(level = 0) {
+  const g = { level: Math.min(level, LEVELS.length - 1), lives: 3, score: 0, t: 0, over: false, won: false, cat: { w: 22, h: 26 }, keys: { left: false, right: false, up: false, down: false }, jumpQ: 0, hurt: 0, pops: [], clear: 0 };
   loadLevel(g);
   return g;
 }
@@ -116,7 +116,9 @@ export function step(g, dt) {
   if (g.clear > 0) {
     g.clear -= dt;
     if (g.clear <= 0) {
-      if (g.level + 1 >= LEVELS.length) { g.won = true; g.over = true; } else { g.level += 1; loadLevel(g); }
+      // one level per run: the level picker opens the next one
+      g.won = true;
+      g.over = true;
     }
     return ev;
   }

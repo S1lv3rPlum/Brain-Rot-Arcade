@@ -2,7 +2,7 @@
 // by a dotted road) to draw a line. Your tower sends one guy down the line
 // every second or so until you tap the line again to cut it. Everyone, the
 // computer too, can only walk on the roads. Beat a tower's defenders to take
-// it over. Take every tower to win. Solo against computer players, 3 levels.
+// it over. Take every tower to win. Solo against computer players, 8 levels.
 export const W = 480;
 export const H = 800;
 export const ME = 1;
@@ -19,19 +19,44 @@ export const KEEP = 5; // a tower stops sending when it gets down to this many
 // down on the early levels.
 export const LEVELS = [
   {
-    cpu: [2], cpuGrow: 2.0, think: 6,
+    name: 'First Flags', cpu: [2], cpuGrow: 2.0, think: 6,
     towers: [[110, 660, 1, 20], [370, 140, 2, 15], [240, 400, 0, 10], [90, 300, 0, 6], [390, 500, 0, 6], [240, 200, 0, 10], [240, 600, 0, 8]],
     roads: [[0, 6], [0, 3], [6, 2], [6, 4], [3, 2], [3, 5], [2, 5], [2, 4], [4, 1], [5, 1]],
   },
   {
-    cpu: [2], cpuGrow: 1.7, think: 5,
+    name: 'Side Roads', cpu: [2], cpuGrow: 1.7, think: 5,
     towers: [[90, 690, 1, 20], [390, 110, 2, 22], [240, 400, 0, 15], [90, 450, 0, 8], [390, 350, 0, 8], [90, 200, 0, 10], [390, 600, 0, 10], [240, 250, 0, 12], [240, 560, 0, 12]],
     roads: [[0, 3], [0, 8], [3, 8], [3, 2], [8, 6], [8, 2], [6, 4], [2, 4], [2, 7], [3, 5], [5, 7], [7, 1], [4, 1]],
   },
   {
-    cpu: [2, 3], cpuGrow: 1.6, think: 4.2,
+    name: 'Two Rivals', cpu: [2, 3], cpuGrow: 1.9, think: 5,
     towers: [[240, 700, 1, 22], [70, 110, 2, 20], [410, 110, 3, 20], [240, 420, 0, 15], [90, 330, 0, 8], [390, 330, 0, 8], [240, 230, 0, 12], [110, 560, 0, 10], [370, 560, 0, 10]],
     roads: [[0, 7], [0, 8], [7, 3], [8, 3], [7, 4], [8, 5], [4, 3], [5, 3], [3, 6], [4, 6], [5, 6], [4, 1], [6, 1], [6, 2], [5, 2]],
+  },
+  {
+    name: 'Twin Bridges', cpu: [2], cpuGrow: 1.5, think: 4,
+    towers: [[90, 700, 1, 22], [390, 110, 2, 22], [90, 520, 0, 8], [90, 330, 0, 10], [90, 140, 0, 12], [390, 690, 0, 12], [390, 500, 0, 10], [390, 310, 0, 8], [240, 420, 0, 20]],
+    roads: [[0, 2], [2, 3], [3, 4], [1, 7], [7, 6], [6, 5], [0, 5], [4, 1], [3, 8], [8, 7]],
+  },
+  {
+    name: 'Three Kings', cpu: [2, 3], cpuGrow: 1.8, think: 4.6,
+    towers: [[240, 710, 1, 25], [70, 100, 2, 18], [410, 100, 3, 18], [240, 520, 0, 10], [90, 560, 0, 8], [390, 560, 0, 8], [240, 330, 0, 20], [90, 330, 0, 12], [390, 330, 0, 12], [240, 170, 0, 15]],
+    roads: [[0, 3], [0, 4], [0, 5], [3, 6], [4, 7], [5, 8], [3, 4], [3, 5], [6, 7], [6, 8], [7, 1], [8, 2], [6, 9], [9, 1], [9, 2]],
+  },
+  {
+    name: 'The Ring', cpu: [2], cpuGrow: 1.3, think: 3.6,
+    towers: [[240, 690, 1, 22], [374, 598, 0, 10], [430, 400, 0, 14], [374, 202, 0, 10], [240, 120, 2, 22], [106, 202, 0, 10], [50, 400, 0, 14], [106, 598, 0, 10], [240, 400, 0, 30]],
+    roads: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 0], [8, 2], [8, 6]],
+  },
+  {
+    name: 'Crossroads', cpu: [2, 3], cpuGrow: 1.6, think: 4,
+    towers: [[240, 700, 1, 24], [60, 400, 2, 22], [420, 400, 3, 22], [240, 400, 0, 25], [240, 560, 0, 10], [240, 240, 0, 10], [130, 560, 0, 8], [350, 560, 0, 8], [130, 240, 0, 8], [350, 240, 0, 8], [240, 110, 0, 20]],
+    roads: [[0, 4], [4, 3], [3, 5], [5, 10], [0, 6], [0, 7], [6, 1], [7, 2], [1, 8], [2, 9], [8, 5], [9, 5], [4, 6], [4, 7], [1, 3], [2, 3], [8, 10], [9, 10]],
+  },
+  {
+    name: 'Final Fortress', cpu: [2, 3], cpuGrow: 1.45, think: 3.4,
+    towers: [[80, 710, 1, 25], [240, 100, 2, 30], [420, 620, 3, 30], [240, 400, 0, 35], [80, 520, 0, 10], [80, 300, 0, 12], [240, 580, 0, 12], [400, 400, 0, 12], [240, 230, 0, 15], [420, 200, 0, 10], [80, 120, 0, 10]],
+    roads: [[0, 4], [0, 6], [4, 5], [4, 6], [5, 10], [5, 3], [6, 3], [6, 2], [3, 7], [3, 8], [7, 2], [7, 9], [8, 1], [8, 5], [9, 1], [10, 1]],
   },
 ];
 
@@ -49,8 +74,8 @@ export function startLevel(g) {
   g.banner = 2.2;
 }
 
-export function newGame(rnd = Math.random) {
-  const g = { level: 0, score: 0, t: 0, over: false, rnd, result: null, resultT: 0 };
+export function newGame(rnd = Math.random, level = 0) {
+  const g = { level: Math.min(level, LEVELS.length - 1), score: 0, t: 0, over: false, rnd, result: null, resultT: 0 };
   startLevel(g);
   return g;
 }
@@ -162,7 +187,9 @@ export function step(g, dt) {
   if (g.result) {
     g.resultT -= dt;
     if (g.resultT <= 0) {
-      if (g.result === 'win' && g.level + 1 < LEVELS.length) { g.level += 1; g.result = null; startLevel(g); } else g.over = true;
+      // one level per run: the level picker opens the next one
+      g.won = g.result === 'win';
+      g.over = true;
     }
     return ev;
   }

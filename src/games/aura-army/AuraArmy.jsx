@@ -208,9 +208,9 @@ function Scene({ game, onEvents }) {
   );
 }
 
-export default function AuraArmy({ onEnd }) {
+export default function AuraArmy({ onEnd, level = 0, onBeat }) {
   const game = useRef(null);
-  if (!game.current) game.current = newGame();
+  if (!game.current) game.current = newGame(Math.random, level);
   const [hud, setHud] = useState({ squad: 5, flash: null, steps: 0, gems: 0, shield: false, double: false });
   const ended = useRef(false);
   const dragX = useRef(null);
@@ -227,10 +227,10 @@ export default function AuraArmy({ onEnd }) {
     const t = setInterval(() => {
       const g = game.current;
       setHud({ squad: g.squad, flash: g.flash && g.t - g.flash.t < 1 ? g.flash : null, steps: g.steps, gems: g.gems, shield: g.shield, double: g.double });
-      if (g.over && !ended.current) { ended.current = true; setTimeout(() => onEnd(g.score), 1800); }
+      if (g.over && !ended.current) { ended.current = true; if (g.won) onBeat?.(level); setTimeout(() => onEnd(g.score), 1800); }
     }, 100);
     return () => { clearInterval(t); window.removeEventListener('keydown', down); };
-  }, [onEnd]);
+  }, [onEnd, onBeat, level]);
 
   // Drag anywhere: the squad follows your finger sideways.
   const onDown = (e) => { dragX.current = { x: e.clientX, start: game.current.target }; };
