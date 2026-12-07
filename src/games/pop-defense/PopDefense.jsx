@@ -66,7 +66,7 @@ function draw(x, g) {
       balloon(x, b.x, b.y, BOSS.color, 26);
       text(x, 'OHIO', b.x, b.y + 5, { size: 12, color: '#fff', font: FONT });
       x.fillStyle = '#1b1622'; x.fillRect(b.x - 22, b.y - 40, 44, 6);
-      x.fillStyle = '#3cff6a'; x.fillRect(b.x - 22, b.y - 40, (44 * b.hp) / BOSS.hp, 6);
+      x.fillStyle = '#3cff6a'; x.fillRect(b.x - 22, b.y - 40, (44 * b.hp) / (b.max || BOSS.hp), 6);
     } else balloon(x, b.x, b.y, LAYERS[b.layer].color);
     if (b.slow > 0) { x.strokeStyle = '#8fe0ff'; x.lineWidth = 3; x.beginPath(); x.arc(b.x, b.y, 16, 0, Math.PI * 2); x.stroke(); }
   }
