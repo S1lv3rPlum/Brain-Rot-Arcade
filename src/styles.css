@@ -158,6 +158,15 @@ button.round { display: inline-flex; align-items: center; justify-content: cente
 .salon-menu .pill { background: #fff; color: #3a1066; font-size: 20px; }
 .salon-mode { display: flex; flex-direction: column; gap: 2px; width: min(420px, 100%); margin: 0 auto; background: #fff; color: #3a1066; text-align: left; font-size: 20px; }
 .salon-mode span { font-size: 15px; font-weight: 600; opacity: .8; }
+.sandbox { position: fixed; inset: 0; display: flex; flex-direction: column; background: #bfe9ff; }
+.sandbox-top { display: flex; gap: 6px; justify-content: flex-end; padding: 8px 8px 8px 90px; flex-wrap: wrap; }
+.sandbox-top .chip, .sandbox-tools .chip { min-height: 40px; padding: 4px 12px; background: #fff; color: #1b1622; }
+.sandbox-top .chip.on, .sandbox-tools .chip.on { background: #3d9bff; color: #fff; }
+.sandbox-list { position: absolute; top: 58px; left: 10px; right: 10px; z-index: 5; background: #fff; color: #1b1622; border-radius: 16px; padding: 10px 14px; box-shadow: 0 6px 0 rgba(0,0,0,.15); font-weight: 700; }
+.sandbox-list .done { color: #2a8a5a; }
+.sandbox-canvas { flex: 1; min-height: 0; width: 100%; object-fit: contain; touch-action: none; }
+.sandbox-tools { display: flex; gap: 6px; overflow-x: auto; padding: 8px 8px max(10px, env(safe-area-inset-bottom)); flex: none; }
+.sandbox-tools .chip { flex: none; }
 .toast { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: var(--mint); color: #003322; padding: 10px 18px; border-radius: 16px; font-weight: 800; }
 
 /* Aura Maze: maze beside the arrows in landscape, above them in portrait */
