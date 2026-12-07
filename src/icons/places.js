@@ -32,6 +32,24 @@ export const PLACE_ICONS = {
     <ellipse cx="32" cy="38" rx="17" ry="7" fill="#1b0b3a"/>
     <rect x="22" y="12" width="9" height="16" fill="#fff4e0" ${OUT}/><rect x="36" y="18" width="7" height="10" fill="#ff8a3d" ${OUT}/>
     <path d="M14 22l4 4 M50 14l-4 4" ${OUT}/>`,
+  'glow-up-salon': `
+    <rect x="8" y="16" width="30" height="16" rx="8" fill="#ff8ad8" ${OUT}/>
+    <path d="M38 18h8v12h-8z" fill="#b07cff" ${OUT}/>
+    <path d="M18 32l4 18h8l-2-18z" fill="#ff8ad8" ${OUT}/>
+    <path d="M50 20h6 M50 24h8 M50 28h6" stroke="#1b0b3a" stroke-width="3"/>
+    <path d="M48 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffcc33" ${OUT}/>`,
+  'pop-defense': `
+    <ellipse cx="22" cy="20" rx="9" ry="11" fill="#ff5c5c" ${OUT}/><path d="M22 31l-2 4h4z M22 35v6" ${OUT}/>
+    <path d="M44 10l3 7 7-3-4 7 7 3-7 3 4 7-7-3-3 7-3-7-7 3 4-7-7-3 7-3-4-7 7 3z" fill="#ffcc33" ${OUT}/>
+    <circle cx="44" cy="20" r="4" fill="#3d9bff" ${OUT}/>
+    <path d="M14 54l20-18" ${OUT}/><path d="M34 36l-7 1 6 6z" fill="#8a929e" ${OUT}/>
+    <path d="M14 54l-4-1 3-3z M14 54l1 4-3-3z" fill="#3cbf8a" ${OUT}/>`,
+  'tower-takeover': `
+    <rect x="8" y="34" width="12" height="20" fill="#3d9bff" ${OUT}/><path d="M14 34V24l7 3-7 3" fill="#3d9bff" ${OUT}/>
+    <rect x="44" y="30" width="12" height="24" fill="#ff5c5c" ${OUT}/><path d="M50 30V20l7 3-7 3" fill="#ff5c5c" ${OUT}/>
+    <rect x="27" y="14" width="10" height="16" fill="#fff4e0" ${OUT}/>
+    <path d="M20 40c6-8 12-10 18-12" fill="none" stroke="#3d9bff" stroke-width="3" stroke-dasharray="4 3"/>
+    <path d="M38 28l-5-1 3 4z" fill="#3d9bff" ${OUT}/>`,
   'whos-sus': `
     <path d="M12 48c0-12 8-20 20-20s20 8 20 20z" fill="#d7261e" ${OUT}/>
     <circle cx="32" cy="22" r="12" fill="#e0a043" ${OUT}/>
