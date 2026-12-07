@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { LANE, MAX_STEPS, newGame, step, steer, gateLabel } from './engine.js';
+import { LANE, MAX_STEPS, SIDE_X, POWERS, newGame, step, steer, gateLabel, sawX } from './engine.js';
 import { SOUNDS } from '../kit.jsx';
 
 const SHOWN = 220; // most squad members drawn at once
@@ -46,16 +46,74 @@ function Gate({ e }) {
   );
 }
 
-function Crowd({ e }) {
+// An enemy army: red guys that charge down one side (or the whole road).
+function Army({ e, game }) {
+  const ref = useRef();
   const n = Math.min(e.size, 60);
+  const wide = e.side === 0;
+  useFrame(() => {
+    if (!ref.current) return;
+    ref.current.position.z = e.zNow;
+    ref.current.children.forEach((c, i) => { if (i < n) c.position.y = 0.45 + Math.abs(Math.sin(game.current.t * 12 + i)) * 0.15; });
+  });
   return (
-    <group position={[0, 0, e.z]}>
+    <group ref={ref} position={[wide ? 0 : e.side * SIDE_X, 0, e.zNow]}>
       {Array.from({ length: n }, (_, i) => {
         const a = i * 2.4;
-        const r = 0.35 * Math.sqrt(i);
-        return <mesh key={i} position={[Math.cos(a) * r, 0.45, Math.sin(a) * r * 0.6]}><boxGeometry args={[0.5, 0.9, 0.5]} /><meshStandardMaterial color="#9a95a0" /></mesh>;
+        const r = (wide ? 0.42 : 0.32) * Math.sqrt(i);
+        return <mesh key={i} position={[Math.cos(a) * r * (wide ? 1.6 : 1), 0.45, Math.sin(a) * r * 0.6]}><boxGeometry args={[0.45, 0.8, 0.45]} /><meshStandardMaterial color="#e8402f" /></mesh>;
       })}
-      <mesh position={[0, 2.6, 0]}><planeGeometry args={[2.4, 1.2]} /><meshBasicMaterial map={label(String(e.size), '#5a5370')} /></mesh>
+      <mesh position={[0, 2.6, 0]}><planeGeometry args={[2.4, 1.2]} /><meshBasicMaterial map={label(String(e.size), '#a0201a')} /></mesh>
+    </group>
+  );
+}
+
+function Wall({ e }) {
+  return (
+    <group position={[e.side * SIDE_X, 0, e.z]}>
+      <mesh position={[0, 1.1, 0]}><boxGeometry args={[LANE + 0.4, 2.2, 0.8]} /><meshStandardMaterial color="#7a5c4a" /></mesh>
+      {[-1.4, 0, 1.4].map((x) => <mesh key={x} position={[x, 1.1, 0.41]}><boxGeometry args={[1.1, 0.5, 0.02]} /><meshStandardMaterial color="#5a3f30" /></mesh>)}
+    </group>
+  );
+}
+
+function Saw({ e, game }) {
+  const ref = useRef();
+  useFrame(() => {
+    if (!ref.current) return;
+    const t = game.current.t;
+    ref.current.position.x = sawX(e, t);
+    ref.current.rotation.z = -t * 10;
+  });
+  return (
+    <group position={[0, 0, e.z]}>
+      <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[LANE * 2, 0.3]} /><meshBasicMaterial color="#3a3450" /></mesh>
+      <group ref={ref} position={[0, 1, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[1, 1, 0.15, 12]} /><meshStandardMaterial color="#c9c4d6" metalness={0.6} roughness={0.3} /></mesh>
+        <mesh><torusGeometry args={[1, 0.12, 4, 12]} /><meshStandardMaterial color="#8a8598" /></mesh>
+      </group>
+    </group>
+  );
+}
+
+function Pickup({ e, game }) {
+  const ref = useRef();
+  useFrame(() => { if (ref.current) { ref.current.rotation.y = game.current.t * 2; ref.current.position.y = 1 + Math.sin(game.current.t * 3) * 0.2; } });
+  if (e.kind === 'gems') {
+    return (
+      <group position={[e.side * SIDE_X, 0, e.z]}>
+        <group ref={ref}>
+          {Array.from({ length: e.count }, (_, i) => <mesh key={i} position={[(i - 1) * 1.1, 0, 0]}><octahedronGeometry args={[0.4, 0]} /><meshStandardMaterial color="#3cf0e0" emissive="#1a8080" flatShading /></mesh>)}
+        </group>
+      </group>
+    );
+  }
+  return (
+    <group position={[e.side * SIDE_X, 0, e.z]}>
+      <group ref={ref}>
+        <mesh><sphereGeometry args={[0.7, 16, 12]} /><meshStandardMaterial color={e.power === 'shield' ? '#3d9bff' : '#ffcc33'} emissive={e.power === 'shield' ? '#1a3a80' : '#806010'} transparent opacity={0.85} /></mesh>
+      </group>
+      <mesh position={[0, 2.5, 0]}><planeGeometry args={[3, 0.9]} /><meshBasicMaterial map={label(POWERS[e.power].name, e.power === 'shield' ? '#1d5fd0' : '#c08a00')} /></mesh>
     </group>
   );
 }
@@ -138,7 +196,10 @@ function Scene({ game, onEvents }) {
       {[-1, 1].map((s) => <mesh key={s} position={[s * (LANE + 1.1), 0.3, end / 2]}><boxGeometry args={[0.3, 0.6, -end + 60]} /><meshStandardMaterial color="#fff" /></mesh>)}
       {g.course.map((e, i) => {
         if (e.kind === 'gate') return <Gate key={i} e={e} />;
-        if (e.kind === 'crowd') return i >= g.next ? <Crowd key={i} e={e} /> : null;
+        if (e.kind === 'army') return i >= g.next ? <Army key={i} e={e} game={game} /> : null;
+        if (e.kind === 'wall') return <Wall key={i} e={e} />;
+        if (e.kind === 'saw') return <Saw key={i} e={e} game={game} />;
+        if (e.kind === 'gems' || e.kind === 'power') return i >= g.next ? <Pickup key={i} e={e} game={game} /> : null;
         if (e.kind === 'boss') return i >= g.next ? <Boss key={i} e={e} /> : null;
         return <Stairs key={i} e={e} />;
       })}
@@ -150,7 +211,7 @@ function Scene({ game, onEvents }) {
 export default function AuraArmy({ onEnd }) {
   const game = useRef(null);
   if (!game.current) game.current = newGame();
-  const [hud, setHud] = useState({ squad: 5, flash: null, steps: 0 });
+  const [hud, setHud] = useState({ squad: 5, flash: null, steps: 0, gems: 0, shield: false, double: false });
   const ended = useRef(false);
   const dragX = useRef(null);
   const onEvents = useMemo(() => (ev) => ev.forEach((e) => SOUNDS[e]?.()), []);
@@ -165,7 +226,7 @@ export default function AuraArmy({ onEnd }) {
     window.addEventListener('keydown', down);
     const t = setInterval(() => {
       const g = game.current;
-      setHud({ squad: g.squad, flash: g.flash && g.t - g.flash.t < 1 ? g.flash : null, steps: g.steps });
+      setHud({ squad: g.squad, flash: g.flash && g.t - g.flash.t < 1 ? g.flash : null, steps: g.steps, gems: g.gems, shield: g.shield, double: g.double });
       if (g.over && !ended.current) { ended.current = true; setTimeout(() => onEnd(g.score), 1800); }
     }, 100);
     return () => { clearInterval(t); window.removeEventListener('keydown', down); };
@@ -190,9 +251,12 @@ export default function AuraArmy({ onEnd }) {
         <div className="hud-top" style={{ justifyContent: 'center', width: '100%' }}>
           <span className="pill" style={{ fontSize: 26 }}>🟠 {hud.squad}</span>
           {hud.steps > 0 && <span className="pill" style={{ fontSize: 26 }}>×{hud.steps}</span>}
+          {hud.gems > 0 && <span className="pill" style={{ fontSize: 22 }}>💎 {hud.gems}</span>}
+          {hud.shield && <span className="pill" style={{ fontSize: 22 }}>{POWERS.shield.icon}</span>}
+          {hud.double && <span className="pill" style={{ fontSize: 22 }}>{POWERS.double.icon}</span>}
         </div>
         {hud.flash && <div className="toast" style={{ fontSize: 34, background: hud.flash.good ? '#3cbf8a' : '#ff5c5c' }}>{hud.flash.text}</div>}
-        {g.t < 3 && <div className="toast" style={{ top: '60%' }}>Drag left or right to pick a gate!</div>}
+        {g.t < 3 && <div className="toast" style={{ top: '60%' }}>Drag left or right: pick gates, dodge red armies and walls!</div>}
         {g.over && <div className="toast" style={{ top: '45%' }}>{g.won ? `Army of ${g.score}!` : 'Squad wiped... nice try!'}</div>}
       </div>
     </div>

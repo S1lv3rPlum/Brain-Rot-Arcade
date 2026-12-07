@@ -23,17 +23,47 @@ describe('Pop Defense', () => {
 });
 
 describe('Tower Takeover', () => {
-  it('sends half the team and captures a weak tower', () => {
+  it('draws a line along a road and captures a neighbor one guy at a time', () => {
     const g = tower.newGame(() => 0.5);
     g.banner = 0;
-    const mine = g.towers.find((t) => t.owner === tower.ME);
-    const target = g.towers.find((t) => t.owner === 0 && t.units <= 8);
-    mine.units = 40;
-    tower.send(g, mine, target);
-    expect(mine.units).toBe(20);
     g.aiT = 999;
-    for (let i = 0; i < 400; i++) tower.step(g, 0.05);
+    const mine = g.towers[0];
+    const far = g.towers[1];
+    expect(tower.toggleLine(g, mine, far)).toBe(null); // no road there
+    const target = tower.neighbors(g, mine).find((t) => t.owner === 0);
+    mine.units = 40;
+    expect(tower.tap(g, mine.x, mine.y)).toBe('tap');
+    expect(tower.tap(g, target.x, target.y)).toBe('line');
+    for (let i = 0; i < 60; i++) tower.step(g, 0.05);
+    expect(g.units.filter((u) => u.owner === tower.ME).length).toBeGreaterThan(0);
+    for (let i = 0; i < 800 && target.owner !== tower.ME; i++) tower.step(g, 0.05);
     expect(target.owner).toBe(tower.ME);
+    // tapping the line cuts it
+    const l = g.lines[0];
+    const a = g.towers[l.from]; const b = g.towers[l.to];
+    expect(tower.tap(g, (a.x + b.x) / 2, (a.y + b.y) / 2)).toBe('cut');
+    expect(g.lines).toHaveLength(0);
+  });
+  it('a simple player can beat level 1', () => {
+    const g = tower.newGame(() => 0.5);
+    for (let i = 0; i < 20000 && g.level === 0 && !g.over; i++) {
+      if (i % 40 === 0) {
+        for (const t of g.towers.filter((x) => x.owner === tower.ME)) {
+          const out = tower.linesFrom(g, t);
+          if (t.units < 4) { for (const l of out) tower.toggleLine(g, t, g.towers[l.to]); continue; }
+          if (out.length) continue;
+          const near = tower.neighbors(g, t);
+          const enemy = near.filter((n) => n.owner !== tower.ME).sort((x, y) => x.units - y.units)[0];
+          if (enemy && (t.units > enemy.units + 4 || t.units >= tower.CAP - 2)) tower.toggleLine(g, t, enemy);
+          else if (!enemy && t.units > 12) {
+            const front = near.find((n) => tower.neighbors(g, n).some((m) => m.owner !== tower.ME));
+            if (front) tower.toggleLine(g, t, front);
+          }
+        }
+      }
+      tower.step(g, 0.05);
+    }
+    expect(g.level).toBeGreaterThan(0);
   });
 });
 

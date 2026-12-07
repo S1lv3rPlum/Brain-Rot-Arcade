@@ -165,8 +165,8 @@ button.round { display: inline-flex; align-items: center; justify-content: cente
 .sandbox-list { position: absolute; top: 58px; left: 10px; right: 10px; z-index: 5; background: #fff; color: #1b1622; border-radius: 16px; padding: 10px 14px; box-shadow: 0 6px 0 rgba(0,0,0,.15); font-weight: 700; }
 .sandbox-list .done { color: #2a8a5a; }
 .sandbox-canvas { flex: 1; min-height: 0; width: 100%; object-fit: contain; touch-action: none; }
-.sandbox-tools { display: flex; gap: 6px; overflow-x: auto; padding: 8px 8px max(10px, env(safe-area-inset-bottom)); flex: none; }
-.sandbox-tools .chip { flex: none; }
+.sandbox-tools { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, auto); grid-auto-columns: max-content; justify-content: start; gap: 6px; overflow-x: auto; padding: 8px 8px max(10px, env(safe-area-inset-bottom)); flex: none; }
+.sandbox-tools .chip { flex: none; white-space: nowrap; }
 .kart-item { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; width: 72px; height: 72px; border-radius: 18px; background: rgba(27,22,34,.7); border: 3px solid #ffcc33; display: grid; place-items: center; font-size: 40px; }
 .kart-controls { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; padding: 0 14px; }
 .kart-controls .game-btn { flex: none; width: 84px; height: 84px; max-width: none; }
@@ -205,3 +205,7 @@ td, th { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-
 .sus-buttons button:disabled { opacity: 0.4; }
 .sus-chat { display: flex; flex-wrap: wrap; gap: 6px; }
 .sus-chat button { font-size: 14px; padding: 6px 10px; min-height: 0; }
+
+/* Black Hole Rizz */
+.hole-board { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 54px); left: 96px; background: rgba(27,11,58,.75); color: #fff; border-radius: 12px; padding: 6px 10px; font-size: 14px; line-height: 1.5; pointer-events: none; }
+.hole-board .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: middle; }

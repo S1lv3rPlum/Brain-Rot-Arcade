@@ -1,6 +1,7 @@
 // Aura Army: steer your squad left or right through math gates (+, -, x, /),
-// beat NPC crowds, then the Final Boss Mid, then climb the bonus stairs.
-// Score = squad left at the end x the stair multiplier.
+// dodge or fight enemy armies that charge at you, dodge walls and saws, grab
+// gems and power-ups, beat the Final Boss Mid, then climb the bonus stairs.
+// Score = squad left at the end x the stair multiplier, plus gems and armies beaten.
 export const LANE = 4; // squad x is between -LANE and LANE
 export const SPEED = 9;
 export const MAX_SQUAD = 999;
@@ -23,37 +24,65 @@ export function applyGate(n, [op, v]) {
 
 export const gateLabel = ([op, v]) => (op === 'x' ? `×${v}` : op === '/' ? `÷${v}` : `${op}${v}`);
 
+// Power-ups: Shield blocks the next hit, Double doubles the next good gate.
+export const POWERS = {
+  shield: { name: 'Aura Shield', icon: '🛡️' },
+  double: { name: 'Double Up', icon: '✨' },
+};
+export const GEM_PTS = 25;
+export const ARMY_SPEED = 6;
+export const SIDE_X = LANE / 2 + 0.5; // middle of the left or right half
+const sideOf = (x) => (x < 0 ? -1 : 1);
+
 // The course: a list of events along the track (z goes negative as you run).
 export function buildCourse(rnd = Math.random) {
   const course = [];
-  let z = -30;
+  let z = -26;
   let expect = 5;
-  for (let i = 0; i < 10; i++) {
-    if (i === 3 || i === 6 || i === 8) {
-      let size = Math.max(4, Math.round(expect * (0.35 + rnd() * 0.2)));
-      if (AVOID.includes(size)) size += 1;
-      course.push({ kind: 'crowd', z, size });
-      expect -= size;
-    } else {
+  const fix = (n) => (AVOID.includes(n) ? n + 1 : n);
+  // gate, extra, gate, army ... with extras being obstacles, gems, or power-ups
+  const plan = ['gate', 'gems', 'gate', 'wall', 'gate', 'army', 'power', 'gate', 'saw', 'gate', 'army', 'gems', 'gate', 'wall', 'power', 'gate', 'army', 'saw', 'gate', 'bigarmy'];
+  for (const kind of plan) {
+    if (kind === 'gate') {
       // one side is usually better than the other: a little math puzzle
       const a = pick(rnd, GOOD);
-      const b = rnd() < 0.55 ? pick(rnd, BAD) : pick(rnd, GOOD);
+      // the very first gate is always a good one, so nobody gets wiped right away
+      const b = course.length && rnd() < 0.55 ? pick(rnd, BAD) : pick(rnd, GOOD);
       const left = rnd() < 0.5 ? a : b;
       const right = left === a ? b : a;
       course.push({ kind: 'gate', z, left, right });
       expect = Math.max(applyGate(expect, left), applyGate(expect, right));
+    } else if (kind === 'army') {
+      // charges down one side: dodge it, or crash in and win if you're bigger
+      const size = fix(Math.max(4, Math.round(expect * (0.3 + rnd() * 0.25))));
+      course.push({ kind: 'army', z, size, side: rnd() < 0.5 ? -1 : 1, zNow: z });
+    } else if (kind === 'bigarmy') {
+      // fills the whole road: can't dodge this one
+      const size = fix(Math.max(6, Math.round(expect * (0.3 + rnd() * 0.15))));
+      course.push({ kind: 'army', z, size, side: 0, zNow: z });
+      expect -= size;
+    } else if (kind === 'wall') {
+      course.push({ kind: 'wall', z, side: rnd() < 0.5 ? -1 : 1, cut: 0.3 });
+    } else if (kind === 'saw') {
+      course.push({ kind: 'saw', z, speed: 1.6 + rnd() * 1.2, phase: rnd() * 6, cut: 0.25 });
+    } else if (kind === 'gems') {
+      course.push({ kind: 'gems', z, side: rnd() < 0.5 ? -1 : 1, count: 3 });
+    } else if (kind === 'power') {
+      course.push({ kind: 'power', z, side: rnd() < 0.5 ? -1 : 1, power: rnd() < 0.5 ? 'shield' : 'double' });
     }
-    z -= 28;
+    z -= kind === 'gate' || kind.includes('army') ? 26 : 18;
   }
-  let hp = Math.max(15, Math.round(expect * 0.45));
-  if (AVOID.includes(hp)) hp += 1;
+  const hp = fix(Math.max(15, Math.round(expect * 0.45)));
   course.push({ kind: 'boss', z: z - 6, hp });
   course.push({ kind: 'stairs', z: z - 20 });
   return course;
 }
 
+// Where a saw is, side to side, at time t.
+export const sawX = (e, t) => Math.sin(t * e.speed + e.phase) * (LANE - 1);
+
 export function newGame(rnd = Math.random) {
-  return { x: 0, target: 0, z: 0, squad: 5, course: buildCourse(rnd), next: 0, t: 0, over: false, won: false, steps: 0, score: 0, flash: null, phase: 'run', hit: 0 };
+  return { x: 0, target: 0, z: 0, squad: 5, course: buildCourse(rnd), next: 0, t: 0, over: false, won: false, steps: 0, score: 0, flash: null, phase: 'run', hit: 0, bonus: 0, gems: 0, beaten: 0, shield: false, double: false };
 }
 
 export function steer(g, x) { g.target = Math.max(-LANE, Math.min(LANE, x)); }
@@ -74,22 +103,46 @@ export function step(g, dt) {
     return ev;
   }
   g.z -= SPEED * dt;
+  // armies charge once you get close
+  for (const a of g.course) if (a.kind === 'army' && !a.done && a.zNow - g.z > -18) a.zNow += ARMY_SPEED * dt;
   const e = g.course[g.next];
-  if (e && g.z <= e.z) {
+  if (e && g.z <= (e.kind === 'army' ? e.zNow : e.z)) {
     g.next += 1;
+    const hurt = (lost, text) => {
+      if (g.shield) { g.shield = false; g.flash = { text: 'SHIELD BLOCKED IT!', good: true, t: g.t }; ev.push('point'); return; }
+      g.squad = Math.max(0, g.squad - lost);
+      g.flash = { text, good: false, t: g.t };
+      g.hit = 0.5;
+      ev.push('boom');
+    };
     if (e.kind === 'gate') {
       const side = g.x < 0 ? e.left : e.right;
       const before = g.squad;
       g.squad = applyGate(g.squad, side);
+      if (g.double && g.squad > before) { g.squad = Math.min(MAX_SQUAD, before + (g.squad - before) * 2); g.double = false; }
       g.flash = { text: gateLabel(side), good: g.squad >= before, t: g.t };
       ev.push(g.squad >= before ? 'point' : 'bonk');
-    } else if (e.kind === 'crowd') {
-      g.squad = Math.max(0, g.squad - e.size);
-      g.flash = { text: `-${e.size}`, good: false, t: g.t };
-      g.hit = 0.5;
-      ev.push('boom');
+    } else if (e.kind === 'army') {
+      e.done = true;
+      const inIt = e.side === 0 || sideOf(g.x) === e.side;
+      if (inIt) {
+        const lost = Math.min(g.squad, e.size);
+        g.squad -= lost;
+        g.flash = { text: g.squad > 0 ? `BEAT ${e.size}!` : `-${lost}`, good: g.squad > 0, t: g.t };
+        g.hit = 0.5;
+        if (g.squad > 0) { g.beaten += e.size; g.bonus += e.size; }
+        ev.push('boom');
+      } else { g.flash = { text: 'DODGED!', good: true, t: g.t }; ev.push('point'); }
+    } else if (e.kind === 'wall') {
+      if (sideOf(g.x) === e.side) hurt(Math.max(3, Math.round(g.squad * e.cut)), 'BONK! WALL');
+    } else if (e.kind === 'saw') {
+      if (Math.abs(g.x - sawX(e, g.t)) < 1.7) hurt(Math.max(3, Math.round(g.squad * e.cut)), 'SAWED!');
+    } else if (e.kind === 'gems') {
+      if (sideOf(g.x) === e.side) { g.gems += e.count; g.bonus += e.count * GEM_PTS; g.flash = { text: `+${e.count} GEMS`, good: true, t: g.t }; ev.push('coin'); }
+    } else if (e.kind === 'power') {
+      if (sideOf(g.x) === e.side) { g[e.power] = true; g.flash = { text: POWERS[e.power].name.toUpperCase(), good: true, t: g.t }; ev.push('win'); }
     } else if (e.kind === 'boss') {
-      g.squad = Math.max(0, g.squad - e.hp);
+      if (g.shield) { g.shield = false; g.squad = Math.max(0, g.squad - Math.ceil(e.hp / 2)); } else g.squad = Math.max(0, g.squad - e.hp);
       g.flash = { text: g.squad > 0 ? 'MID DEFEATED!' : 'MID WINS', good: g.squad > 0, t: g.t };
       ev.push(g.squad > 0 ? 'win' : 'boom');
     } else if (e.kind === 'stairs') {
@@ -105,6 +158,6 @@ function finish(g, ev) {
   g.over = true;
   g.won = g.squad > 0 || g.steps > 0;
   const mult = Math.max(1, g.steps);
-  g.score = g.won ? Math.max(CONSOLATION, (g.squad + g.steps * STEP_COST) * mult) : CONSOLATION;
+  g.score = (g.won ? Math.max(CONSOLATION, (g.squad + g.steps * STEP_COST) * mult) : CONSOLATION) + g.bonus;
   ev.push(g.won ? 'win' : 'bonk');
 }

@@ -1,29 +1,52 @@
-// Tower Takeover: drag from one of your towers to another tower to send half
-// your team there. Beat the defenders to take it over. Take every tower to win.
-// Solo against computer players, three levels.
+// Tower Takeover: tap one of your towers, then tap a tower next to it (joined
+// by a dotted road) to draw a line. Your tower sends one guy down the line
+// every second or so until you tap the line again to cut it. Everyone, the
+// computer too, can only walk on the roads. Beat a tower's defenders to take
+// it over. Take every tower to win. Solo against computer players, 3 levels.
 export const W = 480;
 export const H = 800;
 export const ME = 1;
 export const NEUTRAL = 0;
 export const CAP = 60;
-export const UNIT_SPEED = 90;
+export const UNIT_SPEED = 80;
+export const SEND_EVERY = 0.8; // seconds between guys on a line
+export const MAX_LINES = 2; // lines out of one tower at a time
+export const GROW_EVERY = 1.0; // your towers make a guy this often
+export const KEEP = 5; // a tower stops sending when it gets down to this many
 
-// Level maps: towers as [x, y, owner, units]. Owners: 1 = you, 2+ = computers.
+// Level maps: towers as [x, y, owner, units] (owners: 1 = you, 2+ = computers)
+// and roads as pairs of tower numbers. cpuGrow and think slow the computer
+// down on the early levels.
 export const LEVELS = [
-  { cpu: [2], towers: [[110, 660, 1, 20], [370, 140, 2, 20], [240, 400, 0, 10], [90, 300, 0, 8], [390, 500, 0, 8], [240, 200, 0, 12], [240, 600, 0, 12]] },
-  { cpu: [2], towers: [[90, 690, 1, 20], [390, 110, 2, 25], [240, 400, 0, 15], [90, 450, 0, 8], [390, 350, 0, 8], [90, 200, 0, 10], [390, 600, 0, 10], [240, 250, 0, 12], [240, 560, 0, 12]] },
-  { cpu: [2, 3], towers: [[240, 700, 1, 22], [70, 110, 2, 20], [410, 110, 3, 20], [240, 420, 0, 15], [90, 330, 0, 8], [390, 330, 0, 8], [240, 230, 0, 12], [110, 560, 0, 10], [370, 560, 0, 10]] },
+  {
+    cpu: [2], cpuGrow: 2.0, think: 6,
+    towers: [[110, 660, 1, 20], [370, 140, 2, 15], [240, 400, 0, 10], [90, 300, 0, 6], [390, 500, 0, 6], [240, 200, 0, 10], [240, 600, 0, 8]],
+    roads: [[0, 6], [0, 3], [6, 2], [6, 4], [3, 2], [3, 5], [2, 5], [2, 4], [4, 1], [5, 1]],
+  },
+  {
+    cpu: [2], cpuGrow: 1.7, think: 5,
+    towers: [[90, 690, 1, 20], [390, 110, 2, 22], [240, 400, 0, 15], [90, 450, 0, 8], [390, 350, 0, 8], [90, 200, 0, 10], [390, 600, 0, 10], [240, 250, 0, 12], [240, 560, 0, 12]],
+    roads: [[0, 3], [0, 8], [3, 8], [3, 2], [8, 6], [8, 2], [6, 4], [2, 4], [2, 7], [3, 5], [5, 7], [7, 1], [4, 1]],
+  },
+  {
+    cpu: [2, 3], cpuGrow: 1.6, think: 4.2,
+    towers: [[240, 700, 1, 22], [70, 110, 2, 20], [410, 110, 3, 20], [240, 420, 0, 15], [90, 330, 0, 8], [390, 330, 0, 8], [240, 230, 0, 12], [110, 560, 0, 10], [370, 560, 0, 10]],
+    roads: [[0, 7], [0, 8], [7, 3], [8, 3], [7, 4], [8, 5], [4, 3], [5, 3], [3, 6], [4, 6], [5, 6], [4, 1], [6, 1], [6, 2], [5, 2]],
+  },
 ];
 
 export function startLevel(g) {
   const L = LEVELS[g.level];
   g.towers = L.towers.map(([x, y, owner, units], i) => ({ id: i, x, y, owner, units, grow: 0 }));
+  g.roads = L.roads;
   g.units = [];
+  g.lines = [];
   g.cpu = L.cpu;
-  g.aiT = 2;
+  g.aiT = 3;
   g.levelT = 0;
+  g.selected = null;
   g.drag = null;
-  g.banner = 1.4;
+  g.banner = 2.2;
 }
 
 export function newGame(rnd = Math.random) {
@@ -32,35 +55,101 @@ export function newGame(rnd = Math.random) {
   return g;
 }
 
-export const towerAt = (g, x, y) => g.towers.find((t) => Math.hypot(t.x - x, t.y - y) < 40);
+export const towerAt = (g, x, y) => g.towers.find((t) => Math.hypot(t.x - x, t.y - y) < 42);
+export const linked = (g, a, b) => g.roads.some(([i, j]) => (i === a.id && j === b.id) || (i === b.id && j === a.id));
+export const neighbors = (g, t) => g.towers.filter((o) => o !== t && linked(g, t, o));
+export const linesFrom = (g, t) => g.lines.filter((l) => l.from === t.id);
+export const lineBetween = (g, a, b) => g.lines.find((l) => l.from === a.id && l.to === b.id);
 
-export function send(g, from, to) {
-  if (!from || !to || from === to || from.units < 2) return false;
-  const n = Math.floor(from.units / 2);
-  from.units -= n;
-  for (let i = 0; i < n; i++) {
-    g.units.push({ owner: from.owner, from: from.id, to: to.id, x: from.x, y: from.y, delay: i * 0.06, off: (i % 5) - 2 });
+// Draw a line (or cut it if it's already there). Returns what happened.
+export function toggleLine(g, from, to) {
+  if (!from || !to || from === to || !linked(g, from, to)) return null;
+  const have = lineBetween(g, from, to);
+  if (have) { g.lines = g.lines.filter((l) => l !== have); return 'cut'; }
+  // A line one way replaces the other side's line the other way.
+  g.lines = g.lines.filter((l) => !(l.from === to.id && l.to === from.id && l.owner === from.owner));
+  if (linesFrom(g, from).length >= MAX_LINES) {
+    const oldest = linesFrom(g, from)[0];
+    g.lines = g.lines.filter((l) => l !== oldest);
   }
-  return true;
+  g.lines.push({ from: from.id, to: to.id, owner: from.owner, t: 0 });
+  return 'line';
+}
+
+// distance from a point to the segment a-b
+function segDist(px, py, a, b) {
+  const dx = b.x - a.x; const dy = b.y - a.y;
+  const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (a.x + dx * t), py - (a.y + dy * t));
+}
+
+// Your line near a tap, if any.
+export function lineAt(g, x, y) {
+  return g.lines.find((l) => l.owner === ME && segDist(x, y, g.towers[l.from], g.towers[l.to]) < 18
+    && Math.hypot(x - g.towers[l.from].x, y - g.towers[l.from].y) > 40 && Math.hypot(x - g.towers[l.to].x, y - g.towers[l.to].y) > 40);
+}
+
+// Taps: pick one of your towers, then a neighbor to draw or cut a line.
+export function tap(g, x, y) {
+  if (g.result || g.banner > 0) return null;
+  const t = towerAt(g, x, y);
+  if (!t) {
+    const l = lineAt(g, x, y);
+    if (l) { g.lines = g.lines.filter((o) => o !== l); g.selected = null; return 'cut'; }
+    g.selected = null;
+    return null;
+  }
+  const sel = g.selected != null ? g.towers[g.selected] : null;
+  if (sel && sel.owner === ME && t !== sel) {
+    if (linked(g, sel, t)) {
+      const r = toggleLine(g, sel, t);
+      g.selected = null;
+      return r;
+    }
+    g.msg = 'Only along the dotted roads!';
+    g.msgT = 1.6;
+    if (t.owner === ME) { g.selected = t.id; return 'tap'; }
+    return 'bonk';
+  }
+  if (t.owner === ME) { g.selected = sel === t ? null : t.id; return 'tap'; }
+  g.msg = 'Tap one of YOUR blue towers first';
+  g.msgT = 1.6;
+  return 'bonk';
 }
 
 function arrive(g, u, tower) {
-  if (tower.owner === u.owner) { tower.units += 1; return null; }
+  if (tower.owner === u.owner) { tower.units = Math.min(CAP + 20, tower.units + 1); return null; }
   tower.units -= 1;
-  if (tower.units < 0) { tower.owner = u.owner; tower.units = 1; return u.owner === ME ? 'win' : 'bonk'; }
+  if (tower.units < 0) {
+    tower.owner = u.owner;
+    tower.units = 1;
+    // a taken tower loses its old lines
+    g.lines = g.lines.filter((l) => l.from !== tower.id);
+    if (g.selected === tower.id) g.selected = null;
+    return u.owner === ME ? 'win' : 'bonk';
+  }
   return null;
 }
 
-// Simple computer player: attack a weak tower it can beat.
+// Computer player: from each of its towers, send a line at the weakest
+// neighbor it can beat; towers with no enemy neighbors feed the front.
 function think(g, owner) {
   const mine = g.towers.filter((t) => t.owner === owner);
-  if (!mine.length) return;
-  const from = mine.reduce((a, b) => (b.units > a.units ? b : a));
-  const targets = g.towers.filter((t) => t.owner !== owner)
-    .map((t) => ({ t, cost: t.units + Math.hypot(t.x - from.x, t.y - from.y) / 60 + (t.owner === ME ? -2 : 0) }))
-    .sort((a, b) => a.cost - b.cost);
-  const pick = targets.find(({ t }) => Math.floor(from.units / 2) > t.units + 2);
-  if (pick) send(g, from, pick.t);
+  for (const from of mine) {
+    const near = neighbors(g, from);
+    const enemies = near.filter((t) => t.owner !== owner);
+    const out = linesFrom(g, from);
+    // stop when running low so the tower can refill
+    if (from.units < 4) { g.lines = g.lines.filter((l) => l.from !== from.id); continue; }
+    if (out.length) continue;
+    if (enemies.length) {
+      const target = enemies.reduce((a, b) => (b.units + (b.owner === ME ? 3 : 0) < a.units + (a.owner === ME ? 3 : 0) ? b : a));
+      if (from.units > target.units + 4 || from.units >= CAP - 2) toggleLine(g, from, target);
+    } else {
+      const front = near.find((t) => neighbors(g, t).some((n) => n.owner !== owner));
+      if (front && from.units > 12) toggleLine(g, from, front);
+    }
+  }
 }
 
 const owners = (g) => new Set([...g.towers.map((t) => t.owner), ...g.units.map((u) => u.owner)]);
@@ -68,6 +157,7 @@ const owners = (g) => new Set([...g.towers.map((t) => t.owner), ...g.units.map((
 export function step(g, dt) {
   const ev = [];
   g.t += dt;
+  g.msgT = Math.max(0, (g.msgT || 0) - dt);
   if (g.over) return ev;
   if (g.result) {
     g.resultT -= dt;
@@ -77,29 +167,52 @@ export function step(g, dt) {
     return ev;
   }
   if (g.banner > 0) { g.banner -= dt; return ev; }
+  const L = LEVELS[g.level];
   g.levelT += dt;
-  // towers grow (neutral ones don't)
+  // towers grow (neutral ones don't; the computer grows slower early on)
   for (const t of g.towers) {
     if (t.owner === NEUTRAL || t.units >= CAP) continue;
     t.grow += dt;
-    if (t.grow >= 0.9) { t.grow = 0; t.units += 1; }
+    const every = t.owner === ME ? GROW_EVERY : L.cpuGrow;
+    if (t.grow >= every) { t.grow = 0; t.units += 1; }
   }
-  // move units
+  // lines send one guy at a time
+  for (const l of g.lines) {
+    const from = g.towers[l.from];
+    l.t += dt;
+    if (l.t >= SEND_EVERY && from.units > KEEP) {
+      l.t = 0;
+      from.units -= 1;
+      g.units.push({ owner: l.owner, from: l.from, to: l.to, p: 0 });
+    }
+  }
+  // walk along the road
   for (const u of g.units) {
-    if (u.delay > 0) { u.delay -= dt; continue; }
-    const to = g.towers[u.to];
-    const dx = to.x - u.x;
-    const dy = to.y - u.y;
-    const d = Math.hypot(dx, dy);
-    if (d < 20) { u.done = true; const e = arrive(g, u, to); if (e && !ev.includes(e)) ev.push(e); continue; }
-    u.x += (dx / d) * UNIT_SPEED * dt;
-    u.y += (dy / d) * UNIT_SPEED * dt;
+    const a = g.towers[u.from]; const b = g.towers[u.to];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    u.p += (UNIT_SPEED * dt) / len;
+    const p = Math.min(1, u.p);
+    // two-way traffic keeps to its own side of the road
+    const side = u.from < u.to ? 1 : -1;
+    const nx = -(b.y - a.y) / len; const ny = (b.x - a.x) / len;
+    u.x = a.x + (b.x - a.x) * p + nx * 6 * side;
+    u.y = a.y + (b.y - a.y) * p + ny * 6 * side;
+    if (len * (1 - u.p) < 26) { u.done = true; const e = arrive(g, u, b); if (e && !ev.includes(e)) ev.push(e); }
+  }
+  // guys from different teams that meet on a road knock each other out
+  for (const u of g.units) {
+    if (u.done) continue;
+    for (const v of g.units) {
+      if (v === u || v.done || v.owner === u.owner) continue;
+      const sameRoad = (u.from === v.to && u.to === v.from) || (u.from === v.from && u.to === v.to);
+      if (sameRoad && Math.hypot(u.x - v.x, u.y - v.y) < 16) { u.done = true; v.done = true; if (!ev.includes('pop')) ev.push('pop'); break; }
+    }
   }
   g.units = g.units.filter((u) => !u.done);
   // computer turns
   g.aiT -= dt;
   if (g.aiT <= 0) {
-    g.aiT = Math.max(1.2, 3 - g.level * 0.5) * (0.8 + g.rnd() * 0.4);
+    g.aiT = L.think * (0.8 + g.rnd() * 0.4);
     for (const c of g.cpu) think(g, c);
   }
   // win or lose
@@ -108,7 +221,7 @@ export function step(g, dt) {
   else if (!g.cpu.some((c) => alive.has(c))) {
     g.result = 'win';
     g.resultT = 2;
-    g.score += 150 + Math.max(0, Math.round(120 - g.levelT));
+    g.score += 150 + Math.max(0, Math.round(150 - g.levelT));
     ev.push('win');
   }
   return ev;
