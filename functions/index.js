@@ -15,6 +15,7 @@ import { GAMES } from './shared/games.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 import { finishQuest, questById } from './shared/quests.js';
 import { homeItem, checkHomeBuy } from './shared/home.js';
+import { stuffItem, checkStuffBuy, cleanGear, ownsStuff, PET_NAME_MAX } from './shared/stuff.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP, REPLY_MAX_LEN } from './shared/suggestions.js';
 
 initializeApp();
@@ -340,6 +341,59 @@ export const buyHomeItem = onCall(async (req) => {
     }
     return finishPurchase(tx, ref, kid, [item.key], verdict.cost);
   });
+});
+
+// Pet Shop, Toy Box, Garage: everything is owned once.
+export const buyStuff = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId, key } = req.data || {};
+  const item = stuffItem(key);
+  return db.runTransaction(async (tx) => {
+    const { ref, kid, wallet } = await loadKidForShop(tx, household, kidId);
+    const verdict = checkStuffBuy(item, wallet);
+    if (!verdict.ok) throw new HttpsError('failed-precondition', verdict.reason);
+    // Visitors see your pets in your house.
+    if (item.cat === 'pet') tx.set(db.doc(`players/${ref.id}`), { pets: FieldValue.arrayUnion(item.id) }, { merge: true });
+    return finishPurchase(tx, ref, kid, [item.key], verdict.cost);
+  });
+});
+
+// Pick which pet, toy, and mount are out. Friends see it on players/{kid}.
+export const setGear = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const kidId = String(req.data?.kidId || '');
+  const ref = db.doc(`households/${household}/kids/${kidId}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
+  const kid = snap.data();
+  const gear = cleanGear({ ...(kid.gear || {}), ...(req.data?.gear || {}) }, kid.inventory);
+  const batch = db.batch();
+  batch.update(ref, { gear });
+  batch.set(db.doc(`players/${kidId}`), { gear }, { merge: true });
+  await batch.commit();
+  return { gear };
+});
+
+// Name a pet (same slang check as player names).
+export const namePet = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const kidId = String(req.data?.kidId || '');
+  const petId = String(req.data?.petId || '');
+  const name = String(req.data?.name || '').trim();
+  if (name.length > PET_NAME_MAX) throw new HttpsError('invalid-argument', `Up to ${PET_NAME_MAX} letters`);
+  const cfg = await db.doc('config/main').get();
+  const slang = cfg.exists && cfg.data().slang ? cfg.data().slang : DEFAULT_SLANG;
+  const problem = name ? checkNickname(name, slang) : null;
+  if (problem) throw new HttpsError('invalid-argument', problem);
+  const ref = db.doc(`households/${household}/kids/${kidId}`);
+  const snap = await ref.get();
+  if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
+  if (!ownsStuff(snap.data().inventory, 'pet', petId)) throw new HttpsError('failed-precondition', "That's not your pet");
+  const batch = db.batch();
+  batch.update(ref, { [`petNames.${petId}`]: name || FieldValue.delete() });
+  batch.set(db.doc(`players/${kidId}`), { petNames: { [petId]: name || FieldValue.delete() } }, { merge: true });
+  await batch.commit();
+  return { ok: true };
 });
 
 // Suggestion Box: kids send ideas and feedback (5 a day); only Renee reads them.

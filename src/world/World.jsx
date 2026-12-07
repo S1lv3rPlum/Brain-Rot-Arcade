@@ -7,6 +7,11 @@ import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
 import { shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
 import StageFX from './Stage.jsx';
+import Pet from './Pet.jsx';
+import Mount, { MOUNT_LIFT, SEAT2 } from './Mount.jsx';
+import { HeldToy } from './Toy.jsx';
+import { FollowPet, FXLayer, addFX } from './GearLayer.jsx';
+import { mountById, toyById, petById, cleanGear } from '../config/stuff.js';
 import UiIcon from '../icons/UiIcon.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { buildingState, gameById } from '../config/games.js';
@@ -33,7 +38,7 @@ const BUBBLE_MS = 4000;
 // Where you were when you went into a game or shop, so you come back there.
 let lastSpot = null;
 
-function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag }) {
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag, gear, riding, myTrick, myUse, myPTrick, onPetTap, fxRef, seatedWith }) {
   const stage = useMemo(() => stageSpot(), []);
   const wasOnStage = useRef(false);
   const yaw = useRef(camYaw.current);
@@ -70,22 +75,36 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
     let z = -sx * syw + sz * cy;
     const len = Math.hypot(x, z);
     const m = me.current;
-    m.moving = len > 0.1;
-    if (m.moving) {
-      if (len > 1) { x /= len; z /= len; }
-      m.x += x * SPEED * dt;
-      m.z += z * SPEED * dt;
-      m.rot = Math.atan2(x, z);
-      m.walked += Math.hypot(x, z) * SPEED * dt;
+    const mount = riding ? mountById(riding) : null;
+    const speed = SPEED * (mount?.speed || 1);
+    const driver = m.seat ? others.current[m.seat] : null;
+    if (driver) {
+      // riding along: sit in the back seat of a friend's mount
+      const off = SEAT2[driver.ride] || [0, 0, -0.6];
+      const rot = driver.rot || 0;
+      m.x = driver.sx + Math.sin(rot) * off[2];
+      m.z = driver.sz + Math.cos(rot) * off[2];
+      m.rot = rot;
+      m.moving = false;
+    } else {
+      m.moving = len > 0.1;
+      if (m.moving) {
+        if (len > 1) { x /= len; z /= len; }
+        m.x += x * speed * dt;
+        m.z += z * speed * dt;
+        m.rot = Math.atan2(x, z);
+        m.walked += Math.hypot(x, z) * speed * dt;
+      }
     }
     // Stay inside the world and out of buildings.
     const d = Math.hypot(m.x, m.z);
     if (d > WORLD_RADIUS) { m.x *= WORLD_RADIUS / d; m.z *= WORLD_RADIUS / d; }
     const fd = Math.hypot(m.x - FOUNTAIN.x, m.z - FOUNTAIN.z);
-    if (fd < FOUNTAIN.r) { m.x = FOUNTAIN.x + ((m.x - FOUNTAIN.x) / fd) * FOUNTAIN.r; m.z = FOUNTAIN.z + ((m.z - FOUNTAIN.z) / fd) * FOUNTAIN.r; }
+    // flying mounts float right over the fountain
+    if (fd < FOUNTAIN.r && !mount?.fly && !driver) { m.x = FOUNTAIN.x + ((m.x - FOUNTAIN.x) / fd) * FOUNTAIN.r; m.z = FOUNTAIN.z + ((m.z - FOUNTAIN.z) / fd) * FOUNTAIN.r; }
     let closest = null;
     for (const b of buildings) {
-      if (b.state === 'future') continue;
+      if (b.state === 'future' || driver) continue;
       const dx = m.x - b.x;
       const dz = m.z - b.z;
       const dist = Math.hypot(dx, dz);
@@ -174,27 +193,56 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
       <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[1.35, 1.35, 0.05, 16]} /><meshStandardMaterial color="#4fb8ff" emissive="#123a66" /></mesh>
       {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} mailFlag={b.owner?.id === kidId && mailFlag} />)}
       <group ref={player}>
-        <Character look={look} outfit={outfit} bounce={1} emote={myEmote} movingRef={me} />
+        <Mount id={seatedWith ? null : riding} trick={myTrick} moving={me}>
+          <group position={[0, seatedWith ? MOUNT_LIFT[seatedWith] || 0.6 : 0, 0]}>
+            <Character look={look} outfit={outfit} bounce={riding || seatedWith ? 0 : 1} emote={myEmote} movingRef={me} />
+            {gear.toy && <HeldToy id={gear.toy} use={myUse} />}
+          </group>
+        </Mount>
         {champId === kidId && <ChampCrown />}
       </group>
-      <Others others={others} stage={stage} champId={champId} />
+      {gear.pet && <FollowPet id={gear.pet} target={me} trick={myPTrick} onTap={onPetTap} />}
+      <Others others={others} stage={stage} champId={champId} me={me} kidId={kidId} />
+      <FXLayer fxRef={fxRef} />
       <StageFX spot={stage} party={partyOn} />
     </>
   );
 }
 
-function OtherKid({ data, stage, crowned }) {
+function OtherKid({ data, stage, crowned, others, me, kidId }) {
   const g = useRef();
+  const gear = data.gear || {};
+  const moving = useRef(false);
   useFrame(() => {
     if (!g.current) return;
+    // a kid riding along sits on their driver's back seat
+    const driver = data.seat ? (data.seat === kidId ? me.current : others.current[data.seat]) : null;
+    if (driver) {
+      const off = SEAT2[driver.ride || ''] || [0, 0, -0.6];
+      const rot = driver.rot || 0;
+      data.sx = (driver.sx ?? driver.x) + Math.sin(rot) * off[2];
+      data.sz = (driver.sz ?? driver.z) + Math.cos(rot) * off[2];
+      data.rot = rot;
+    }
+    moving.current = Math.hypot(data.x - data.sx, data.z - data.sz) > 0.05;
     g.current.position.set(data.sx, onStage(data.sx, data.sz, stage) ? STAGE_HEIGHT : 0, data.sz);
     g.current.rotation.y = data.rot || 0;
   });
+  const seatLift = data.seat ? MOUNT_LIFT[(data.seat === kidId ? me.current : others.current[data.seat])?.ride] || 0.6 : 0;
+  const ride = data.ride && gear.mount === data.ride ? data.ride : null;
   return (
-    <group ref={g}>
-      <Character look={data.look} outfit={data.outfit} emote={data.emote} bounce={0} />
-      {crowned && <ChampCrown />}
-    </group>
+    <>
+      <group ref={g}>
+        <Mount id={ride} trick={data.trick || 0} moving={moving}>
+          <group position={[0, seatLift, 0]}>
+            <Character look={data.look} outfit={data.outfit} emote={data.emote} bounce={0} />
+            {gear.toy && <HeldToy id={gear.toy} use={data.use || 0} />}
+          </group>
+        </Mount>
+        {crowned && <ChampCrown />}
+      </group>
+      {gear.pet && petById(gear.pet) && <FollowPet id={gear.pet} target={data} trick={data.ptrick || 0} />}
+    </>
   );
 }
 
@@ -217,10 +265,10 @@ function ChampCrown() {
   );
 }
 
-function Others({ others, stage, champId }) {
+function Others({ others, stage, champId, me, kidId }) {
   const [, force] = useState(0);
   useEffect(() => { const t = setInterval(() => force((n) => n + 1), 500); return () => clearInterval(t); }, []);
-  return Object.entries(others.current).filter(([, o]) => o.look).map(([id, o]) => <OtherKid key={id} data={o} stage={stage} crowned={id === champId} />);
+  return Object.entries(others.current).filter(([, o]) => o.look).map(([id, o]) => <OtherKid key={id} data={o} stage={stage} crowned={id === champId} others={others} me={me} kidId={kidId} />);
 }
 
 function promptTitle(spot, kidId) {
@@ -270,6 +318,18 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [muted, setMute] = useState(isMuted());
   const [toast, setToast] = useState('');
   const [onStageNow, setOnStageNow] = useState(false);
+  // Pets, toys, and mounts
+  const gear = useMemo(() => cleanGear(kid.gear, kid.inventory), [kid.gear, kid.inventory]);
+  const fxRef = useRef([]);
+  const [riding, setRiding] = useState('');
+  const [myTrick, setMyTrick] = useState(0);
+  const [myUse, setMyUse] = useState(0);
+  const [myPTrick, setMyPTrick] = useState(0);
+  const [seat, setSeat] = useState(''); // the friend whose mount I'm riding on
+  const [rider, setRider] = useState(''); // the friend riding on my mount
+  const [askFor, setAskFor] = useState(''); // I asked this driver for a ride
+  const [asks, setAsks] = useState([]); // friends asking to ride with me
+  const declined = useRef(new Set());
   const freezeOpen = ['open', 'test'].includes(buildingState(gameById('freeze-dance'), { isBeta: kid.beta }));
   const [champId, setChampId] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -356,7 +416,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   useEffect(() => {
     for (const p of players) {
       looks.current[p.id] = p;
-      if (others.current[p.id]) Object.assign(others.current[p.id], { look: p.character, outfit: p.outfit, name: p.nickname });
+      if (others.current[p.id]) Object.assign(others.current[p.id], { look: p.character, outfit: p.outfit, name: p.nickname, gear: p.gear });
     }
   }, [players]);
   const hidden = useMemo(() => new Set(kid.hidden || []), [kid.hidden]);
@@ -391,13 +451,16 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     for (const [id, s] of Object.entries(all)) {
       if (id === kid.id || hidden.has(id) || s.room || now - s.t > STALE_MS) continue;
       const prev = others.current[id];
-      next[id] = { ...s, sx: prev?.sx ?? s.x, sz: prev?.sz ?? s.z, look: looks.current[id]?.character, outfit: looks.current[id]?.outfit, name: looks.current[id]?.nickname };
+      next[id] = { ...s, sx: prev?.sx ?? s.x, sz: prev?.sz ?? s.z, look: looks.current[id]?.character, outfit: looks.current[id]?.outfit, name: looks.current[id]?.nickname, gear: looks.current[id]?.gear };
+      // a friend used their toy: play the effect where they are
+      const toy = looks.current[id]?.gear?.toy;
+      if (prev && toy && (s.use || 0) > (prev.use || 0)) addFX(fxRef, toy, s);
       if (!looks.current[id]) {
         looks.current[id] = {};
         getPlayer(id).then((p) => {
           if (!p) return;
           looks.current[id] = p;
-          if (others.current[id]) Object.assign(others.current[id], { look: p.character, outfit: p.outfit, name: p.nickname });
+          if (others.current[id]) Object.assign(others.current[id], { look: p.character, outfit: p.outfit, name: p.nickname, gear: p.gear });
         });
       }
     }
@@ -423,6 +486,70 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     if (live.current.onStageNow) quest('stage');
     setTimeout(() => { setMyEmote(0); me.current.emote = 0; me.current.dirty = true; }, 3000);
   };
+  // ---- pets, toys, mounts ----
+  const push = (fields) => { Object.assign(me.current, fields); me.current.dirty = true; };
+  const toggleRide = () => {
+    if (riding) { setRiding(''); setRider(''); push({ ride: '', rider: '' }); sfx.tap(); return; }
+    if (!gear.mount) return;
+    setRiding(gear.mount); push({ ride: gear.mount }); sfx.hop?.() || sfx.win();
+  };
+  const doTrick = () => { setMyTrick((n) => { push({ trick: n + 1 }); return n + 1; }); sfx.win(); };
+  const useToy = () => {
+    if (!gear.toy) return;
+    setMyUse((n) => { push({ use: n + 1 }); return n + 1; });
+    addFX(fxRef, gear.toy, me.current);
+    const t = toyById(gear.toy);
+    (t?.kind === 'big' ? sfx.win : sfx.point)();
+  };
+  const petTap = () => { setMyPTrick((n) => { push({ ptrick: n + 1 }); return n + 1; }); sfx.hop?.() || sfx.point(); };
+  const askRide = (id) => { setAskFor(id); push({ ask: id }); askAt.current = Date.now(); sfx.tap(); };
+  const answerAsk = (id, yes) => {
+    setAsks((a) => a.filter((x) => x !== id));
+    if (yes) { setRider(id); push({ rider: id }); riderAt.current = Date.now(); sfx.win(); } else declined.current.add(id);
+  };
+  const hopOff = () => { setSeat(''); push({ seat: '' }); sfx.tap(); };
+  const dropOff = () => { setRider(''); push({ rider: '' }); sfx.tap(); };
+  const askAt = useRef(0);
+  const riderAt = useRef(0);
+  const [rideCandidate, setRideCandidate] = useState(null);
+  const rideLive = useRef({});
+  rideLive.current = { riding, seat, rider, askFor, gear };
+  // Ride-together handshake, checked twice a second from everyone's presence.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const { riding: r, seat: st, rider: rd, askFor: af } = rideLive.current;
+      const all = others.current;
+      const m = me.current;
+      // people asking me (only while I'm on a 2-seat mount with an empty seat)
+      const twoSeat = r && mountById(r)?.seats > 1;
+      const asking = twoSeat && !rd ? Object.entries(all).filter(([id, o]) => o.ask === kid.id && !declined.current.has(id)).map(([id]) => id) : [];
+      setAsks((prev) => (prev.join() === asking.join() ? prev : asking));
+      // my ask got a yes (or timed out)
+      if (af) {
+        const d = all[af];
+        if (d?.rider === kid.id) { setSeat(af); setAskFor(''); push({ seat: af, ask: '' }); sfx.win(); }
+        else if (!d || Date.now() - askAt.current > 12000) { setAskFor(''); push({ ask: '' }); setToast(`${looks.current[af]?.nickname || 'They'} didn't say yes this time.`); setTimeout(() => setToast(''), 2500); }
+      }
+      // I'm riding along: stop if the driver dropped me off or hopped off
+      if (st) {
+        const d = all[st];
+        if (!d || d.rider !== kid.id || !d.ride) { setSeat(''); push({ seat: '' }); setToast('Dropped off!'); setTimeout(() => setToast(''), 2000); }
+      }
+      // my rider hopped off
+      if (rd && Date.now() - riderAt.current > 5000 && all[rd]?.seat !== kid.id) { setRider(''); push({ rider: '' }); }
+      // can I ask someone nearby for a ride?
+      let cand = null;
+      if (!r && !st && !af) {
+        for (const [id, o] of Object.entries(all)) {
+          if (o.ride && mountById(o.ride)?.seats > 1 && !o.rider && Math.hypot(o.sx - m.x, o.sz - m.z) < 3.2) { cand = id; break; }
+        }
+      }
+      setRideCandidate((p) => (p === cand ? p : cand));
+    }, 500);
+    return () => clearInterval(t);
+  }, [kid.id]);
+  // Your mount was put away in the Garage: hop off.
+  useEffect(() => { if (riding && gear.mount !== riding) { setRiding(''); push({ ride: '', rider: '' }); } }, [gear.mount, riding]);
   const doChat = (text) => {
     sfx.tap();
     setSheet(null);
@@ -470,7 +597,9 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
       <Canvas shadows camera={{ fov: 45, position: [me.current.x, 11, me.current.z + 10] }} dpr={[1, 1.75]}>
         <Scene look={kid.character} outfit={kid.outfit} input={input} me={me} others={others} buildings={buildings}
           onNear={setNear} mailFlag={mailFlag} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} camYaw={camYaw}
-          onStageChange={setOnStageNow} partyOn={!!party} champId={champId} />
+          onStageChange={setOnStageNow} partyOn={!!party} champId={champId}
+          gear={gear} riding={riding} myTrick={myTrick} myUse={myUse} myPTrick={myPTrick} onPetTap={petTap} fxRef={fxRef}
+          seatedWith={seat ? others.current[seat]?.ride || 'tandem' : null} />
       </Canvas>
 
       {/* Name tags and chat bubbles */}
@@ -518,6 +647,20 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           </div>
         )}
         {toast && <div className="toast">{toast}</div>}
+        {asks[0] && (
+          <div className="ride-ask" role="alertdialog">
+            <b>{looks.current[asks[0]]?.nickname || 'A friend'}</b> wants to ride with you!
+            <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
+              <button className="small" onClick={() => answerAsk(asks[0], true)}>Yes, hop on!</button>
+              <button className="small secondary" onClick={() => answerAsk(asks[0], false)}>Not now</button>
+            </div>
+          </div>
+        )}
+        {rideCandidate && !asks[0] && (
+          <button className="ride-ask" onClick={() => askRide(rideCandidate)}>Ask {looks.current[rideCandidate]?.nickname || 'them'} for a ride</button>
+        )}
+        {askFor && <div className="ride-ask">Waiting for {looks.current[askFor]?.nickname || 'them'} to say yes…</div>}
+        {rider && <button className="ride-ask" onClick={dropOff}>{looks.current[rider]?.nickname || 'Your friend'} is riding with you · Drop off</button>}
         {party && (
           <div className="party-banner" role="status">
             {party.by ? `${party.by}'s dance party` : 'Dance party'} at the Event Stage! {Math.max(0, Math.ceil((party.endsAt - now) / 60000))} min left
@@ -547,6 +690,12 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
 
         <Joystick input={input} />
         <div className="actions">
+          <div className="row gear-buttons">
+            {gear.toy && !seat && <button className="round gear-btn" aria-label={`Use ${toyById(gear.toy)?.name}`} onClick={useToy}>USE</button>}
+            {riding && <button className="round gear-btn" aria-label="Do a trick" onClick={doTrick}>TRICK</button>}
+            {gear.mount && !seat && <button className={`round gear-btn${riding ? ' on' : ''}`} aria-label={riding ? 'Hop off' : 'Ride'} onClick={toggleRide}>{riding ? 'OFF' : 'RIDE'}</button>}
+            {seat && <button className="round gear-btn on" aria-label="Hop off" onClick={hopOff}>OFF</button>}
+          </div>
           <div className="row">
             <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}><UiIcon name="emote" /></button>
             <button className="round secondary" aria-label="Quick chat" onClick={() => setSheet(sheet === 'chat' ? null : 'chat')}><UiIcon name="chat" /></button>

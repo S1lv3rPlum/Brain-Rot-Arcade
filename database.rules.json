@@ -30,6 +30,27 @@
         },
         "room": {
           ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "ride": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "use": {
+          ".validate": "newData.isNumber()"
+        },
+        "trick": {
+          ".validate": "newData.isNumber()"
+        },
+        "ptrick": {
+          ".validate": "newData.isNumber()"
+        },
+        "ask": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "rider": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "seat": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
         }
       }
     },

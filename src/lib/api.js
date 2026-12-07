@@ -20,6 +20,8 @@ import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/
 import { finishQuest, questById } from '../config/quests.js';
 import { homeItem, checkHomeBuy } from '../config/home.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP } from '../config/suggestions.js';
+import { stuffItem, checkStuffBuy, cleanGear, petsOwned } from '../config/stuff.js';
+import { checkNickname } from './slang.js';
 
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
 
@@ -253,7 +255,11 @@ export function joinPresence(kidId, household) {
   onDisconnect(r).remove();
   return {
     // room: '' in the world, or 'house-<kidId>-<floor>' inside a house.
-    update: (s) => set(r, { household, x: s.x, z: s.z, rot: s.rot, emote: s.emote ?? 0, chat: s.chat ?? 0, room: s.room || '', t: Date.now() }).catch(() => {}),
+    update: (s) => set(r, {
+      household, x: s.x, z: s.z, rot: s.rot, emote: s.emote ?? 0, chat: s.chat ?? 0, room: s.room || '', t: Date.now(),
+      // pets, toys, and mounts
+      ride: s.ride || '', use: s.use || 0, trick: s.trick || 0, ptrick: s.ptrick || 0, ask: s.ask || '', rider: s.rider || '', seat: s.seat || '',
+    }).catch(() => {}),
     leave: () => remove(r).catch(() => {}),
   };
 }
@@ -280,6 +286,7 @@ export function watchPlayers(cb) {
 const demoPlayer = (k, i) => ({
   id: k.id, nickname: k.nickname, character: k.character, outfit: k.outfit || {}, lot: i,
   doorLocked: !!k.doorLocked, house: k.house || null, trophyCase: k.trophyCase || [],
+  gear: k.gear || {}, petNames: k.petNames || {}, pets: petsOwned(k.inventory).map((p) => p.id),
 });
 
 // One player's public profile, kept live (for visiting their house).
@@ -390,6 +397,39 @@ export async function buyHomeItem(household, kid, key) {
     return { ok: true };
   }
   return call('buyHomeItem', { kidId: kid.id, key });
+}
+
+// Pet Shop, Toy Box, Garage
+export async function buyStuff(household, kid, key) {
+  if (DEMO) {
+    const me = demoKids().find((k) => k.id === kid.id);
+    const item = stuffItem(key);
+    const v = checkStuffBuy(item, { tickets: me.tickets || 0, inventory: me.inventory || [] });
+    if (!v.ok) throw new Error(v.reason);
+    saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : { ...k, tickets: (k.tickets || 0) - v.cost, inventory: [...(k.inventory || []), item.key] })));
+    return { ok: true };
+  }
+  return call('buyStuff', { kidId: kid.id, key });
+}
+
+export async function setGear(household, kid, gear) {
+  if (DEMO) {
+    const me = demoKids().find((k) => k.id === kid.id);
+    const next = cleanGear({ ...(me.gear || {}), ...gear }, me.inventory);
+    saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : { ...k, gear: next })));
+    return { gear: next };
+  }
+  return call('setGear', { kidId: kid.id, gear });
+}
+
+export async function namePet(household, kid, petId, name) {
+  if (DEMO) {
+    const problem = name ? checkNickname(name.trim(), DEFAULT_SLANG) : null;
+    if (problem) throw new Error(problem);
+    saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : { ...k, petNames: { ...(k.petNames || {}), [petId]: name.trim() } })));
+    return { ok: true };
+  }
+  return call('namePet', { kidId: kid.id, petId, name });
 }
 
 export async function buyItem(household, kid, itemId) {
