@@ -199,3 +199,9 @@ td, th { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-
 }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Who's Sus? */
+.sus-buttons button { font-size: 18px; padding: 12px 4px; min-height: 54px; }
+.sus-buttons button:disabled { opacity: 0.4; }
+.sus-chat { display: flex; flex-wrap: wrap; gap: 6px; }
+.sus-chat button { font-size: 14px; padding: 6px 10px; min-height: 0; }

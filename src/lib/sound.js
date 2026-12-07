@@ -34,6 +34,7 @@ export const sfx = {
   bonk: () => beep({ freq: 200, to: 60, dur: 0.35, type: 'sawtooth' }),
   tap: () => beep({ freq: 660, dur: 0.05, type: 'triangle', vol: 0.1 }),
   win: () => { beep({ freq: 660, dur: 0.1 }); setTimeout(() => beep({ freq: 990, dur: 0.18 }), 110); },
+  alarm: () => { beep({ freq: 880, to: 440, dur: 0.25, type: 'square', vol: 0.08 }); setTimeout(() => beep({ freq: 880, to: 440, dur: 0.25, type: 'square', vol: 0.08 }), 300); },
 };
 
 // A simple chiptune dance beat at 120 beats a minute, lined up with the
