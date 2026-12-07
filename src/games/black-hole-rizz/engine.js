@@ -74,15 +74,15 @@ export const RIVALS = [
 ];
 // Size goals: be at least this big by this time (seconds) for a bonus.
 export const GOALS = [
-  { r: 2.5, by: 30, bonus: 25 },
-  { r: 5, by: 60, bonus: 50 },
-  { r: 7.5, by: 90, bonus: 100 },
-  { r: 9, by: 120, bonus: 200 },
+  { r: 2, by: 30, bonus: 25 },
+  { r: 4, by: 60, bonus: 50 },
+  { r: 6, by: 90, bonus: 100 },
+  { r: 8, by: 120, bonus: 200 },
 ];
 export const SWALLOW_HOLE_PTS = 50;
 export const PLACE_BONUS = [150, 60, 0]; // biggest hole at the end
 const RESPAWN = 2.5;
-const SHIELD = 4;
+const SHIELD = 6;
 
 function newHole(x, z, extra = {}) {
   return { x, z, r: START_R, area: Math.PI * START_R * START_R, out: 0, shield: SHIELD, ...extra };
@@ -90,7 +90,7 @@ function newHole(x, z, extra = {}) {
 
 export function newGame(rnd = Math.random) {
   return {
-    ...newHole(0, 0, { shield: 0 }), things: buildCity(rnd), score: 0, t: 0, over: false, pops: [], rnd,
+    ...newHole(0, 0, { shield: 0, isMe: true }), things: buildCity(rnd), score: 0, t: 0, over: false, pops: [], rnd,
     rivals: RIVALS.map((r) => newHole(r.x, r.z, { name: r.name, color: r.color, tx: 0, tz: 0, think: 0 })),
     goal: 0, goalsHit: [], swallowed: 0, msg: '', msgT: 0, falling: [],
   };
@@ -107,8 +107,8 @@ function grow(h, r, k = 0.3) {
 }
 
 // A hole moves toward a spot and eats what it can.
-function moveHole(g, h, dx, dz, dt) {
-  const speed = 7 + h.r * 1.2;
+function moveHole(g, h, dx, dz, dt, pace = 1) {
+  const speed = (7 + h.r * 1.2) * pace;
   const len = Math.hypot(dx, dz);
   if (len > 0.05) {
     const k = Math.min(1, len);
@@ -127,7 +127,7 @@ function eatThings(g, h, isMe, ev) {
     t.gone = true;
     t.eater = h;
     t.ft = 0;
-    grow(h, t.r, isMe ? 0.3 : 0.26);
+    grow(h, t.r, isMe ? 0.34 : 0.26);
     if (isMe) {
       g.score += KINDS[t.kind].pts;
       g.pops.push({ t: g.t, pts: KINDS[t.kind].pts });
@@ -137,12 +137,12 @@ function eatThings(g, h, isMe, ev) {
 }
 
 // Can hole a swallow hole b?
-export const canSwallow = (a, b) => !a.out && !b.out && b.shield <= 0 && a.r > b.r * 1.15 && Math.hypot(a.x - b.x, a.z - b.z) < a.r - b.r * 0.4;
+export const canSwallow = (a, b) => !a.out && !b.out && b.shield <= 0 && a.r > b.r * (b.isMe ? 1.3 : 1.15) && Math.hypot(a.x - b.x, a.z - b.z) < a.r - b.r * 0.4;
 
 // A swallowed hole comes back a few seconds later at a bit over half its size.
 function knockOut(g, h) {
   h.out = RESPAWN;
-  h.back = Math.max(START_R, h.r * 0.6);
+  h.back = Math.max(START_R, h.r * (h.isMe ? 0.8 : 0.6));
 }
 function respawn(g, h) {
   const half = SIZE / 2 - 4;
@@ -155,7 +155,7 @@ function thinkRival(g, h) {
   const holes = [g, ...g.rivals].filter((o) => o !== h && !o.out);
   const danger = holes.find((o) => o.r > h.r * 1.15 && Math.hypot(o.x - h.x, o.z - h.z) < o.r + 6);
   if (danger) { h.tx = h.x + (h.x - danger.x); h.tz = h.z + (h.z - danger.z); return; }
-  const prey = holes.find((o) => h.r > o.r * 1.4 && o.shield <= 0 && Math.hypot(o.x - h.x, o.z - h.z) < 14);
+  const prey = holes.find((o) => h.r > o.r * 1.6 && o.shield <= 0 && Math.hypot(o.x - h.x, o.z - h.z) < 9);
   if (prey) { h.tx = prey.x; h.tz = prey.z; return; }
   let best = null; let bestV = -Infinity;
   for (const t of g.things) {
@@ -181,8 +181,8 @@ export function step(g, dt, input = { x: 0, y: 0 }) {
   for (const h of g.rivals) {
     if (h.out) continue;
     h.think -= dt;
-    if (h.think <= 0) { h.think = 0.4; thinkRival(g, h); }
-    moveHole(g, h, (h.tx - h.x) * 0.85, (h.tz - h.z) * 0.85, dt);
+    if (h.think <= 0) { h.think = 0.8; thinkRival(g, h); }
+    moveHole(g, h, h.tx - h.x, h.tz - h.z, dt, 0.85); // rivals are a bit slower than you
     eatThings(g, h, false, ev);
   }
   // holes swallowing holes
