@@ -34,7 +34,7 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
           const bz = pz(b.z);
           if (b.kind === 'house') {
             g.fillStyle = b.owner?.id === kidId ? '#ffcc33' : '#3cf0b4';
-            g.fillRect(bx - 2.5, bz - 2.5, 5, 5);
+            g.fillRect(bx - 1.75, bz - 1.75, 3.5, 3.5);
             continue;
           }
           if (b.kind === 'box') continue; // the Suggestion Box is too small for the map
@@ -42,26 +42,26 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
           const open = b.state === 'open' || b.state === 'test';
           if (open) {
             g.fillStyle = color;
-            g.fillRect(bx - 4.5, bz - 4.5, 9, 9);
+            g.fillRect(bx - 3, bz - 3, 6, 6);
           } else {
-            g.setLineDash([2, 2]);
+            g.setLineDash([1.5, 1.5]);
             g.strokeStyle = 'rgba(255,255,255,.75)';
-            g.lineWidth = 1.5;
-            g.strokeRect(bx - 4, bz - 4, 8, 8);
+            g.lineWidth = 1;
+            g.strokeRect(bx - 2.5, bz - 2.5, 5, 5);
             g.setLineDash([]);
           }
         }
         // a pulsing ring where the dance party is
         const partySpot = partyAt && buildings.find((b) => b.id === partyAt);
         if (partySpot) {
-          const pulse = 6 + ((Date.now() / 120) % 8);
+          const pulse = 5 + ((Date.now() / 120) % 6);
           g.strokeStyle = '#ff5c8a';
           g.lineWidth = 2.5;
           g.beginPath(); g.arc(px(partySpot.x), pz(partySpot.z), pulse, 0, Math.PI * 2); g.stroke();
         }
         // friends, then you on top
         g.fillStyle = '#ff5c8a';
-        for (const o of Object.values(others.current)) { g.beginPath(); g.arc(px(o.x), pz(o.z), 3.5, 0, Math.PI * 2); g.fill(); }
+        for (const o of Object.values(others.current)) { g.beginPath(); g.arc(px(o.x), pz(o.z), 2.5, 0, Math.PI * 2); g.fill(); }
         // you, with a wedge showing which way the camera looks
         const mx = px(me.current.x);
         const mz = pz(me.current.z);
@@ -70,13 +70,13 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
         g.fillStyle = 'rgba(255,204,51,.35)';
         g.beginPath();
         g.moveTo(mx, mz);
-        g.arc(mx, mz, 16, look - 0.5, look + 0.5);
+        g.arc(mx, mz, 13, look - 0.5, look + 0.5);
         g.closePath();
         g.fill();
         g.fillStyle = '#ffcc33';
         g.strokeStyle = '#1b0b3a';
-        g.lineWidth = 2;
-        g.beginPath(); g.arc(mx, mz, 5, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.lineWidth = 1.5;
+        g.beginPath(); g.arc(mx, mz, 4, 0, Math.PI * 2); g.fill(); g.stroke();
       }
       raf = requestAnimationFrame(draw);
     };
