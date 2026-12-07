@@ -4,7 +4,7 @@ export const W = 480;
 export const H = 800;
 export const MAP_BOTTOM = 620;
 export const START_LIVES = 20;
-export const START_MONEY = 250;
+export const START_MONEY = 200;
 export const MAX_WAVE = 30;
 
 // The winding path, as points.
@@ -38,11 +38,11 @@ export function distToPath(x, y) {
 
 // Balloon layers: popping one layer reveals the next.
 export const LAYERS = [
-  { color: '#ff4f4f', speed: 70 },
-  { color: '#3d9bff', speed: 90 },
-  { color: '#3cbf3c', speed: 110 },
-  { color: '#ffd23d', speed: 150 },
-  { color: '#ff7ad8', speed: 170 },
+  { color: '#ff4f4f', speed: 85 },
+  { color: '#3d9bff', speed: 110 },
+  { color: '#3cbf3c', speed: 135 },
+  { color: '#ffd23d', speed: 170 },
+  { color: '#ff7ad8', speed: 195 },
 ];
 export const BOSS = { color: '#7a5cff', speed: 40, hp: 30 }; // the Ohio Blimp
 
@@ -56,18 +56,23 @@ export const towerDef = (id) => TOWERS.find((t) => t.id === id);
 export const upgradeCost = (t) => Math.round(towerDef(t.kind).cost * 0.8 * t.level);
 export const MAX_LEVEL = 3;
 
-// What a wave sends: a list of [layer, delay].
+// What a wave sends: a list of [layer, delay]. Tuned so it gets tough fast:
+// blue balloons from wave 2, green at 4, yellow at 6, pink at 8, and an Ohio
+// Blimp every 5 waves. After that, waves keep getting bigger and faster.
 export function waveList(n) {
   const list = [];
-  const count = 8 + n * 2;
+  const count = 12 + n * 6;
+  const top = Math.min(LAYERS.length - 1, Math.floor(n / 2));
   for (let i = 0; i < count; i++) {
-    const top = Math.min(LAYERS.length - 1, Math.floor((n - 1) / 3));
     const layer = Math.max(0, top - (i % (top + 1)));
-    list.push({ layer, gap: Math.max(0.25, 0.9 - n * 0.03) });
+    list.push({ layer, gap: Math.max(0.12, 0.65 - n * 0.05) });
   }
-  if (n % 10 === 0) list.push({ boss: true, gap: 1.5 });
+  if (n % 5 === 0) list.push({ boss: true, gap: 1.2 });
   return list;
 }
+export const bossHp = (wave) => BOSS.hp + wave * 4;
+// past wave 4 every balloon moves a little faster each wave
+export const waveSpeed = (wave) => 1 + Math.max(0, wave - 4) * 0.04;
 
 export function newGame() {
   return {
@@ -138,8 +143,8 @@ function popLayer(g, b, dmg, ev) {
   }
   for (let i = 0; i < dmg && !b.dead; i++) {
     g.score += 1;
-    g.money += 1;
-    if (b.layer === 0) b.dead = true; else b.layer -= 1;
+    // money only for popping a whole balloon, so towers stay precious
+    if (b.layer === 0) { b.dead = true; g.money += 2; } else b.layer -= 1;
   }
   g.booms.push({ x: b.x, y: b.y, t: g.t });
   if (ev.length < 4) ev.push('pop');
@@ -156,12 +161,12 @@ export function step(g, dt) {
     if (g.spawnT <= 0) {
       const next = g.queue.shift();
       g.spawnT = next.gap;
-      g.balloons.push(next.boss ? { boss: true, hp: BOSS.hp, d: 0, slow: 0 } : { layer: next.layer, d: 0, slow: 0 });
+      g.balloons.push(next.boss ? { boss: true, hp: bossHp(g.wave), max: bossHp(g.wave), d: 0, slow: 0 } : { layer: next.layer, d: 0, slow: 0 });
     }
   } else if (!g.balloons.length && g.wave > 0) {
     // wave cleared
     if (g.between === 0) {
-      g.money += 50 + g.wave * 10;
+      g.money += 30 + g.wave * 5;
       g.score += 50;
       ev.push('win');
       if (g.wave >= MAX_WAVE) { g.won = true; g.over = true; return ev; }
@@ -175,7 +180,7 @@ export function step(g, dt) {
   for (const b of g.balloons) {
     const speed = b.boss ? BOSS.speed : LAYERS[b.layer].speed;
     b.slow = Math.max(0, b.slow - dt);
-    b.d += speed * (b.slow > 0 ? 0.45 : 1) * dt;
+    b.d += speed * waveSpeed(g.wave) * (b.slow > 0 ? 0.45 : 1) * dt;
     [b.x, b.y] = pointAt(b.d);
     if (b.d >= PATH_LEN) {
       b.dead = true;
