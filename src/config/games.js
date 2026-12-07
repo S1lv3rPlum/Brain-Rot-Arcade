@@ -42,7 +42,7 @@ export const GAMES = [
   // Drag to send your team to capture towers. Solo vs computer (1-vs-1 later).
   { id: 'tower-takeover', slot: 21, year: 2014, name: 'Tower Takeover', era: '2010s mobile strategy', building: 'Three towers with flags', color: '#3d9bff', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.3, scoreOrder: 'high' },
   // Social deduction, 4-8 players, multiplayer only. Score = tasks done + win bonus.
-  { id: 'whos-sus', slot: 26, year: 2018, name: "Who's Sus?", era: '2018 social deduction', building: 'Fanum Fry Factory', color: '#d7261e', status: 'coming-soon', maxScore: 40, ticketsPerPoint: 5, scoreOrder: 'high', multiplayer: true, boards: false },
+  { id: 'whos-sus', slot: 26, year: 2018, name: "Who's Sus?", era: '2018 social deduction', building: 'Fanum Fry Factory', color: '#d7261e', status: 'in-test', maxScore: 40, ticketsPerPoint: 5, scoreOrder: 'high', multiplayer: true, boards: false },
   // Original cat hero platformer (Game Boy Color style). 3 levels, Big Dog boss.
   { id: 'cat-burglar', slot: 18, year: 1999, name: 'Cat Burglar', era: 'Game Boy Color', building: 'Moonlit rooftop with a cat flag', color: '#7a5cff', status: 'in-test', maxScore: 10000, ticketsPerPoint: 0.1, scoreOrder: 'high' },
   // Photo safari: snap the Brain Rot Buddies (late-90s console style).
