@@ -10,6 +10,11 @@ import BlockRot from './block-rot/BlockRot.jsx';
 import RizzReflex from './rizz-reflex/RizzReflex.jsx';
 import MewingMemory from './mewing-memory/MewingMemory.jsx';
 import GlowUpSalon from './glow-up-salon/GlowUpSalon.jsx';
+import OhioDodge from './ohio-dodge/OhioDodge.jsx';
+import SusInvaders from './sus-invaders/SusInvaders.jsx';
+import OhioCrossing from './ohio-crossing/OhioCrossing.jsx';
+import AuraFarmer from './aura-farmer/AuraFarmer.jsx';
+import BarrelBrainrot from './barrel-brainrot/BarrelBrainrot.jsx';
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -21,6 +26,11 @@ const GAME_COMPONENTS = {
   'rizz-reflex': RizzReflex,
   'mewing-memory': MewingMemory,
   'glow-up-salon': GlowUpSalon,
+  'ohio-dodge': OhioDodge,
+  'sus-invaders': SusInvaders,
+  'ohio-crossing': OhioCrossing,
+  'aura-farmer': AuraFarmer,
+  'barrel-brainrot': BarrelBrainrot,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
