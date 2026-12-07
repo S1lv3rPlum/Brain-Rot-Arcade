@@ -14,6 +14,8 @@ import {
 } from '../config/home.js';
 import { TROPHIES, EMOTES } from '../config/catalog.js';
 import { watchPlayer, updateKid, joinPresence, watchPresence, getPlayer } from '../lib/api.js';
+import Pet from '../world/Pet.jsx';
+import { petsOwned, petById } from '../config/stuff.js';
 import { sfx } from '../lib/sound.js';
 import { unreadMail } from '../config/suggestions.js';
 import { Mailbox } from '../screens/SuggestionBox.jsx';
@@ -34,6 +36,23 @@ function blockedTiles(room) {
   return set;
 }
 const tileAt = (x, z) => [Math.floor((x + HALF) / TILE), Math.floor((z + HALF) / TILE)];
+
+// Pets you own wander around the house (tap one for a trick).
+function HousePet({ id, start }) {
+  const g = useRef();
+  const st = useRef({ x: start[0], z: start[1], tx: start[0], tz: start[1], wait: 1, rot: 0 });
+  const moving = useRef(false);
+  const [trick, setTrick] = useState(0);
+  useFrame((_, dt) => {
+    const p = st.current;
+    const dx = p.tx - p.x; const dz = p.tz - p.z; const d = Math.hypot(dx, dz);
+    moving.current = d > 0.1;
+    if (moving.current) { p.x += (dx / d) * Math.min(d, 1.2 * dt); p.z += (dz / d) * Math.min(d, 1.2 * dt); p.rot = Math.atan2(dx, dz); }
+    else if ((p.wait -= dt) <= 0) { p.wait = 1 + Math.random() * 3; p.tx = (Math.random() - 0.5) * (HALF * 2 - 2); p.tz = (Math.random() - 0.5) * (HALF * 2 - 2); }
+    if (g.current) { g.current.position.set(p.x, 0, p.z); g.current.rotation.y = p.rot; }
+  });
+  return <group ref={g} onClick={(e) => { e.stopPropagation(); setTrick((n) => n + 1); sfx.tap(); }}><Pet id={id} trick={trick} moving={moving} scale={1.2} /></group>;
+}
 
 function Room({ room, trophyCase, decorating, placing, selected, onFloorTap, onPieceTap, onShelfTap }) {
   const paper = wallpaperTexture(room.wallpaper, 4, 2);
@@ -251,6 +270,7 @@ export default function HouseScreen({ ownerId, kid, household, onExit }) {
   const left = (id) => piecesOwned(kid.furniture, id) - (placed[id] || 0);
   const name = mine ? 'Your house' : `${owner.nickname}'s house`;
   const trophyCase = mine ? kid.trophyCase || [] : owner.trophyCase || [];
+  const housePets = (mine ? petsOwned(kid.inventory).map((p) => p.id) : owner.pets || []).filter((id) => petById(id));
 
   const onFloorTap = (pt) => {
     if (!decorating) return;
@@ -313,6 +333,7 @@ export default function HouseScreen({ ownerId, kid, household, onExit }) {
         <Scene room={room} blocked={blocked} me={me} input={input} presence={presence} decorating={decorating}
           look={kid.character} outfit={kid.outfit} emote={emote} roomId={roomId} roomProps={sceneProps} />
         {visitors.map((id) => others.current[id]?.look && <Visitor key={id} data={others.current[id]} />)}
+        {floor === 0 && !decorating && housePets.map((id, i) => <HousePet key={id} id={id} start={[-HALF + 1.5 + (i % 4) * 1.6, HALF - 1.5 - Math.floor(i / 4) * 1.6]} />)}
       </Canvas>
 
       <div className="hud">

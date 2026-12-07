@@ -13,6 +13,8 @@ import ShopScreen from './screens/ShopScreen.jsx';
 import HallOfFame from './screens/HallOfFame.jsx';
 import MultiplayerHost from './games/multiplayer/MultiplayerHost.jsx';
 import HomeShop from './screens/HomeShop.jsx';
+import GearShop from './screens/GearShop.jsx';
+import { STUFF_SHOPS } from './config/stuff.js';
 import HouseScreen from './house/HouseScreen.jsx';
 import { gameById } from './config/games.js';
 
@@ -55,6 +57,7 @@ export default function App() {
   }
   if (houseId) return <HouseScreen ownerId={houseId} kid={kid} household={session.household} onExit={() => setHouseId(null)} />;
   if (shopId === 'home-shop') return <HomeShop kid={kid} household={session.household} onExit={() => setShopId(null)} />;
+  if (STUFF_SHOPS[shopId]) return <GearShop shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
   if (shopId === 'hall-of-fame') return <HallOfFame kid={kid} onExit={() => setShopId(null)} />;
   if (shopId) {
     return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
