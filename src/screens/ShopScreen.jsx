@@ -65,7 +65,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
     else {
       const v = checkBuy(selected, wallet);
       action = v.ok
-        ? <button disabled={busy} onClick={() => buy(selected)}>{v.cost ? `Buy for ${v.cost} tickets` : 'Unlock'}</button>
+        ? <button disabled={busy} onClick={() => buy(selected)}>{v.cost ? `Buy for ${v.cost.toLocaleString('en-US')} tickets` : 'Unlock'}</button>
         : <button className="secondary" disabled>{v.reason}</button>;
     }
   }
@@ -88,7 +88,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
       <div className="controls">
         <div className="row" style={{ justifyContent: 'space-between' }}>
           <h2 className="icon-label"><PlaceIcon id={shopId} size={40} />{shop?.name}</h2>
-          <span className="pill">Tickets {wallet.tickets}</span>
+          <span className="pill">Tickets {wallet.tickets.toLocaleString('en-US')}</span>
         </div>
         <div className="row" role="tablist" style={{ margin: '12px 0' }}>
           {slots.map((s) => (
@@ -100,7 +100,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
           {items.filter((i) => i.slot === slot).map((i) => {
             const owned = inventory.includes(i.id);
             const wearing = outfit[i.slot] === i.id;
-            const tag = wearing ? 'Wearing' : owned ? 'Owned' : i.aura != null ? `Aura Lv ${i.aura}` : `${i.price} tickets`;
+            const tag = wearing ? 'Wearing' : owned ? 'Owned' : i.aura != null ? `Aura Lv ${i.aura}` : `${i.price.toLocaleString('en-US')} tickets`;
             return (
               <button key={i.id} className={`chip ${tryOn === i.id ? 'on' : ''}`} aria-pressed={tryOn === i.id}
                 style={{ minHeight: 76, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, textAlign: 'left' }}
@@ -140,7 +140,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
                           for (const id of s.items) next[itemById(id).slot] = id;
                           await dress(next);
                         }, `${s.name} complete! Check your trophies.`)}>
-                        {wallet.tickets < p.cost ? `Needs ${p.cost - wallet.tickets} more tickets` : `Buy set for ${p.cost} tickets`}
+                        {wallet.tickets < p.cost ? `Needs ${(p.cost - wallet.tickets).toLocaleString('en-US')} more tickets` : `Buy set for ${p.cost.toLocaleString('en-US')} tickets`}
                       </button>
                     )}
                   </div>

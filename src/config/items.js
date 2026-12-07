@@ -18,32 +18,32 @@ export const SLOTS = [
 
 export const ITEMS = [
   // Hats
-  { id: 'trucker', name: '2000s trucker hat', slot: 'hat', shop: 'prize-booth', price: 150, color: '#3d6bff' },
-  { id: 'top-hat', name: 'Top hat', slot: 'hat', shop: 'prize-booth', price: 250, color: '#222233' },
-  { id: 'wizard-hat', name: 'Wizard hat', slot: 'hat', shop: 'prize-booth', price: 300, color: '#5b3cc4' },
-  { id: 'crown', name: 'Crown', slot: 'hat', shop: 'prize-booth', price: 500, color: '#ffcc33' },
-  { id: 'santa-hat', name: 'Santa hat', slot: 'hat', shop: 'prize-booth', price: 200, color: '#d7261e', months: [12] },
-  { id: 'knight-helmet', name: 'Knight helmet', slot: 'hat', shop: 'prize-booth', price: 300, color: '#b8c0cc', set: 'knight' },
+  { id: 'trucker', name: '2000s trucker hat', slot: 'hat', shop: 'prize-booth', price: 1500, color: '#3d6bff' },
+  { id: 'top-hat', name: 'Top hat', slot: 'hat', shop: 'prize-booth', price: 2500, color: '#222233' },
+  { id: 'wizard-hat', name: 'Wizard hat', slot: 'hat', shop: 'prize-booth', price: 3000, color: '#5b3cc4' },
+  { id: 'crown', name: 'Crown', slot: 'hat', shop: 'prize-booth', price: 50000, color: '#ffcc33' },
+  { id: 'santa-hat', name: 'Santa hat', slot: 'hat', shop: 'prize-booth', price: 2000, color: '#d7261e', months: [12] },
+  { id: 'knight-helmet', name: 'Knight helmet', slot: 'hat', shop: 'prize-booth', price: 3000, color: '#b8c0cc', set: 'knight' },
   // Face
-  { id: 'mustache', name: 'Fancy mustache', slot: 'face', shop: 'prize-booth', price: 100, color: '#3a2410' },
-  { id: 'star-glasses', name: 'Star glasses', slot: 'face', shop: 'prize-booth', price: 150, color: '#ff5c8a' },
-  { id: 'pixel-shades', name: 'Pixel sunglasses', slot: 'face', shop: 'prize-booth', price: 200, color: '#111111' },
+  { id: 'mustache', name: 'Fancy mustache', slot: 'face', shop: 'prize-booth', price: 1000, color: '#3a2410' },
+  { id: 'star-glasses', name: 'Star glasses', slot: 'face', shop: 'prize-booth', price: 1500, color: '#ff5c8a' },
+  { id: 'pixel-shades', name: 'Pixel sunglasses', slot: 'face', shop: 'prize-booth', price: 2000, color: '#111111' },
   // Neck
-  { id: 'bowtie', name: 'Bow tie', slot: 'neck', shop: 'prize-booth', price: 80, color: '#ff5c8a' },
-  { id: 'scarf', name: 'Cozy scarf', slot: 'neck', shop: 'prize-booth', price: 120, color: '#2fbf71' },
-  { id: 'chain', name: 'Drip chain', slot: 'neck', shop: 'prize-booth', price: 400, color: '#ffcc33' },
+  { id: 'bowtie', name: 'Bow tie', slot: 'neck', shop: 'prize-booth', price: 800, color: '#ff5c8a' },
+  { id: 'scarf', name: 'Cozy scarf', slot: 'neck', shop: 'prize-booth', price: 1200, color: '#2fbf71' },
+  { id: 'chain', name: 'Drip chain', slot: 'neck', shop: 'prize-booth', price: 4000, color: '#ffcc33' },
   // Tops
-  { id: 'striped-shirt', name: 'Striped shirt', slot: 'top', shop: 'prize-booth', price: 120, color: '#ff8a3d' },
-  { id: 'knight-armor', name: 'Knight armor', slot: 'top', shop: 'prize-booth', price: 350, color: '#b8c0cc', set: 'knight' },
+  { id: 'striped-shirt', name: 'Striped shirt', slot: 'top', shop: 'prize-booth', price: 1200, color: '#ff8a3d' },
+  { id: 'knight-armor', name: 'Knight armor', slot: 'top', shop: 'prize-booth', price: 3500, color: '#b8c0cc', set: 'knight' },
   // Feet
-  { id: 'sneakers', name: 'Fresh sneakers', slot: 'feet', shop: 'prize-booth', price: 100, color: '#ffffff' },
-  { id: 'knight-boots', name: 'Knight boots', slot: 'feet', shop: 'prize-booth', price: 200, color: '#8a929e', set: 'knight' },
+  { id: 'sneakers', name: 'Fresh sneakers', slot: 'feet', shop: 'prize-booth', price: 1000, color: '#ffffff' },
+  { id: 'knight-boots', name: 'Knight boots', slot: 'feet', shop: 'prize-booth', price: 2000, color: '#8a929e', set: 'knight' },
   { id: 'rainbow-sneakers', name: 'Rainbow sneakers', slot: 'feet', shop: 'prize-booth', aura: 10, color: '#ff5c8a' },
   // Back
-  { id: 'backpack', name: 'Backpack', slot: 'back', shop: 'prize-booth', price: 150, color: '#3cbf8a' },
-  { id: 'knight-shield', name: 'Knight shield', slot: 'back', shop: 'prize-booth', price: 250, color: '#3d6bff', set: 'knight' },
-  { id: 'cape', name: 'Hero cape', slot: 'back', shop: 'prize-booth', price: 600, color: '#d7261e' },
-  { id: 'wings', name: 'Angel wings', slot: 'back', shop: 'prize-booth', price: 800, color: '#ffffff' },
+  { id: 'backpack', name: 'Backpack', slot: 'back', shop: 'prize-booth', price: 1500, color: '#3cbf8a' },
+  { id: 'knight-shield', name: 'Knight shield', slot: 'back', shop: 'prize-booth', price: 2500, color: '#3d6bff', set: 'knight' },
+  { id: 'cape', name: 'Hero cape', slot: 'back', shop: 'prize-booth', price: 60000, color: '#d7261e' },
+  { id: 'wings', name: 'Angel wings', slot: 'back', shop: 'prize-booth', price: 80000, color: '#ffffff' },
   // Special
   { id: 'golden-glow', name: 'Golden glow (any body)', slot: 'body', shop: 'prize-booth', aura: 20, color: '#ffcc33' },
 ];
@@ -69,7 +69,7 @@ export function checkBuy(item, { tickets = 0, aura = 0, inventory = [] }, date =
   if (item.aura != null) {
     return aura >= item.aura ? { ok: true, cost: 0 } : { ok: false, reason: `Unlocks at Aura Level ${item.aura}` };
   }
-  return tickets >= item.price ? { ok: true, cost: item.price } : { ok: false, reason: `Needs ${item.price - tickets} more tickets` };
+  return tickets >= item.price ? { ok: true, cost: item.price } : { ok: false, reason: `Needs ${(item.price - tickets).toLocaleString('en-US')} more tickets` };
 }
 
 // Bundle price for the pieces of a set the kid doesn't own yet.

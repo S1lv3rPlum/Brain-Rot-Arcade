@@ -141,3 +141,14 @@ describe('Aura Maze', () => {
     }));
   });
 });
+
+describe('Fanum Tax speed', () => {
+  it('reaches top speed by 30 points with up to 5 hands', async () => {
+    const { TUNING } = await import('../src/games/fanum-tax/engine.js');
+    const g = newFanum(() => 0.5);
+    g.score = 30;
+    for (let i = 0; i < 40; i++) stepFanum(g, 0.1);
+    expect(g.hands.length).toBeLessThanOrEqual(TUNING.maxHands);
+    expect(g.hands.every((h) => h.reach === TUNING.minReach)).toBe(true);
+  });
+});

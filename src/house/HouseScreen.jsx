@@ -409,7 +409,7 @@ export default function HouseScreen({ ownerId, kid, household, onExit }) {
                   return (
                     <button key={w.id} className={`chip small${on ? ' on' : ''}`} disabled={!owned}
                       onClick={() => setRoom({ ...room, [tab]: w.id })}>
-                      {w.name}{owned ? '' : ` · ${w.price} at Home Shop`}
+                      {w.name}{owned ? '' : ` · ${w.price.toLocaleString('en-US')} at Home Shop`}
                     </button>
                   );
                 })}
