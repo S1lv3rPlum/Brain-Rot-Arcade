@@ -11,6 +11,7 @@ import { judgeScore, isBetter } from './scoring.js';
 import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, PARTY_REWARD, KID_PARTY, kidPartyBlock, auraLevel } from './shared/catalog.js';
 import { periodKeys, dayKey } from './shared/periods.js';
 import { checkNickname } from './shared/slang.js';
+import { GAMES } from './shared/games.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 import { finishQuest, questById } from './shared/quests.js';
 import { homeItem, checkHomeBuy } from './shared/home.js';
@@ -118,6 +119,33 @@ export const addKid = onCall(async (req) => {
   }
   const batch = db.batch();
   addKidToBatch(batch, household, nickname, await nextLot());
+  await batch.commit();
+  return { ok: true };
+});
+
+// Rename a kid. Parents can rename their own kids; Renee can rename anyone.
+// The new name shows everywhere friends see it, including current leaderboards.
+export const renameKid = onCall(async (req) => {
+  const admin = !!req.auth?.token?.admin;
+  const household = admin && req.data?.household ? String(req.data.household) : requireParent(req);
+  const kidId = String(req.data?.kidId || '');
+  const nickname = String(req.data?.nickname || '').trim();
+  const cfg = await db.doc('config/main').get();
+  const slang = cfg.exists && cfg.data().slang ? cfg.data().slang : DEFAULT_SLANG;
+  const problem = checkNickname(nickname, slang);
+  if (problem) throw new HttpsError('invalid-argument', problem);
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+  if (!(await kidRef.get()).exists) throw new HttpsError('not-found', 'Player not found');
+  // Every board this kid could be on right now.
+  const periods = Object.values(periodKeys());
+  const keys = [...periods.map((p) => `aura__${p}`)];
+  for (const g of GAMES) if (g.boards !== false) for (const kind of ['live', 'test']) for (const p of periods) keys.push(`${g.id}__${kind}__${p}`);
+  const entryRefs = keys.map((k) => db.doc(`boards/${k}/entries/${kidId}`));
+  const entries = await db.getAll(...entryRefs);
+  const batch = db.batch();
+  batch.update(kidRef, { nickname });
+  batch.set(db.doc(`players/${kidId}`), { nickname }, { merge: true });
+  entries.forEach((e) => { if (e.exists) batch.update(e.ref, { nickname }); });
   await batch.commit();
   return { ok: true };
 });

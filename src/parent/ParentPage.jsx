@@ -7,6 +7,7 @@ import { checkNickname } from '../lib/slang.js';
 import SignInPanel from './SignInPanel.jsx';
 import { DEFAULT_SLANG } from '../config/catalog.js';
 import { DEMO } from '../lib/firebase.js';
+import RenameKid from './RenameKid.jsx';
 
 const STORED = ['Your email', "Your kids' nicknames", 'Characters and outfits', 'Tickets and scores', "When they're online", 'Reports and hide lists'];
 const NEVER = ['Real names', 'Photos', 'Locations', 'Birthdays', 'Voice recordings'];
@@ -116,7 +117,14 @@ function PairDevice({ household }) {
       <div className="panel">
         <h3>Your kids</h3>
         {kids.length === 0 && <p className="muted">No kids added yet.</p>}
-        <ul>{kids.map((k) => <li key={k.id}>{k.nickname} · {k.tickets ?? 0} tickets</li>)}</ul>
+        <ul className="kid-list">
+          {kids.map((k) => (
+            <li key={k.id} className="row" style={{ gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
+              <span><b>{k.nickname}</b> · {(k.tickets ?? 0).toLocaleString('en-US')} tickets</span>
+              <RenameKid kid={k} />
+            </li>
+          ))}
+        </ul>
         <AddKid count={kids.length} />
       </div>
     </>
