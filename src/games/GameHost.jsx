@@ -15,6 +15,10 @@ import SusInvaders from './sus-invaders/SusInvaders.jsx';
 import OhioCrossing from './ohio-crossing/OhioCrossing.jsx';
 import AuraFarmer from './aura-farmer/AuraFarmer.jsx';
 import BarrelBrainrot from './barrel-brainrot/BarrelBrainrot.jsx';
+import PopDefense from './pop-defense/PopDefense.jsx';
+import TowerTakeover from './tower-takeover/TowerTakeover.jsx';
+import SplatArt from './splat-art/SplatArt.jsx';
+import TurfRizz from './turf-rizz/TurfRizz.jsx';
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -31,6 +35,10 @@ const GAME_COMPONENTS = {
   'ohio-crossing': OhioCrossing,
   'aura-farmer': AuraFarmer,
   'barrel-brainrot': BarrelBrainrot,
+  'pop-defense': PopDefense,
+  'tower-takeover': TowerTakeover,
+  'splat-art': SplatArt,
+  'turf-rizz': TurfRizz,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
