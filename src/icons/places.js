@@ -32,6 +32,12 @@ export const PLACE_ICONS = {
     <ellipse cx="32" cy="38" rx="17" ry="7" fill="#1b0b3a"/>
     <rect x="22" y="12" width="9" height="16" fill="#fff4e0" ${OUT}/><rect x="36" y="18" width="7" height="10" fill="#ff8a3d" ${OUT}/>
     <path d="M14 22l4 4 M50 14l-4 4" ${OUT}/>`,
+  'turf-rizz': `
+    <rect x="8" y="8" width="48" height="48" rx="6" fill="#fff4e0" ${OUT}/>
+    <path d="M8 30h18v-8h14v18H22v16H14a6 6 0 0 1-6-6z" fill="#ff7a5c" ${OUT}/>
+    <path d="M40 40h16v10a6 6 0 0 1-6 6H36V46h4z" fill="#3d6bff" ${OUT}/>
+    <path d="M40 22V14h10v12" fill="none" stroke="#ff7a5c" stroke-width="4" stroke-dasharray="4 3"/>
+    <circle cx="50" cy="30" r="5.5" fill="#e0a043" ${OUT}/>`,
   'nugget-kart': `
     <path d="M8 40l6-12h24l8 8h10v8H8z" fill="#2fbf71" ${OUT}/>
     <circle cx="18" cy="46" r="7" fill="#333" ${OUT}/><circle cx="48" cy="46" r="7" fill="#333" ${OUT}/>
