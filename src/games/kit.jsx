@@ -111,7 +111,7 @@ export function CanvasGame({ W, H, init, step, draw, onEnd, input = {}, buttons 
       {buttons.length > 0 && (
         <div className="game-buttons">
           {buttons.map((b) => (
-            <button key={b.label} className={`game-btn ${b.at || ''}`} aria-label={b.aria || b.label}
+            <button key={b.label} className={`game-btn ${b.at || ''}${b.label.length > 2 ? ' word' : ''}`} aria-label={b.aria || b.label}
               onPointerDown={(e) => { e.stopPropagation(); b.down?.(game.current); }}
               onPointerUp={(e) => { e.stopPropagation(); b.up?.(game.current); }}
               onPointerLeave={() => b.up?.(game.current)}
