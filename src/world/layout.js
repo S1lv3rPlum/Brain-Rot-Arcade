@@ -1,5 +1,5 @@
-// The world map: a circle with the plaza in the middle and three rings.
-//   Ring 1: shops   Ring 2: games (era order, clockwise)   Ring 3: houses
+// The world map: a circle with the plaza in the middle and four rings.
+//   Ring 1: shops   Rings 2 and 3: games (fixed slots)   Ring 4: houses
 // Ring roads run between the rings, and 4 straight paths (north, east,
 // south, west) run from the plaza to the edge. Every game has a fixed spot,
 // so buildings never move when new games arrive.
@@ -8,15 +8,18 @@ import { SHOPS } from '../config/shops.js';
 
 export const PLAZA = { r: 8 };
 export const SHOP_RING = 17;
-export const GAME_RING = 33;
-export const HOUSE_RING = 50;
-export const WORLD_RADIUS = 56;
+// Two games rings. Slots number clockwise: inner ring first, then outer.
+export const GAME_RINGS = [{ r: 33, perQuarter: 4 }, { r: 49, perQuarter: 5 }];
+export const GAME_SLOTS = GAME_RINGS.reduce((n, g) => n + g.perQuarter * 4, 0);
+export const HOUSE_RING = 65;
+export const WORLD_RADIUS = 71;
 export const PATH_WIDTH = 3;
 export const ROADS = [
   { r: 25, width: 3.2 },
-  { r: 41.5, width: 3.2 },
+  { r: 41, width: 3.2 },
+  { r: 57, width: 3.2 },
 ];
-export const HOUSES_PER_QUADRANT = 8;
+export const HOUSES_PER_QUADRANT = 10;
 export const MAX_LOTS = HOUSES_PER_QUADRANT * 4;
 
 // Spawn just south of the fountain, facing north.
@@ -44,10 +47,24 @@ export function shopSpots() {
   return SHOPS.map((shop, i) => place(SHOP_RING, angles[i], { id: shop.id, kind: 'shop', shop, r: 3.4 }));
 }
 
+// Slot number -> position on one of the games rings.
+export function slotSpot(slot) {
+  let s = slot;
+  for (const ring of GAME_RINGS) {
+    const n = ring.perQuarter * 4;
+    if (s < n) return place(ring.r, ringAngles(n)[s], { slot, kind: 'game', r: 3.2 });
+    s -= n;
+  }
+  return null;
+}
+
+// Every game slot: games in their slots, and empty "Future game" lots.
 export function gameSpots() {
-  const ordered = GAMES.filter((g) => g.onRing !== false).sort((a, b) => a.year - b.year);
-  const angles = ringAngles(ordered.length);
-  return ordered.map((game, i) => place(GAME_RING, angles[i], { id: game.id, kind: 'game', game, r: 3.2 }));
+  const bySlot = new Map(GAMES.filter((g) => g.onRing !== false && Number.isInteger(g.slot)).map((g) => [g.slot, g]));
+  return Array.from({ length: GAME_SLOTS }, (_, slot) => {
+    const game = bySlot.get(slot) || null;
+    return { ...slotSpot(slot), id: game ? game.id : `future-${slot}`, game };
+  });
 }
 
 // Lot number -> position. Lots fill clockwise, a quarter at a time.
