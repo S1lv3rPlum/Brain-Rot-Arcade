@@ -30,6 +30,18 @@ export const GAMES = [
   { id: 'aura-farmer', year: 1998, name: 'Aura Farmer', era: 'Game Boy Color', building: 'Glowing barn', color: '#ffd166', status: 'hidden', maxScore: 1000000, ticketsPerPoint: 0.002, scoreOrder: 'high' },
   { id: 'brain-rot-quiz', year: 1995, name: 'Quiz Party', era: 'Windows 95 game show', building: 'Game show studio', color: '#008080', status: 'in-test', maxScore: 50, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   { id: 'sigma-snake', year: 1999, name: 'Sigma Snake', era: 'Nokia phone', building: 'Snake tower', color: '#9bbc0f', status: 'hidden', maxScore: 1000, ticketsPerPoint: 1, scoreOrder: 'high' },
+  // Makeover game: Free Style (small capped reward), Copy the Look, Style Challenge.
+  { id: 'glow-up-salon', year: 2012, name: 'Glow Up Salon', era: '2010s mobile makeover', building: 'Sparkly salon with a giant hair dryer', color: '#ff8ad8', status: 'coming-soon', maxScore: 100, ticketsPerPoint: 1, scoreOrder: 'high' },
+  // Balloon tower defense. Score = waves survived.
+  { id: 'pop-defense', year: 2007, name: 'Pop Defense', era: '2000s Flash game', building: 'Balloon-covered fort', color: '#ff5c5c', status: 'coming-soon', maxScore: 100, ticketsPerPoint: 3, scoreOrder: 'high' },
+  // Draw lines to send your team to capture towers. Solo vs computer, or 1-vs-1.
+  { id: 'tower-takeover', year: 2014, name: 'Tower Takeover', era: '2010s mobile strategy', building: 'Three towers with flags', color: '#3d9bff', status: 'coming-soon', maxScore: 100, ticketsPerPoint: 2, scoreOrder: 'high', multiplayer: true },
+  // Social deduction, 4-8 players, multiplayer only. Score = tasks done + win bonus.
+  { id: 'whos-sus', year: 2018, name: "Who's Sus?", era: '2018 social deduction', building: 'Fanum Fry Factory', color: '#d7261e', status: 'coming-soon', maxScore: 40, ticketsPerPoint: 5, scoreOrder: 'high', multiplayer: true, boards: false },
+  // Sandbox: no fail state; tickets come from fun challenges (score = challenges done).
+  { id: 'brain-rot-sandbox', year: 2022, name: 'Brain Rot Sandbox', era: '2020s physics sandbox', building: 'Giant toy box with a trampoline', color: '#3cbf8a', status: 'coming-soon', maxScore: 50, ticketsPerPoint: 20, scoreOrder: 'high' },
+  // Multiplayer, up to 6 (or solo against computer players). Score = % of the map.
+  { id: 'turf-rizz', year: 2016, name: 'Turf Rizz', era: '2010s .io game', building: 'Patchwork turf tower', color: '#ff7a5c', status: 'coming-soon', maxScore: 100, ticketsPerPoint: 2, scoreOrder: 'high', multiplayer: true },
   // Multiplayer, 2 players.
   { id: 'rizz-four', year: 1974, name: 'Rizz Four', era: '1970s board game', building: 'Giant game board', color: '#2f4bff', status: 'in-test', maxScore: 25, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   // Multiplayer on the Event Stage (no building of its own).

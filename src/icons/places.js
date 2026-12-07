@@ -32,6 +32,45 @@ export const PLACE_ICONS = {
     <ellipse cx="32" cy="38" rx="17" ry="7" fill="#1b0b3a"/>
     <rect x="22" y="12" width="9" height="16" fill="#fff4e0" ${OUT}/><rect x="36" y="18" width="7" height="10" fill="#ff8a3d" ${OUT}/>
     <path d="M14 22l4 4 M50 14l-4 4" ${OUT}/>`,
+  'glow-up-salon': `
+    <rect x="8" y="16" width="30" height="16" rx="8" fill="#ff8ad8" ${OUT}/>
+    <path d="M38 18h8v12h-8z" fill="#b07cff" ${OUT}/>
+    <path d="M18 32l4 18h8l-2-18z" fill="#ff8ad8" ${OUT}/>
+    <path d="M50 20h6 M50 24h8 M50 28h6" stroke="#1b0b3a" stroke-width="3"/>
+    <path d="M48 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffcc33" ${OUT}/>`,
+  'pop-defense': `
+    <ellipse cx="22" cy="20" rx="9" ry="11" fill="#ff5c5c" ${OUT}/><path d="M22 31l-2 4h4z M22 35v6" ${OUT}/>
+    <path d="M44 10l3 7 7-3-4 7 7 3-7 3 4 7-7-3-3 7-3-7-7 3 4-7-7-3 7-3-4-7 7 3z" fill="#ffcc33" ${OUT}/>
+    <circle cx="44" cy="20" r="4" fill="#3d9bff" ${OUT}/>
+    <path d="M14 54l20-18" ${OUT}/><path d="M34 36l-7 1 6 6z" fill="#8a929e" ${OUT}/>
+    <path d="M14 54l-4-1 3-3z M14 54l1 4-3-3z" fill="#3cbf8a" ${OUT}/>`,
+  'tower-takeover': `
+    <rect x="8" y="34" width="12" height="20" fill="#3d9bff" ${OUT}/><path d="M14 34V24l7 3-7 3" fill="#3d9bff" ${OUT}/>
+    <rect x="44" y="30" width="12" height="24" fill="#ff5c5c" ${OUT}/><path d="M50 30V20l7 3-7 3" fill="#ff5c5c" ${OUT}/>
+    <rect x="27" y="14" width="10" height="16" fill="#fff4e0" ${OUT}/>
+    <path d="M20 40c6-8 12-10 18-12" fill="none" stroke="#3d9bff" stroke-width="3" stroke-dasharray="4 3"/>
+    <path d="M38 28l-5-1 3 4z" fill="#3d9bff" ${OUT}/>`,
+  'whos-sus': `
+    <path d="M12 48c0-12 8-20 20-20s20 8 20 20z" fill="#d7261e" ${OUT}/>
+    <circle cx="32" cy="22" r="12" fill="#e0a043" ${OUT}/>
+    <path d="M24 20l6 2 M40 20l-6 2" ${OUT}/>
+    <circle cx="27" cy="25" r="2" fill="#1b0b3a"/><circle cx="37" cy="25" r="2" fill="#1b0b3a"/>
+    <path d="M28 31h8" ${OUT}/>
+    <text x="50" y="20" font-family="Arial Black, Arial" font-weight="900" font-size="18" fill="#ffcc33" stroke="#1b0b3a" stroke-width="2" paint-order="stroke">?</text>`,
+  'brain-rot-sandbox': `
+    <rect x="10" y="44" width="44" height="8" rx="4" fill="#3cbf8a" ${OUT}/>
+    <path d="M16 52v6 M48 52v6" ${OUT}/>
+    <path d="M24 10c6-2 12 2 11 8 0 6-4 10-10 10s-9-4-8-10c0-4 3-7 7-8z" fill="#e0a043" ${OUT}/>
+    <circle cx="23" cy="18" r="2" fill="#1b0b3a"/><circle cx="30" cy="17" r="2" fill="#1b0b3a"/>
+    <path d="M14 22l-6-4 M35 20l7-4 M20 28l-4 8 M30 28l4 8" ${OUT}/>
+    <ellipse cx="46" cy="14" rx="6" ry="7" fill="#ff5c8a" ${OUT}/><path d="M46 21v10" stroke="#1b0b3a" stroke-width="2"/>
+    <path d="M12 38c4-3 8-3 12 0" fill="none" stroke="#fff4e0" stroke-width="3"/>`,
+  'turf-rizz': `
+    <rect x="8" y="8" width="48" height="48" rx="6" fill="#fff4e0" ${OUT}/>
+    <path d="M8 30h18v-8h14v18H22v16H14a6 6 0 0 1-6-6z" fill="#ff7a5c" ${OUT}/>
+    <path d="M40 40h16v10a6 6 0 0 1-6 6H36V46h4z" fill="#3d6bff" ${OUT}/>
+    <path d="M40 22V14h10v12" fill="none" stroke="#ff7a5c" stroke-width="4" stroke-dasharray="4 3"/>
+    <circle cx="50" cy="30" r="5.5" fill="#e0a043" ${OUT}/>`,
   'nugget-kart': `
     <path d="M8 40l6-12h24l8 8h10v8H8z" fill="#2fbf71" ${OUT}/>
     <circle cx="18" cy="46" r="7" fill="#333" ${OUT}/><circle cx="48" cy="46" r="7" fill="#333" ${OUT}/>
