@@ -77,6 +77,20 @@ export const PLACE_ICONS = {
     <path d="M30 46v12h4V46" fill="#555" ${OUT}/>
     <path d="M50 22v-10h6v6h-6" fill="#ffcc33" ${OUT}/>
     <path d="M22 14l-4-4 M42 14l4-4 M32 10V5" stroke="#ffcc33" stroke-width="3"/>`,
+  'cat-burglar': `
+    <path d="M14 50a18 18 0 0 1 36 0z" fill="#2a2a44" ${OUT}/>
+    <path d="M18 30l4-16 8 10h4l8-10 4 16a14 14 0 1 1-28 0z" fill="#2a2a44" ${OUT}/>
+    <path d="M18 30h28v6H18z" fill="#7a5cff" ${OUT}/>
+    <circle cx="26" cy="33" r="2.5" fill="#4fe0ff"/><circle cx="38" cy="33" r="2.5" fill="#4fe0ff"/>
+    <path d="M50 46c8-2 8-12 2-14" fill="none" stroke="#2a2a44" stroke-width="5" stroke-linecap="round"/>
+    <path d="M10 12l3 4 5-1-3 4 2 5-5-2-4 3 1-5-4-3 5 0z" fill="#ffe14d"/>`,
+  'brain-rot-snap': `
+    <rect x="8" y="20" width="48" height="32" rx="6" fill="#3a3450" ${OUT}/>
+    <rect x="20" y="14" width="16" height="8" rx="2" fill="#3a3450" ${OUT}/>
+    <circle cx="32" cy="36" r="11" fill="#3cbf8a" ${OUT}/>
+    <circle cx="32" cy="36" r="5" fill="#1b0b3a"/>
+    <circle cx="48" cy="27" r="3" fill="#ffe14d"/>
+    <path d="M6 8l4 4M58 8l-4 4M32 4v6" stroke="#ffe14d" stroke-width="3"/>`,
   'turf-rizz': `
     <rect x="8" y="8" width="48" height="48" rx="6" fill="#fff4e0" ${OUT}/>
     <path d="M8 30h18v-8h14v18H22v16H14a6 6 0 0 1-6-6z" fill="#ff7a5c" ${OUT}/>

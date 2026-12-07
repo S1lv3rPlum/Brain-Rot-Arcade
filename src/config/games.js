@@ -24,7 +24,7 @@ export const GAMES = [
   { id: 'fanum-tax', slot: 6, year: 1985, name: 'Fanum Tax', era: '1980s 8-bit', building: 'Giant fry box', color: '#e8402f', status: 'released', maxScore: 5000, ticketsPerPoint: 1, scoreOrder: 'high' },
   { id: 'splat-art', slot: 15, year: 2003, name: 'Splat Art', era: '2000s Flash game', building: 'Paint-splattered studio', color: '#9b5cff', status: 'in-test', maxScore: 100, ticketsPerPoint: 1.5, scoreOrder: 'high' },
   { id: 'black-hole-rizz', slot: 34, year: 2024, name: 'Black Hole Rizz', era: 'Modern 3D', building: 'Giant hole with a warning sign', color: '#222244', status: 'in-test', maxScore: 20000, ticketsPerPoint: 0.12, scoreOrder: 'high' },
-  { id: 'nugget-kart', slot: 11, year: 1997, name: 'Nugget Kart', era: '1990s PlayStation', building: 'Racetrack stadium', color: '#2fbf71', status: 'coming-soon', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
+  { id: 'nugget-kart', slot: 11, year: 1997, name: 'Nugget Kart', era: '1990s PlayStation', building: 'Racetrack stadium', color: '#2fbf71', status: 'in-test', maxScore: 10000, ticketsPerPoint: 0.3, scoreOrder: 'high' },
   { id: 'rizz-reflex', slot: 1, year: 1972, name: 'Rizz Reflex', era: '1970s Pong', building: 'Stage with a spotlight', color: '#ffffff', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.2, scoreOrder: 'low' },
   { id: 'sus-invaders', slot: 2, year: 1978, name: 'Sus Invaders', era: '1978 arcade', building: 'Flying saucer', color: '#3cff6a', status: 'in-test', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
   { id: 'ohio-crossing', slot: 4, year: 1981, name: 'Ohio Crossing', era: 'Atari 2600', building: 'Giant crosswalk sign', color: '#ffcc00', status: 'in-test', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
@@ -43,6 +43,10 @@ export const GAMES = [
   { id: 'tower-takeover', slot: 21, year: 2014, name: 'Tower Takeover', era: '2010s mobile strategy', building: 'Three towers with flags', color: '#3d9bff', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.3, scoreOrder: 'high' },
   // Social deduction, 4-8 players, multiplayer only. Score = tasks done + win bonus.
   { id: 'whos-sus', slot: 26, year: 2018, name: "Who's Sus?", era: '2018 social deduction', building: 'Fanum Fry Factory', color: '#d7261e', status: 'coming-soon', maxScore: 40, ticketsPerPoint: 5, scoreOrder: 'high', multiplayer: true, boards: false },
+  // Original cat hero platformer (Game Boy Color style). 3 levels, Big Dog boss.
+  { id: 'cat-burglar', slot: 18, year: 1999, name: 'Cat Burglar', era: 'Game Boy Color', building: 'Moonlit rooftop with a cat flag', color: '#7a5cff', status: 'in-test', maxScore: 10000, ticketsPerPoint: 0.1, scoreOrder: 'high' },
+  // Photo safari: snap the Brain Rot Buddies (late-90s console style).
+  { id: 'brain-rot-snap', slot: 20, year: 1999, name: 'Brain Rot Snap', era: 'Late-90s console', building: 'Safari jeep with a giant camera', color: '#3cbf8a', status: 'in-test', maxScore: 20000, ticketsPerPoint: 0.04, scoreOrder: 'high' },
   // Sandbox: no fail state; 10 points per challenge done (5 challenges).
   { id: 'brain-rot-sandbox', slot: 31, year: 2022, name: 'Brain Rot Sandbox', era: '2020s physics sandbox', building: 'Giant toy box with a trampoline', color: '#3cbf8a', status: 'in-test', maxScore: 50, ticketsPerPoint: 2, scoreOrder: 'high' },
   // Solo against computer players for now. Score = most % of the map owned.
