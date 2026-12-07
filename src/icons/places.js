@@ -32,6 +32,13 @@ export const PLACE_ICONS = {
     <ellipse cx="32" cy="38" rx="17" ry="7" fill="#1b0b3a"/>
     <rect x="22" y="12" width="9" height="16" fill="#fff4e0" ${OUT}/><rect x="36" y="18" width="7" height="10" fill="#ff8a3d" ${OUT}/>
     <path d="M14 22l4 4 M50 14l-4 4" ${OUT}/>`,
+  'whos-sus': `
+    <path d="M12 48c0-12 8-20 20-20s20 8 20 20z" fill="#d7261e" ${OUT}/>
+    <circle cx="32" cy="22" r="12" fill="#e0a043" ${OUT}/>
+    <path d="M24 20l6 2 M40 20l-6 2" ${OUT}/>
+    <circle cx="27" cy="25" r="2" fill="#1b0b3a"/><circle cx="37" cy="25" r="2" fill="#1b0b3a"/>
+    <path d="M28 31h8" ${OUT}/>
+    <text x="50" y="20" font-family="Arial Black, Arial" font-weight="900" font-size="18" fill="#ffcc33" stroke="#1b0b3a" stroke-width="2" paint-order="stroke">?</text>`,
   'brain-rot-sandbox': `
     <rect x="10" y="44" width="44" height="8" rx="4" fill="#3cbf8a" ${OUT}/>
     <path d="M16 52v6 M48 52v6" ${OUT}/>

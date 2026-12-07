@@ -30,6 +30,8 @@ export const GAMES = [
   { id: 'aura-farmer', year: 1998, name: 'Aura Farmer', era: 'Game Boy Color', building: 'Glowing barn', color: '#ffd166', status: 'hidden', maxScore: 1000000, ticketsPerPoint: 0.002, scoreOrder: 'high' },
   { id: 'brain-rot-quiz', year: 1995, name: 'Quiz Party', era: 'Windows 95 game show', building: 'Game show studio', color: '#008080', status: 'in-test', maxScore: 50, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   { id: 'sigma-snake', year: 1999, name: 'Sigma Snake', era: 'Nokia phone', building: 'Snake tower', color: '#9bbc0f', status: 'hidden', maxScore: 1000, ticketsPerPoint: 1, scoreOrder: 'high' },
+  // Social deduction, 4-8 players, multiplayer only. Score = tasks done + win bonus.
+  { id: 'whos-sus', year: 2018, name: "Who's Sus?", era: '2018 social deduction', building: 'Fanum Fry Factory', color: '#d7261e', status: 'coming-soon', maxScore: 40, ticketsPerPoint: 5, scoreOrder: 'high', multiplayer: true, boards: false },
   // Sandbox: no fail state; tickets come from fun challenges (score = challenges done).
   { id: 'brain-rot-sandbox', year: 2022, name: 'Brain Rot Sandbox', era: '2020s physics sandbox', building: 'Giant toy box with a trampoline', color: '#3cbf8a', status: 'coming-soon', maxScore: 50, ticketsPerPoint: 20, scoreOrder: 'high' },
   // Multiplayer, up to 6 (or solo against computer players). Score = % of the map.
