@@ -5,12 +5,22 @@ import FlappyNugget from './flappy-nugget/FlappyNugget.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import FanumTax from './fanum-tax/FanumTax.jsx';
 import AuraMaze from './aura-maze/AuraMaze.jsx';
+import SigmaSnake from './sigma-snake/SigmaSnake.jsx';
+import BlockRot from './block-rot/BlockRot.jsx';
+import RizzReflex from './rizz-reflex/RizzReflex.jsx';
+import MewingMemory from './mewing-memory/MewingMemory.jsx';
+import GlowUpSalon from './glow-up-salon/GlowUpSalon.jsx';
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
   'flappy-nugget': FlappyNugget,
   'fanum-tax': FanumTax,
   'aura-maze': AuraMaze,
+  'sigma-snake': SigmaSnake,
+  'block-rot': BlockRot,
+  'rizz-reflex': RizzReflex,
+  'mewing-memory': MewingMemory,
+  'glow-up-salon': GlowUpSalon,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
