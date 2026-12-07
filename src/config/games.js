@@ -20,10 +20,10 @@ export const GAMES = [
   { id: 'mega-ninja', slot: 17, year: 1990, name: 'Mega-Ninja', era: "Renee's ninja adventure", building: 'Ninja dojo', color: '#2b2d42', status: 'released', link: 'https://s1lv3rplum.github.io/Mega-Ninja/', boards: false, maxScore: 0, ticketsPerPoint: 0, scoreOrder: 'high' },
   { id: 'flappy-nugget', slot: 13, year: 2013, name: 'Flappy Nugget', era: '2013 mobile', building: 'Tower of french fry pipes', color: '#f5b83d', status: 'released', maxScore: 500, ticketsPerPoint: 2, scoreOrder: 'high' },
   { id: 'aura-maze', slot: 3, year: 1980, name: 'Aura Maze', era: '1980 arcade', building: 'Glowing arcade cabinet', color: '#3d6bff', status: 'released', maxScore: 200000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
-  { id: 'aura-army', slot: 29, year: 2021, name: 'Aura Army', era: '2020s mobile 3D', building: 'Castle gate', color: '#ff5c8a', status: 'coming-soon', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
+  { id: 'aura-army', slot: 29, year: 2021, name: 'Aura Army', era: '2020s mobile 3D', building: 'Castle gate', color: '#ff5c8a', status: 'in-test', maxScore: 3000, ticketsPerPoint: 0.1, scoreOrder: 'high' },
   { id: 'fanum-tax', slot: 6, year: 1985, name: 'Fanum Tax', era: '1980s 8-bit', building: 'Giant fry box', color: '#e8402f', status: 'released', maxScore: 5000, ticketsPerPoint: 1, scoreOrder: 'high' },
   { id: 'splat-art', slot: 15, year: 2003, name: 'Splat Art', era: '2000s Flash game', building: 'Paint-splattered studio', color: '#9b5cff', status: 'in-test', maxScore: 100, ticketsPerPoint: 1.5, scoreOrder: 'high' },
-  { id: 'black-hole-rizz', slot: 34, year: 2024, name: 'Black Hole Rizz', era: 'Modern 3D', building: 'Giant hole with a warning sign', color: '#222244', status: 'coming-soon', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
+  { id: 'black-hole-rizz', slot: 34, year: 2024, name: 'Black Hole Rizz', era: 'Modern 3D', building: 'Giant hole with a warning sign', color: '#222244', status: 'in-test', maxScore: 20000, ticketsPerPoint: 0.12, scoreOrder: 'high' },
   { id: 'nugget-kart', slot: 11, year: 1997, name: 'Nugget Kart', era: '1990s PlayStation', building: 'Racetrack stadium', color: '#2fbf71', status: 'coming-soon', maxScore: 10000, ticketsPerPoint: 0.2, scoreOrder: 'high' },
   { id: 'rizz-reflex', slot: 1, year: 1972, name: 'Rizz Reflex', era: '1970s Pong', building: 'Stage with a spotlight', color: '#ffffff', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.2, scoreOrder: 'low' },
   { id: 'sus-invaders', slot: 2, year: 1978, name: 'Sus Invaders', era: '1978 arcade', building: 'Flying saucer', color: '#3cff6a', status: 'in-test', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
@@ -43,8 +43,8 @@ export const GAMES = [
   { id: 'tower-takeover', slot: 21, year: 2014, name: 'Tower Takeover', era: '2010s mobile strategy', building: 'Three towers with flags', color: '#3d9bff', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.3, scoreOrder: 'high' },
   // Social deduction, 4-8 players, multiplayer only. Score = tasks done + win bonus.
   { id: 'whos-sus', slot: 26, year: 2018, name: "Who's Sus?", era: '2018 social deduction', building: 'Fanum Fry Factory', color: '#d7261e', status: 'coming-soon', maxScore: 40, ticketsPerPoint: 5, scoreOrder: 'high', multiplayer: true, boards: false },
-  // Sandbox: no fail state; tickets come from fun challenges (score = challenges done).
-  { id: 'brain-rot-sandbox', slot: 31, year: 2022, name: 'Brain Rot Sandbox', era: '2020s physics sandbox', building: 'Giant toy box with a trampoline', color: '#3cbf8a', status: 'coming-soon', maxScore: 50, ticketsPerPoint: 20, scoreOrder: 'high' },
+  // Sandbox: no fail state; 10 points per challenge done (5 challenges).
+  { id: 'brain-rot-sandbox', slot: 31, year: 2022, name: 'Brain Rot Sandbox', era: '2020s physics sandbox', building: 'Giant toy box with a trampoline', color: '#3cbf8a', status: 'in-test', maxScore: 50, ticketsPerPoint: 2, scoreOrder: 'high' },
   // Solo against computer players for now. Score = most % of the map owned.
   { id: 'turf-rizz', slot: 24, year: 2016, name: 'Turf Rizz', era: '2010s .io game', building: 'Patchwork turf tower', color: '#ff7a5c', status: 'in-test', maxScore: 100, ticketsPerPoint: 3, scoreOrder: 'high' },
   // Multiplayer, 2 players.

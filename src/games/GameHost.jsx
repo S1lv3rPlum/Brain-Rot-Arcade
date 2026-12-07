@@ -1,24 +1,29 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { gameById } from '../config/games.js';
 import { submitScore, topScores } from '../lib/api.js';
-import FlappyNugget from './flappy-nugget/FlappyNugget.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
-import FanumTax from './fanum-tax/FanumTax.jsx';
-import AuraMaze from './aura-maze/AuraMaze.jsx';
-import SigmaSnake from './sigma-snake/SigmaSnake.jsx';
-import BlockRot from './block-rot/BlockRot.jsx';
-import RizzReflex from './rizz-reflex/RizzReflex.jsx';
-import MewingMemory from './mewing-memory/MewingMemory.jsx';
-import GlowUpSalon from './glow-up-salon/GlowUpSalon.jsx';
-import OhioDodge from './ohio-dodge/OhioDodge.jsx';
-import SusInvaders from './sus-invaders/SusInvaders.jsx';
-import OhioCrossing from './ohio-crossing/OhioCrossing.jsx';
-import AuraFarmer from './aura-farmer/AuraFarmer.jsx';
-import BarrelBrainrot from './barrel-brainrot/BarrelBrainrot.jsx';
-import PopDefense from './pop-defense/PopDefense.jsx';
-import TowerTakeover from './tower-takeover/TowerTakeover.jsx';
-import SplatArt from './splat-art/SplatArt.jsx';
-import TurfRizz from './turf-rizz/TurfRizz.jsx';
+
+// Games load only when a kid opens one, so the arcade starts faster.
+const FlappyNugget = lazy(() => import('./flappy-nugget/FlappyNugget.jsx'));
+const FanumTax = lazy(() => import('./fanum-tax/FanumTax.jsx'));
+const AuraMaze = lazy(() => import('./aura-maze/AuraMaze.jsx'));
+const SigmaSnake = lazy(() => import('./sigma-snake/SigmaSnake.jsx'));
+const BlockRot = lazy(() => import('./block-rot/BlockRot.jsx'));
+const RizzReflex = lazy(() => import('./rizz-reflex/RizzReflex.jsx'));
+const MewingMemory = lazy(() => import('./mewing-memory/MewingMemory.jsx'));
+const GlowUpSalon = lazy(() => import('./glow-up-salon/GlowUpSalon.jsx'));
+const OhioDodge = lazy(() => import('./ohio-dodge/OhioDodge.jsx'));
+const SusInvaders = lazy(() => import('./sus-invaders/SusInvaders.jsx'));
+const OhioCrossing = lazy(() => import('./ohio-crossing/OhioCrossing.jsx'));
+const AuraFarmer = lazy(() => import('./aura-farmer/AuraFarmer.jsx'));
+const BarrelBrainrot = lazy(() => import('./barrel-brainrot/BarrelBrainrot.jsx'));
+const PopDefense = lazy(() => import('./pop-defense/PopDefense.jsx'));
+const TowerTakeover = lazy(() => import('./tower-takeover/TowerTakeover.jsx'));
+const SplatArt = lazy(() => import('./splat-art/SplatArt.jsx'));
+const TurfRizz = lazy(() => import('./turf-rizz/TurfRizz.jsx'));
+const BlackHoleRizz = lazy(() => import('./black-hole-rizz/BlackHoleRizz.jsx'));
+const AuraArmy = lazy(() => import('./aura-army/AuraArmy.jsx'));
+const BrainRotSandbox = lazy(() => import('./brain-rot-sandbox/BrainRotSandbox.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -39,6 +44,9 @@ const GAME_COMPONENTS = {
   'tower-takeover': TowerTakeover,
   'splat-art': SplatArt,
   'turf-rizz': TurfRizz,
+  'black-hole-rizz': BlackHoleRizz,
+  'aura-army': AuraArmy,
+  'brain-rot-sandbox': BrainRotSandbox,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
@@ -109,7 +117,9 @@ export default function GameHost({ gameId, kid, household, onExit }) {
   }
   return (
     <>
-      <Comp key={round} look={kid.character} onEnd={onEnd} />
+      <Suspense fallback={<div className="screen"><PlaceIcon id={game.id} size={96} /><h2>Loading {game.name}…</h2></div>}>
+        <Comp key={round} look={kid.character} onEnd={onEnd} />
+      </Suspense>
       <button className="ghost small" style={{ position: 'fixed', top: 12, left: 12 }} onClick={onExit}>Exit</button>
     </>
   );
