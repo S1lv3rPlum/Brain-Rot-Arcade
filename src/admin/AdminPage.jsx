@@ -6,6 +6,7 @@ import {
   watchSuggestions, setSuggestionStatus, replySuggestion,
 } from '../lib/api.js';
 import { SUGGESTION_TYPES, PRESET_REPLIES, REPLY_MAX_LEN } from '../config/suggestions.js';
+import RenameKid from '../parent/RenameKid.jsx';
 
 function Requests() {
   const [rows, setRows] = useState([]);
@@ -47,7 +48,7 @@ function Players() {
               <tbody>
                 {h.kids.map((k) => (
                   <tr key={k.id}>
-                    <td>{k.nickname}</td>
+                    <td><div>{k.nickname}</div><RenameKid kid={k} household={h.id} onDone={load} /></td>
                     <td>{k.tickets ?? 0}</td>
                     <td><input type="checkbox" checked={!!k.beta} style={{ width: 24, height: 24 }}
                       onChange={async (e) => { await adminSetKid({ household: h.id, kidId: k.id, beta: e.target.checked }); load(); }} /></td>

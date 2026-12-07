@@ -427,6 +427,11 @@ function demoBuy(kid, itemIds, setId) {
 }
 
 export const addKid = (nickname) => (DEMO ? Promise.resolve({ ok: true }) : call('addKid', { nickname }));
+// Parents rename their own kids; the admin passes a household to rename anyone.
+export async function renameKid({ household, kidId, nickname }) {
+  if (DEMO) { saveDemoKids(demoKids().map((k) => (k.id === kidId ? { ...k, nickname: nickname.trim() } : k))); return { ok: true }; }
+  return call('renameKid', { household, kidId, nickname });
+}
 export const approvePairing = (code) => (DEMO ? Promise.resolve({ ok: true }) : call('approvePairing', { code }));
 export const parentSignOut = () => (DEMO ? Promise.resolve() : signOut(auth));
 
