@@ -32,6 +32,14 @@ export const PLACE_ICONS = {
     <ellipse cx="32" cy="38" rx="17" ry="7" fill="#1b0b3a"/>
     <rect x="22" y="12" width="9" height="16" fill="#fff4e0" ${OUT}/><rect x="36" y="18" width="7" height="10" fill="#ff8a3d" ${OUT}/>
     <path d="M14 22l4 4 M50 14l-4 4" ${OUT}/>`,
+  'brain-rot-sandbox': `
+    <rect x="10" y="44" width="44" height="8" rx="4" fill="#3cbf8a" ${OUT}/>
+    <path d="M16 52v6 M48 52v6" ${OUT}/>
+    <path d="M24 10c6-2 12 2 11 8 0 6-4 10-10 10s-9-4-8-10c0-4 3-7 7-8z" fill="#e0a043" ${OUT}/>
+    <circle cx="23" cy="18" r="2" fill="#1b0b3a"/><circle cx="30" cy="17" r="2" fill="#1b0b3a"/>
+    <path d="M14 22l-6-4 M35 20l7-4 M20 28l-4 8 M30 28l4 8" ${OUT}/>
+    <ellipse cx="46" cy="14" rx="6" ry="7" fill="#ff5c8a" ${OUT}/><path d="M46 21v10" stroke="#1b0b3a" stroke-width="2"/>
+    <path d="M12 38c4-3 8-3 12 0" fill="none" stroke="#fff4e0" stroke-width="3"/>`,
   'turf-rizz': `
     <rect x="8" y="8" width="48" height="48" rx="6" fill="#fff4e0" ${OUT}/>
     <path d="M8 30h18v-8h14v18H22v16H14a6 6 0 0 1-6-6z" fill="#ff7a5c" ${OUT}/>
