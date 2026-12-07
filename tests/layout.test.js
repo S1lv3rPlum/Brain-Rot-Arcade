@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shopSpots, gameSpots, houseSpots, lotSpot, MAX_LOTS, PATH_WIDTH, PLAZA, ROADS, WORLD_RADIUS } from '../src/world/layout.js';
+import { shopSpots, gameSpots, houseSpots, lotSpot, MAX_LOTS, PATH_WIDTH, PLAZA, ROADS, WORLD_RADIUS, GAME_SLOTS } from '../src/world/layout.js';
 import { GAMES } from '../src/config/games.js';
 
 const all = () => [
@@ -9,11 +9,14 @@ const all = () => [
 ];
 
 describe('map layout', () => {
-  it('puts every game in a fixed era-ordered spot', () => {
+  it('gives every ring game its own fixed slot', () => {
+    const ring = GAMES.filter((g) => g.onRing !== false);
+    const slots = ring.map((g) => g.slot);
+    expect(slots.every((s) => Number.isInteger(s) && s >= 0 && s < GAME_SLOTS)).toBe(true);
+    expect(new Set(slots).size).toBe(slots.length);
     const spots = gameSpots();
-    expect(spots).toHaveLength(GAMES.filter((g) => g.onRing !== false).length);
-    const years = spots.map((s) => s.game.year);
-    expect(years).toEqual([...years].sort((a, b) => a - b));
+    expect(spots).toHaveLength(GAME_SLOTS);
+    expect(spots.filter((s) => s.game)).toHaveLength(ring.length);
   });
 
   it('never overlaps buildings', () => {

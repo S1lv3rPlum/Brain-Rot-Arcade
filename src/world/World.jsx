@@ -138,7 +138,7 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
   return (
     <>
       <color attach="background" args={['#8fd3ff']} />
-      <fog attach="fog" args={['#8fd3ff', 45, 95]} />
+      <fog attach="fog" args={['#8fd3ff', 55, 120]} />
       <hemisphereLight args={['#ffffff', '#5a8a3a', 0.9]} />
       <directionalLight ref={sun} target={sunTarget} position={[15, 25, 10]} intensity={1.4} castShadow shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-30} shadow-camera-right={30} shadow-camera-top={30} shadow-camera-bottom={-30} />
@@ -356,7 +356,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const buildings = useMemo(() => [
     ...shopSpots().map((s) => ({ ...s, state: s.shop.status })),
     ...gameSpots().map((g) => {
-      const st = buildingState(g.game, { isBeta: kid.beta });
+      const st = g.game ? buildingState(g.game, { isBeta: kid.beta }) : 'none';
       return { ...g, state: st === 'none' ? 'future' : st };
     }),
     // Hidden players' houses show as plain default houses.

@@ -58,13 +58,37 @@ function GameHall({ color, test }) {
   );
 }
 
-// Empty lot for a future game: a little sign on a dirt pad.
+// "Future game!" sign, drawn once and shared by every empty lot.
+let futureSign;
+function futureSignTexture() {
+  if (futureSign) return futureSign;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f3e6c4';
+  g.fillRect(0, 0, 256, 128);
+  g.fillStyle = '#5a3a1a';
+  g.textAlign = 'center';
+  g.font = '900 44px "Lilita One", Arial, sans-serif';
+  g.fillText('FUTURE', 128, 56);
+  g.fillText('GAME!', 128, 104);
+  futureSign = new THREE.CanvasTexture(c);
+  futureSign.colorSpace = THREE.SRGBColorSpace;
+  return futureSign;
+}
+
+// Empty lot for a future game: a sign and a few cones on a dirt pad.
 function FutureLot() {
   return (
     <group>
       <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><circleGeometry args={[2.6, 20]} /><meshStandardMaterial color="#b89a6a" /></mesh>
-      <mesh position={[0, 0.6, 1.6]}><boxGeometry args={[0.12, 1.2, 0.12]} /><meshStandardMaterial color="#7a5a2a" /></mesh>
-      <mesh position={[0, 1.25, 1.6]}><boxGeometry args={[1.3, 0.6, 0.08]} /><meshStandardMaterial color="#f3e6c4" /></mesh>
+      <mesh position={[0, 0.7, 1.6]}><boxGeometry args={[0.12, 1.4, 0.12]} /><meshStandardMaterial color="#7a5a2a" /></mesh>
+      <mesh position={[0, 1.5, 1.6]}><boxGeometry args={[1.8, 0.9, 0.08]} /><meshStandardMaterial color="#f3e6c4" /></mesh>
+      <mesh position={[0, 1.5, 1.645]}><planeGeometry args={[1.7, 0.85]} /><meshStandardMaterial map={futureSignTexture()} /></mesh>
+      {[[-1.6, 0.6], [1.6, 0.6], [-1.2, -1.4], [1.2, -1.4]].map(([x, z]) => (
+        <mesh key={`${x}${z}`} position={[x, 0.3, z]}><coneGeometry args={[0.22, 0.6, 10]} /><meshStandardMaterial color="#ff7a1a" /></mesh>
+      ))}
     </group>
   );
 }
@@ -123,7 +147,7 @@ export default function Building({ spot, mine }) {
   else if (spot.kind === 'shop') body = <Shop color={spot.shop.color} id={spot.shop.id} />;
   else body = <GameHall color={spot.game.color} test={spot.state === 'test'} />;
   const showSign = spot.kind !== 'house' && spot.state !== 'future';
-  const color = spot.kind === 'game' ? spot.game.color : spot.shop?.color;
+  const color = spot.kind === 'game' ? spot.game?.color : spot.shop?.color;
   const signAt = spot.id === 'event-stage' ? [3.8, 0, 1.2] : [2.9, 0, 2.9];
   return (
     <group position={[spot.x, 0, spot.z]} rotation={[0, spot.rot, 0]}>
