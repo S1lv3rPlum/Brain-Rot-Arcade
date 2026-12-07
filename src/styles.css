@@ -167,6 +167,9 @@ button.round { display: inline-flex; align-items: center; justify-content: cente
 .sandbox-canvas { flex: 1; min-height: 0; width: 100%; object-fit: contain; touch-action: none; }
 .sandbox-tools { display: flex; gap: 6px; overflow-x: auto; padding: 8px 8px max(10px, env(safe-area-inset-bottom)); flex: none; }
 .sandbox-tools .chip { flex: none; }
+.kart-item { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 12px; width: 72px; height: 72px; border-radius: 18px; background: rgba(27,22,34,.7); border: 3px solid #ffcc33; display: grid; place-items: center; font-size: 40px; }
+.kart-controls { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; justify-content: space-between; padding: 0 14px; }
+.kart-controls .game-btn { flex: none; width: 84px; height: 84px; max-width: none; }
 .toast { position: absolute; top: 140px; left: 50%; transform: translateX(-50%); background: var(--mint); color: #003322; padding: 10px 18px; border-radius: 16px; font-weight: 800; }
 
 /* Aura Maze: maze beside the arrows in landscape, above them in portrait */

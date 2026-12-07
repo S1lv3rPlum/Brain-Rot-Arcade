@@ -24,6 +24,9 @@ const TurfRizz = lazy(() => import('./turf-rizz/TurfRizz.jsx'));
 const BlackHoleRizz = lazy(() => import('./black-hole-rizz/BlackHoleRizz.jsx'));
 const AuraArmy = lazy(() => import('./aura-army/AuraArmy.jsx'));
 const BrainRotSandbox = lazy(() => import('./brain-rot-sandbox/BrainRotSandbox.jsx'));
+const CatBurglar = lazy(() => import('./cat-burglar/CatBurglar.jsx'));
+const BrainRotSnap = lazy(() => import('./brain-rot-snap/BrainRotSnap.jsx'));
+const NuggetKart = lazy(() => import('./nugget-kart/NuggetKart.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -47,6 +50,9 @@ const GAME_COMPONENTS = {
   'black-hole-rizz': BlackHoleRizz,
   'aura-army': AuraArmy,
   'brain-rot-sandbox': BrainRotSandbox,
+  'cat-burglar': CatBurglar,
+  'brain-rot-snap': BrainRotSnap,
+  'nugget-kart': NuggetKart,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
