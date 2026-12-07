@@ -14,6 +14,8 @@ import { EMOTES, auraLevel, PARTY_DANCE_SECONDS, kidPartyBlock } from '../config
 import { dayKey } from '../lib/periods.js';
 import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest, startKidParty, authMessage } from '../lib/api.js';
 import { fullHouse } from '../config/home.js';
+import { unreadMail } from '../config/suggestions.js';
+import { SuggestionBox, Mailbox } from '../screens/SuggestionBox.jsx';
 import { STARTER_QUESTS, QUEST_BONUS, questById, questsDone, allQuestsDone } from '../config/quests.js';
 import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
@@ -24,12 +26,14 @@ const SPEED = 7;
 const CAM_HEIGHT = 11;
 const CAM_BACK = 10;
 const STALE_MS = 60000;
+// The Suggestion Box sits on the plaza, just right of where kids spawn.
+const SUGGESTION_SPOT = { x: 4.2, z: 2.6 };
 const BUBBLE_MS = 4000;
 
 // Where you were when you went into a game or shop, so you come back there.
 let lastSpot = null;
 
-function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId }) {
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag }) {
   const stage = useMemo(() => stageSpot(), []);
   const wasOnStage = useRef(false);
   const yaw = useRef(camYaw.current);
@@ -168,7 +172,7 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
       {/* plaza fountain */}
       <mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[1.6, 1.8, 0.8, 16]} /><meshStandardMaterial color="#d8d2e8" /></mesh>
       <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[1.35, 1.35, 0.05, 16]} /><meshStandardMaterial color="#4fb8ff" emissive="#123a66" /></mesh>
-      {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} />)}
+      {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} mailFlag={b.owner?.id === kidId && mailFlag} />)}
       <group ref={player}>
         <Character look={look} outfit={outfit} bounce={1} emote={myEmote} movingRef={me} />
         {champId === kidId && <ChampCrown />}
@@ -220,17 +224,20 @@ function Others({ others, stage, champId }) {
 }
 
 function promptTitle(spot, kidId) {
+  if (spot.kind === 'box') return 'Suggestion Box';
   if (spot.kind === 'game') return spot.game.name;
   if (spot.kind === 'shop') return spot.shop.name;
   return spot.owner.id === kidId ? 'Your house' : `${spot.owner.nickname}'s house`;
 }
 
 function promptText(spot) {
+  if (spot.kind === 'box') return 'Send game ideas and feedback · Tap Enter';
   if (spot.state === 'construction') return 'Under construction. Coming soon!';
+  if (spot.game?.link) return `${spot.game.era} · Tap Play to open it`;
   if (spot.kind === 'game') return `${spot.game.era}${spot.state === 'test' ? ' · In test' : ''}`;
   if (spot.shop?.id === 'event-stage') return 'Hop up on the stage and dance!';
   if (spot.kind === 'shop') return spot.state === 'open' ? `${spot.shop.sells} · Tap Enter` : `${spot.shop.sells} · Opening soon!`;
-  if (spot.owner.id === spot.me) return 'Tap Enter to go home';
+  if (spot.owner.id === spot.me) return spot.mail ? "You've got mail! Tap Enter to go home" : 'Tap Enter to go home';
   if (spot.owner.hidden) return 'Hidden player';
   if (spot.owner.doorLocked) return 'Door locked';
   if (spot.owner.house?.keepOut?.includes(spot.me)) return "Can't visit right now";
@@ -353,12 +360,14 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     }
   }, [players]);
   const hidden = useMemo(() => new Set(kid.hidden || []), [kid.hidden]);
+  const mailFlag = unreadMail(kid);
   const buildings = useMemo(() => [
     ...shopSpots().map((s) => ({ ...s, state: s.shop.status })),
     ...gameSpots().map((g) => {
       const st = g.game ? buildingState(g.game, { isBeta: kid.beta }) : 'none';
       return { ...g, state: st === 'none' ? 'future' : st };
     }),
+    { id: 'suggestion-box', kind: 'box', ...SUGGESTION_SPOT, rot: -0.5, r: 0.9, state: 'open' },
     // Hidden players' houses show as plain default houses.
     ...houseSpots(players).map((h) => (hidden.has(h.owner.id) ? { ...h, owner: { id: h.owner.id, nickname: 'Neighbor', hidden: true } } : h)),
   ], [kid.beta, players, hidden]);
@@ -442,7 +451,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const canPlay = near?.kind === 'game' && (near.state === 'open' || near.state === 'test');
   const houseOpen = near?.kind === 'house' && !hidden.has(near.owner.id)
     && (near.owner.id === kid.id || (!near.owner.doorLocked && !near.owner.house?.keepOut?.includes(kid.id)));
-  const canEnter = (near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage') || houseOpen;
+  const canEnter = (near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage') || houseOpen || near?.kind === 'box';
   const coachStep = COACH_STEPS[coach];
 
   return (
@@ -460,7 +469,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     >
       <Canvas shadows camera={{ fov: 45, position: [me.current.x, 11, me.current.z + 10] }} dpr={[1, 1.75]}>
         <Scene look={kid.character} outfit={kid.outfit} input={input} me={me} others={others} buildings={buildings}
-          onNear={setNear} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} camYaw={camYaw}
+          onNear={setNear} mailFlag={mailFlag} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} camYaw={camYaw}
           onStageChange={setOnStageNow} partyOn={!!party} champId={champId} />
       </Canvas>
 
@@ -532,7 +541,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
               {near.kind !== 'house' && <PlaceIcon id={near.id} size={34} />}
               {promptTitle(near, kid.id)}
             </div>
-            <div className="small">{promptText({ ...near, me: kid.id })}</div>
+            <div className="small">{promptText({ ...near, me: kid.id, mail: mailFlag })}</div>
           </div>
         )}
 
@@ -545,6 +554,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <button className="play-btn" disabled={!canPlay && !canEnter}
             onClick={() => {
               sfx.win();
+              if (near.kind === 'box') { setSheet('suggest'); return; }
+              if (near.game?.link) { window.open(near.game.link, '_blank', 'noopener'); return; }
               if (houseOpen) { onEnterHouse(near.owner.id); return; }
               if (canEnter) { onEnterShop(near.shop.id); return; }
               advanceCoach('play');
@@ -585,10 +596,14 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
             <button className="chip icon-label" onClick={() => { setSheet(null); onEditCharacter(); }}><UiIcon name="look" size={22} />Change my look</button>
             <button className="chip icon-label" onClick={() => { setMuted(!muted); setMute(!muted); }}><UiIcon name={muted ? 'sound' : 'mute'} size={22} />{muted ? 'Sound on' : 'Mute'}</button>
+            <button className="chip icon-label" onClick={() => setSheet('suggest')}><span style={{ fontSize: 20 }}>💡</span>Suggestion Box</button>
+            <button className="chip icon-label" onClick={() => setSheet('mail')}><span style={{ fontSize: 20 }}>📬</span>Mailbox{mailFlag ? ` (${mailFlag} new)` : ''}</button>
             <button className="chip icon-label" onClick={() => { setSheet(null); onSwitchPlayer(); }}><UiIcon name="switchPlayer" size={22} />Switch player</button>
             <button className="chip icon-label" onClick={() => setSheet(null)}><UiIcon name="close" size={22} />Close</button>
           </div>
         )}
+        {sheet === 'suggest' && <SuggestionBox kid={kid} onClose={() => setSheet(null)} />}
+        {sheet === 'mail' && <Mailbox kid={kid} household={household} onClose={() => setSheet(null)} />}
         {sheet?.player && (
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
             <div style={{ width: '100%', textAlign: 'center' }} className="title">{looks.current[sheet.player]?.nickname || 'Friend'}</div>

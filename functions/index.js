@@ -14,6 +14,7 @@ import { checkNickname } from './shared/slang.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 import { finishQuest, questById } from './shared/quests.js';
 import { homeItem, checkHomeBuy } from './shared/home.js';
+import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP, REPLY_MAX_LEN } from './shared/suggestions.js';
 
 initializeApp();
 const db = getFirestore();
@@ -310,6 +311,52 @@ export const buyHomeItem = onCall(async (req) => {
       return { ok: true };
     }
     return finishPurchase(tx, ref, kid, [item.key], verdict.cost);
+  });
+});
+
+// Suggestion Box: kids send ideas and feedback (5 a day); only Renee reads them.
+export const sendSuggestion = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const { kidId, type, text } = req.data || {};
+  const problem = checkSuggestion(type, text);
+  if (problem) throw new HttpsError('invalid-argument', problem);
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(kidRef);
+    if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
+    const kid = snap.data();
+    const today = dayKey();
+    const count = kid.suggestDay === today ? kid.suggestCount || 0 : 0;
+    if (count >= SUGGESTIONS_PER_DAY) throw new HttpsError('resource-exhausted', `That's ${SUGGESTIONS_PER_DAY} for today. Send more tomorrow!`);
+    tx.update(kidRef, { suggestDay: today, suggestCount: count + 1 });
+    tx.set(db.collection('suggestions').doc(), {
+      kidId, household, nickname: kid.nickname, type, text: String(text).trim(),
+      status: 'new', createdAt: Timestamp.now(),
+    });
+    return { ok: true, left: SUGGESTIONS_PER_DAY - count - 1 };
+  });
+});
+
+// Renee replies; the reply lands in the kid's house mailbox.
+export const replySuggestion = onCall(async (req) => {
+  requireAdmin(req);
+  const { id, reply } = req.data || {};
+  const text = String(reply || '').trim().slice(0, REPLY_MAX_LEN);
+  if (!text) throw new HttpsError('invalid-argument', 'Write a reply first');
+  const ref = db.doc(`suggestions/${id}`);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError('not-found', 'Suggestion not found');
+    const s = snap.data();
+    const kidRef = db.doc(`households/${s.household}/kids/${s.kidId}`);
+    const kidSnap = await tx.get(kidRef);
+    const now = Date.now();
+    tx.update(ref, { reply: text, repliedAt: Timestamp.now(), status: 'done' });
+    if (kidSnap.exists) {
+      const mail = [...(kidSnap.data().mail || []), { id, type: s.type, text: s.text.slice(0, 120), reply: text, at: now }].slice(-MAIL_KEEP);
+      tx.update(kidRef, { mail });
+    }
+    return { ok: true };
   });
 });
 

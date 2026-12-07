@@ -15,6 +15,8 @@ import {
 import { TROPHIES, EMOTES } from '../config/catalog.js';
 import { watchPlayer, updateKid, joinPresence, watchPresence, getPlayer } from '../lib/api.js';
 import { sfx } from '../lib/sound.js';
+import { unreadMail } from '../config/suggestions.js';
+import { Mailbox } from '../screens/SuggestionBox.jsx';
 
 const HALF = (ROOM_TILES * TILE) / 2;
 const WALL_H = 3.4;
@@ -337,6 +339,11 @@ export default function HouseScreen({ ownerId, kid, household, onExit }) {
               </button>
             </>
           )}
+          {mine && (
+            <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('mail')}>
+              📬 Mail{unreadMail(kid) ? ` (${unreadMail(kid)} new)` : ''}
+            </button>
+          )}
           {visitors.length > 0 && (
             <span className="pill small">Here: {visitors.map((id) => looks.current[id]?.nickname || 'Friend').join(', ')}</span>
           )}
@@ -358,6 +365,7 @@ export default function HouseScreen({ ownerId, kid, household, onExit }) {
             {EMOTES.map((e, i) => <button key={e} className="chip icon-label" onClick={() => doEmote(i)}><UiIcon name={e} size={22} />{e}</button>)}
           </div>
         )}
+        {sheet === 'mail' && <Mailbox kid={kid} household={household} onClose={() => setSheet(null)} />}
         {sheet === 'shelf' && (
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
             <div className="title" style={{ width: '100%', textAlign: 'center' }}>Trophy shelf</div>

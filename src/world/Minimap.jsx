@@ -37,6 +37,7 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
             g.fillRect(bx - 2.5, bz - 2.5, 5, 5);
             continue;
           }
+          if (b.kind === 'box') continue; // the Suggestion Box is too small for the map
           const color = b.kind === 'shop' ? b.shop.color : b.game.color;
           const open = b.state === 'open' || b.state === 'test';
           if (open) {
