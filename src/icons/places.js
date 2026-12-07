@@ -65,6 +65,18 @@ export const PLACE_ICONS = {
     <path d="M14 22l-6-4 M35 20l7-4 M20 28l-4 8 M30 28l4 8" ${OUT}/>
     <ellipse cx="46" cy="14" rx="6" ry="7" fill="#ff5c8a" ${OUT}/><path d="M46 21v10" stroke="#1b0b3a" stroke-width="2"/>
     <path d="M12 38c4-3 8-3 12 0" fill="none" stroke="#fff4e0" stroke-width="3"/>`,
+  'mega-ninja': `
+    <circle cx="32" cy="32" r="20" fill="#2b2d42" ${OUT}/>
+    <path d="M14 28h36v10H14z" fill="#fff4e0" ${OUT}/>
+    <circle cx="25" cy="33" r="3" fill="#1b0b3a"/><circle cx="39" cy="33" r="3" fill="#1b0b3a"/>
+    <path d="M16 22h32" stroke="#d7261e" stroke-width="5"/>
+    <path d="M48 20l9-5v8z M48 24l9 3-6 6z" fill="#d7261e" ${OUT}/>`,
+  'suggestion-box': `
+    <path d="M14 30a12 12 0 0 1 12-12h12a12 12 0 0 1 12 12v16H14z" fill="#3d6bff" ${OUT}/>
+    <path d="M22 32h20" stroke="#1b0b3a" stroke-width="4"/>
+    <path d="M30 46v12h4V46" fill="#555" ${OUT}/>
+    <path d="M50 22v-10h6v6h-6" fill="#ffcc33" ${OUT}/>
+    <path d="M22 14l-4-4 M42 14l4-4 M32 10V5" stroke="#ffcc33" stroke-width="3"/>`,
   'turf-rizz': `
     <rect x="8" y="8" width="48" height="48" rx="6" fill="#fff4e0" ${OUT}/>
     <path d="M8 30h18v-8h14v18H22v16H14a6 6 0 0 1-6-6z" fill="#ff7a5c" ${OUT}/>

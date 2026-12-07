@@ -12,9 +12,12 @@
 // show as "Future game" lots). `year` is the era the game is styled after.
 // `multiplayer`: played in a room with friends. `boards: false`: no leaderboard
 // (multiplayer points are for playing and winning). `onRing: false`: no building.
+// `link`: opens another website in a new tab instead of a game here.
 // `scoreOrder`: 'high' = bigger is better, 'low' = smaller is better (reaction time).
 
 export const GAMES = [
+  // Renee's own game on its own website: the building opens it in a new tab.
+  { id: 'mega-ninja', slot: 17, year: 1990, name: 'Mega-Ninja', era: "Renee's ninja adventure", building: 'Ninja dojo', color: '#2b2d42', status: 'released', link: 'https://s1lv3rplum.github.io/Mega-Ninja/', boards: false, maxScore: 0, ticketsPerPoint: 0, scoreOrder: 'high' },
   { id: 'flappy-nugget', slot: 13, year: 2013, name: 'Flappy Nugget', era: '2013 mobile', building: 'Tower of french fry pipes', color: '#f5b83d', status: 'released', maxScore: 500, ticketsPerPoint: 2, scoreOrder: 'high' },
   { id: 'aura-maze', slot: 3, year: 1980, name: 'Aura Maze', era: '1980 arcade', building: 'Glowing arcade cabinet', color: '#3d6bff', status: 'released', maxScore: 200000, ticketsPerPoint: 0.02, scoreOrder: 'high' },
   { id: 'aura-army', slot: 29, year: 2021, name: 'Aura Army', era: '2020s mobile 3D', building: 'Castle gate', color: '#ff5c8a', status: 'coming-soon', maxScore: 100000, ticketsPerPoint: 0.02, scoreOrder: 'high' },

@@ -3,7 +3,9 @@ import SignInPanel from '../parent/SignInPanel.jsx';
 import {
   watchSession, finishParentLink, claimAdmin, authMessage, refreshClaims, watchRequests, approveParent,
   listHouseholds, adminSetKid, adminSetBan, watchConfig, saveConfig, listReports,
+  watchSuggestions, setSuggestionStatus, replySuggestion,
 } from '../lib/api.js';
+import { SUGGESTION_TYPES, PRESET_REPLIES, REPLY_MAX_LEN } from '../config/suggestions.js';
 
 function Requests() {
   const [rows, setRows] = useState([]);
@@ -173,6 +175,67 @@ function DanceParty() {
   );
 }
 
+function SuggestionRow({ s }) {
+  const [custom, setCustom] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const type = SUGGESTION_TYPES.find((t) => t.id === s.type);
+  const reply = async (text) => {
+    setBusy(true);
+    setErr('');
+    try { await replySuggestion(s.id, text); setCustom(''); } catch (e) { setErr(authMessage(e)); } finally { setBusy(false); }
+  };
+  return (
+    <div style={{ padding: '12px 0', borderBottom: '1px solid rgba(255,255,255,.1)', opacity: s.status === 'done' && s.reply ? 0.75 : 1 }}>
+      <div className="row" style={{ justifyContent: 'space-between' }}>
+        <b>{type?.icon} {s.nickname} <span className="muted small">· {type?.name} · {new Date(s.createdAt).toLocaleString()}</span></b>
+        <span className="row" style={{ gap: 6 }}>
+          {['new', 'read', 'done'].map((st) => (
+            <button key={st} className={`small ${s.status === st ? '' : 'secondary'}`} onClick={() => setSuggestionStatus(s.id, st)}>
+              {st === 'new' ? 'New' : st === 'read' ? 'Read' : 'Done'}
+            </button>
+          ))}
+        </span>
+      </div>
+      <p style={{ margin: '6px 0', whiteSpace: 'pre-wrap' }}>{s.text}</p>
+      {s.reply ? <p className="muted small" style={{ margin: 0 }}>You replied: “{s.reply}”</p> : (
+        <div>
+          <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+            {PRESET_REPLIES.map((r) => <button key={r} className="small secondary" disabled={busy} onClick={() => reply(r)}>{r}</button>)}
+          </div>
+          <div className="row" style={{ gap: 6, marginTop: 6 }}>
+            <input value={custom} maxLength={REPLY_MAX_LEN} placeholder="Or write your own reply" onChange={(e) => setCustom(e.target.value)} style={{ flex: 1 }} />
+            <button className="small" disabled={busy || !custom.trim()} onClick={() => reply(custom)}>Reply</button>
+          </div>
+          {err && <p className="error small">{err}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Suggestions() {
+  const [rows, setRows] = useState([]);
+  const [type, setType] = useState('all');
+  const [hideDone, setHideDone] = useState(true);
+  useEffect(() => watchSuggestions(setRows), []);
+  const fresh = rows.filter((s) => s.status === 'new').length;
+  const shown = rows.filter((s) => (type === 'all' || s.type === type) && (!hideDone || s.status !== 'done'));
+  return (
+    <div className="panel">
+      <h2>Suggestion Box {fresh > 0 && <span className="pill" style={{ background: 'var(--gum)' }}>{fresh} new</span>}</h2>
+      <p className="muted small">Replies show up in the kid's house mailbox.</p>
+      <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+        <button className={`small ${type === 'all' ? '' : 'secondary'}`} onClick={() => setType('all')}>All</button>
+        {SUGGESTION_TYPES.map((t) => <button key={t.id} className={`small ${type === t.id ? '' : 'secondary'}`} onClick={() => setType(t.id)}>{t.icon} {t.name}</button>)}
+        <label className="row small" style={{ gap: 6, marginLeft: 8 }}><input type="checkbox" checked={hideDone} onChange={(e) => setHideDone(e.target.checked)} /> Hide done</label>
+      </div>
+      {shown.length === 0 && <p className="muted">Nothing here.</p>}
+      {shown.map((s) => <SuggestionRow key={s.id} s={s} />)}
+    </div>
+  );
+}
+
 function Reports() {
   const [rows, setRows] = useState([]);
   useEffect(() => { listReports().then(setRows); }, []);
@@ -217,6 +280,7 @@ export default function AdminPage() {
     <div className="admin-screen">
       <div className="panel"><h1 style={{ fontSize: 40 }}>Admin dashboard</h1></div>
       <Requests />
+      <Suggestions />
       <DanceParty />
       <Players />
       <Reports />

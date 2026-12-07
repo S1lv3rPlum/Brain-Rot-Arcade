@@ -19,6 +19,7 @@ import { periodKeys, weekKey, dayKey } from './periods.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
 import { finishQuest, questById } from '../config/quests.js';
 import { homeItem, checkHomeBuy } from '../config/home.js';
+import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP } from '../config/suggestions.js';
 
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
 
@@ -451,6 +452,53 @@ export async function listHouseholds() {
     const kids = await getDocs(collection(db, 'households', h.id, 'kids'));
     return { id: h.id, ...h.data(), kids: kids.docs.map((k) => ({ id: k.id, ...k.data() })) };
   }));
+}
+
+// ---------- Suggestion Box ----------
+export async function sendSuggestion(kid, type, text) {
+  const problem = checkSuggestion(type, text);
+  if (problem) throw new Error(problem);
+  if (DEMO) {
+    const today = dayKey();
+    const me = demoKids().find((k) => k.id === kid.id);
+    const count = me.suggestDay === today ? me.suggestCount || 0 : 0;
+    if (count >= SUGGESTIONS_PER_DAY) throw new Error(`That's ${SUGGESTIONS_PER_DAY} for today. Send more tomorrow!`);
+    saveDemoKids(demoKids().map((k) => (k.id === kid.id ? { ...k, suggestDay: today, suggestCount: count + 1 } : k)));
+    const list = load('bra.demoSuggestions', []);
+    save('bra.demoSuggestions', [{ id: `s${Date.now()}`, kidId: kid.id, household: 'demo-household', nickname: kid.nickname, type, text: text.trim(), status: 'new', createdAt: Date.now() }, ...list]);
+    return { ok: true, left: SUGGESTIONS_PER_DAY - count - 1 };
+  }
+  return call('sendSuggestion', { kidId: kid.id, type, text });
+}
+
+// Admin: newest first, kept live.
+export function watchSuggestions(cb) {
+  const ms = (t) => (typeof t === 'number' ? t : t?.toMillis?.() || 0);
+  if (DEMO) {
+    const send = () => cb(load('bra.demoSuggestions', []));
+    send();
+    const t = setInterval(send, 1000);
+    return () => clearInterval(t);
+  }
+  const q = query(collection(db, 'suggestions'), orderBy('createdAt', 'desc'), limit(200));
+  return onSnapshot(q, (s) => cb(s.docs.map((d) => ({ id: d.id, ...d.data(), createdAt: ms(d.data().createdAt) }))), () => cb([]));
+}
+
+export async function setSuggestionStatus(id, status) {
+  if (DEMO) { save('bra.demoSuggestions', load('bra.demoSuggestions', []).map((s) => (s.id === id ? { ...s, status } : s))); return; }
+  await updateDoc(doc(db, 'suggestions', id), { status });
+}
+
+export async function replySuggestion(id, reply) {
+  if (DEMO) {
+    const list = load('bra.demoSuggestions', []);
+    const s = list.find((x) => x.id === id);
+    save('bra.demoSuggestions', list.map((x) => (x.id === id ? { ...x, reply, status: 'done' } : x)));
+    saveDemoKids(demoKids().map((k) => (k.id === s.kidId
+      ? { ...k, mail: [...(k.mail || []), { id, type: s.type, text: s.text.slice(0, 120), reply, at: Date.now() }].slice(-MAIL_KEEP) } : k)));
+    return { ok: true };
+  }
+  return call('replySuggestion', { id, reply });
 }
 
 export async function listReports() {

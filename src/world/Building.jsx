@@ -128,20 +128,36 @@ function Shop({ color, id }) {
   );
 }
 
-function House({ owner, mine }) {
+function House({ owner, mine, mailFlag }) {
   return (
     <group>
-      <HouseExterior house={owner?.house} color={owner?.character?.color} locked={!!owner?.doorLocked} />
+      <HouseExterior house={owner?.house} color={owner?.character?.color} locked={!!owner?.doorLocked} mailFlag={mailFlag} />
       {/* a gold star over your own house so you can find it */}
       {mine && <mesh position={[0, 0.05, 3.6]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.35, 5]} /><meshBasicMaterial color="#ffcc33" /></mesh>}
     </group>
   );
 }
 
-export default function Building({ spot, mine }) {
+// The plaza Suggestion Box: a big friendly mailbox with a lightbulb on top.
+function SuggestionBoxModel() {
+  return (
+    <group>
+      <mesh position={[0, 0.5, 0]} castShadow><boxGeometry args={[0.2, 1, 0.2]} /><meshStandardMaterial color="#555" /></mesh>
+      <mesh position={[0, 1.35, 0]} castShadow><boxGeometry args={[1.2, 0.8, 0.9]} /><meshStandardMaterial color="#3d6bff" flatShading /></mesh>
+      <mesh position={[0, 1.75, 0]} rotation={[Math.PI / 2, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.45, 0.45, 1.2, 16, 1, false, 0, Math.PI]} /><meshStandardMaterial color="#3d6bff" flatShading /></mesh>
+      <mesh position={[0, 1.45, 0.46]}><boxGeometry args={[0.7, 0.1, 0.02]} /><meshStandardMaterial color="#1b0b3a" /></mesh>
+      <mesh position={[0.65, 1.55, 0.1]}><boxGeometry args={[0.06, 0.6, 0.12]} /><meshStandardMaterial color="#ffcc33" /></mesh>
+      <mesh position={[0, 2.55, 0]}><sphereGeometry args={[0.28, 14, 10]} /><meshStandardMaterial color="#fff6b0" emissive="#ffdd33" emissiveIntensity={0.9} /></mesh>
+      <mesh position={[0, 2.25, 0]}><cylinderGeometry args={[0.12, 0.14, 0.18, 10]} /><meshStandardMaterial color="#999" metalness={0.6} /></mesh>
+    </group>
+  );
+}
+
+export default function Building({ spot, mine, mailFlag }) {
   if (spot.state === 'none') return null;
+  if (spot.kind === 'box') return <group position={[spot.x, 0, spot.z]} rotation={[0, spot.rot, 0]}><SuggestionBoxModel /></group>;
   let body;
-  if (spot.kind === 'house') body = <House owner={spot.owner} mine={mine} />;
+  if (spot.kind === 'house') body = <House owner={spot.owner} mine={mine} mailFlag={mailFlag} />;
   else if (spot.state === 'future') body = <FutureLot />;
   else if (spot.state === 'construction') body = <Scaffold color={spot.kind === 'game' ? spot.game.color : spot.shop.color} />;
   else if (spot.kind === 'shop') body = <Shop color={spot.shop.color} id={spot.shop.id} />;

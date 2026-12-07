@@ -206,7 +206,7 @@ function Tower({ x, z, r, h, wallMat, top, cap, capColor }) {
   );
 }
 
-function Yard({ yard, shape, paint, color }) {
+function Yard({ yard, shape, paint, color, mailFlag }) {
   const has = (id) => yard.includes(id);
   const front = shape.d / 2;
   return (
@@ -215,7 +215,10 @@ function Yard({ yard, shape, paint, color }) {
         <group position={[1.35, 0, 2.3]}>
           <mesh position={[0, 0.45, 0]}><boxGeometry args={[0.1, 0.9, 0.1]} /><M color="#555" /></mesh>
           <mesh position={[0, 1, 0]}><boxGeometry args={[0.5, 0.35, 0.3]} /><M color={paint} /></mesh>
-          <mesh position={[0.27, 1.12, 0.05]}><boxGeometry args={[0.04, 0.25, 0.08]} /><M color="#e8453c" /></mesh>
+          {/* the flag pops up when there's new mail */}
+          {mailFlag
+            ? <mesh position={[0.27, 1.38, 0.05]}><boxGeometry args={[0.05, 0.5, 0.22]} /><meshStandardMaterial color="#ff2a2a" emissive="#aa0000" emissiveIntensity={0.6} /></mesh>
+            : <mesh position={[0.27, 1.12, 0.05]}><boxGeometry args={[0.04, 0.25, 0.08]} /><M color="#e8453c" /></mesh>}
         </group>
       )}
       {has('flowers') && [-1, 1].map((s) => (
@@ -257,7 +260,7 @@ function Yard({ yard, shape, paint, color }) {
   );
 }
 
-export default function HouseExterior({ house: raw, color = '#e0a043', locked = false }) {
+export default function HouseExterior({ house: raw, color = '#e0a043', locked = false, mailFlag = false }) {
   const house = fullHouse(raw);
   const floors = Math.max(1, Math.min(3, house.floors || 1));
   const shape = shapeOf(house.layout);
@@ -368,7 +371,7 @@ export default function HouseExterior({ house: raw, color = '#e0a043', locked = 
         </>
       )}
 
-      <Yard yard={house.yard} shape={shape} paint={paint} color={color} />
+      <Yard yard={mailFlag ? [...new Set([...house.yard, 'mailbox'])] : house.yard} shape={shape} paint={paint} color={color} mailFlag={mailFlag} />
       {/* path to the door */}
       <mesh position={[0, 0.02, 2.3]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.9, 1.6]} /><meshStandardMaterial color="#d6c7a1" /></mesh>
     </group>
