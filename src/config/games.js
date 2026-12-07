@@ -44,6 +44,8 @@ export const GAMES = [
   // Social deduction, 4-8 players, multiplayer only. Score = tasks done + win bonus.
   { id: 'whos-sus', slot: 26, year: 2018, name: "Who's Sus?", era: '2018 social deduction', building: 'Fanum Fry Factory', color: '#d7261e', status: 'in-test', maxScore: 40, ticketsPerPoint: 5, scoreOrder: 'high', multiplayer: true, boards: false },
   // Original cat hero platformer (Game Boy Color style). 3 levels, Big Dog boss.
+  // Original lawn defense: plant defenders, pop the Brain Rots. 3 worlds x 5 levels, unlocked one by one.
+  { id: 'garden-rot', slot: 22, year: 2009, name: 'Garden Rot', era: '2009 lawn defense', building: 'Garden shed with a giant sunflower', color: '#5bd15b', status: 'in-test', maxScore: 3000, ticketsPerPoint: 0.1, scoreOrder: 'high', levels: 15, levelNames: ['Backyard', 'Night Park', 'Pool Party'].flatMap((w) => [1, 2, 3, 4, 5].map((n) => `${w} ${n}`)) },
   { id: 'cat-burglar', slot: 18, year: 1999, name: 'Cat Burglar', era: 'Game Boy Color', building: 'Moonlit rooftop with a cat flag', color: '#7a5cff', status: 'in-test', maxScore: 10000, ticketsPerPoint: 0.1, scoreOrder: 'high' },
   // Photo safari: snap the Brain Rot Buddies (late-90s console style).
   { id: 'brain-rot-snap', slot: 20, year: 1999, name: 'Brain Rot Snap', era: 'Late-90s console', building: 'Safari jeep with a giant camera', color: '#3cbf8a', status: 'in-test', maxScore: 20000, ticketsPerPoint: 0.04, scoreOrder: 'high' },

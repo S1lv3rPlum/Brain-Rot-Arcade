@@ -77,6 +77,15 @@ export const PLACE_ICONS = {
     <path d="M30 46v12h4V46" fill="#555" ${OUT}/>
     <path d="M50 22v-10h6v6h-6" fill="#ffcc33" ${OUT}/>
     <path d="M22 14l-4-4 M42 14l4-4 M32 10V5" stroke="#ffcc33" stroke-width="3"/>`,
+  'garden-rot': `
+    <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
+    <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
+    <circle cx="30" cy="22" r="13" fill="#ffd23d" ${OUT}/>
+    <circle cx="30" cy="22" r="6" fill="#e0a043" ${OUT}/>
+    <path d="M30 38c-6 0-10-4-10-4" fill="none" stroke="#3a8a3a" stroke-width="4"/>
+    <circle cx="48" cy="44" r="7" fill="#c9a0ff" ${OUT}/>
+    <path d="M42 40l6-12 6 12z" fill="#e8402f" ${OUT}/>
+    <circle cx="14" cy="44" r="5" fill="#5bd15b" ${OUT}/>`,
   'cat-burglar': `
     <path d="M14 50a18 18 0 0 1 36 0z" fill="#2a2a44" ${OUT}/>
     <path d="M18 30l4-16 8 10h4l8-10 4 16a14 14 0 1 1-28 0z" fill="#2a2a44" ${OUT}/>
