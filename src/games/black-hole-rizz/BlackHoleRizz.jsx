@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import Joystick from '../../world/Joystick.jsx';
-import { SIZE, ROUND, newGame, step } from './engine.js';
+import { SIZE, ROUND, GOALS, newGame, step } from './engine.js';
 import { SOUNDS } from '../kit.jsx';
 
 const M = ({ c, ...r }) => <meshStandardMaterial color={c} flatShading {...r} />;
@@ -24,58 +24,67 @@ function Thing({ t }) {
   }
 }
 
+function HoleMesh({ color }) {
+  // Drawn after the ground and without depth writes, so it never flickers
+  // against the street even when the camera is far away.
+  return (
+    <>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}><circleGeometry args={[1, 48]} /><meshBasicMaterial color="#05010f" depthWrite={false} polygonOffset polygonOffsetFactor={-4} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}><ringGeometry args={[0.96, 1.1, 48]} /><meshBasicMaterial color={color} depthWrite={false} polygonOffset polygonOffsetFactor={-5} /></mesh>
+    </>
+  );
+}
+
 function Scene({ game, input, onEvents }) {
-  const hole = useRef();
-  const thingsRef = useRef();
-  const fallRef = useRef();
-  const [, force] = useState(0);
-  const last = useRef(0);
+  const holes = useRef([]);
+  const items = useRef([]);
   useFrame(({ camera }, dtRaw) => {
     const g = game.current;
     const dt = Math.min(dtRaw, 0.05);
     const ev = step(g, dt, input.current);
     if (ev.length) onEvents(ev);
-    if (hole.current) { hole.current.position.set(g.x, 0.03, g.z); hole.current.scale.setScalar(g.r); }
-    // re-render the list when things get eaten
-    if (g.things.length !== last.current) { last.current = g.things.length; force((n) => n + 1); }
-    if (fallRef.current) {
-      fallRef.current.children.forEach((c, i) => {
-        const f = g.falling[i];
-        if (!f) return;
-        const p = f.ft / 0.8;
-        c.position.set(f.x + (g.x - f.x) * p, -p * 0.6, f.z + (g.z - f.z) * p);
-        c.scale.setScalar(Math.max(0.01, 1 - p));
-      });
+    [g, ...g.rivals].forEach((h, i) => {
+      const m = holes.current[i];
+      if (!m) return;
+      m.visible = !h.out && (h.shield <= 0 || Math.floor(g.t * 8) % 2 === 0);
+      m.position.set(h.x, 0.05, h.z);
+      m.scale.setScalar(h.r);
+    });
+    // Every thing keeps its own mesh; eaten ones slide into the hole that
+    // ate them, shrink, and then hide. Nothing is re-created while playing.
+    for (const t of g.things) {
+      const m = items.current[t.id];
+      if (!m) continue;
+      if (!t.gone) continue;
+      if (t.ft > 0.8) { if (m.visible) m.visible = false; continue; }
+      const p = t.ft / 0.8;
+      const e = t.eater || g;
+      m.position.set(t.x + (e.x - t.x) * p, -p * 0.4, t.z + (e.z - t.z) * p);
+      m.scale.setScalar(Math.max(0.01, 1 - p));
     }
     const h = 12 + g.r * 4;
     camera.position.lerp(new THREE.Vector3(g.x, h, g.z + h * 0.8), 0.08);
     camera.lookAt(g.x, 0, g.z);
   });
   const g = game.current;
+  const things = useMemo(() => g.things, [g]);
   return (
     <>
       <color attach="background" args={['#9be7ff']} />
       <hemisphereLight args={['#ffffff', '#7ccf4a', 1]} />
       <directionalLight position={[20, 40, 20]} intensity={1.2} />
-      {/* ground, streets */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[SIZE + 20, SIZE + 20]} /><M c="#6cc24a" /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}><planeGeometry args={[SIZE, SIZE]} /><M c="#7a7590" /></mesh>
+      {/* ground and streets, spaced apart and offset so they don't flicker */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}><planeGeometry args={[SIZE + 40, SIZE + 40]} /><M c="#6cc24a" /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}><planeGeometry args={[SIZE, SIZE]} /><M c="#7a7590" polygonOffset polygonOffsetFactor={-1} /></mesh>
       {Array.from({ length: 5 }, (_, i) => -SIZE / 2 + 1 + i * 16).map((v) => (
-        <group key={v}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, v + 6]}><planeGeometry args={[SIZE, 12]} /><M c="#c9c4d6" /></mesh>
-        </group>
+        <mesh key={v} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, v + 6]}><planeGeometry args={[SIZE, 12]} /><M c="#c9c4d6" polygonOffset polygonOffsetFactor={-2} /></mesh>
       ))}
-      {/* the hole */}
-      <group ref={hole}>
-        <mesh rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1, 40]} /><meshBasicMaterial color="#05010f" /></mesh>
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0]}><ringGeometry args={[0.96, 1.08, 40]} /><meshBasicMaterial color="#b07cff" /></mesh>
-      </group>
-      <group ref={thingsRef}>
-        {g.things.map((t, i) => <group key={`${t.kind}${t.x}${t.z}${i}`} position={[t.x, 0, t.z]} rotation={[0, t.rot, 0]}><Thing t={t} /></group>)}
-      </group>
-      <group ref={fallRef}>
-        {g.falling.map((t, i) => <group key={`f${t.kind}${t.x}${t.z}${i}`} rotation={[0, t.rot, 0]}><Thing t={t} /></group>)}
-      </group>
+      {[game.current, ...g.rivals].map((h, i) => (
+        <group key={i} ref={(m) => { holes.current[i] = m; }}><HoleMesh color={i === 0 ? '#b07cff' : h.color} /></group>
+      ))}
+      {things.map((t) => (
+        <group key={t.id} ref={(m) => { items.current[t.id] = m; }} position={[t.x, 0, t.z]} rotation={[0, t.rot, 0]}><Thing t={t} /></group>
+      ))}
     </>
   );
 }
@@ -84,7 +93,7 @@ export default function BlackHoleRizz({ onEnd }) {
   const game = useRef(null);
   if (!game.current) game.current = newGame();
   const input = useRef({ x: 0, y: 0 });
-  const [hud, setHud] = useState({ score: 0, left: ROUND, r: 1 });
+  const [hud, setHud] = useState({ score: 0, left: ROUND, r: 1, goal: GOALS[0], msg: '', rivals: [] });
   const ended = useRef(false);
 
   useEffect(() => {
@@ -96,7 +105,7 @@ export default function BlackHoleRizz({ onEnd }) {
     window.addEventListener('keyup', up);
     const t = setInterval(() => {
       const g = game.current;
-      setHud({ score: g.score, left: Math.max(0, Math.ceil(ROUND - g.t)), r: g.r });
+      setHud({ score: g.score, left: Math.max(0, Math.ceil(ROUND - g.t)), r: g.r, goal: GOALS[g.goal], msg: g.msgT > 0 ? g.msg : '', rivals: g.rivals.map((h) => ({ name: h.name, color: h.color, r: h.r, out: h.out })) });
       if (g.over && !ended.current) { ended.current = true; setTimeout(() => onEnd(g.score), 1500); }
     }, 200);
     return () => { clearInterval(t); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
@@ -106,7 +115,7 @@ export default function BlackHoleRizz({ onEnd }) {
 
   return (
     <div style={{ position: 'fixed', inset: 0, touchAction: 'none' }}>
-      <Canvas camera={{ fov: 50, position: [0, 14, 12] }} dpr={[1, 1.5]}>
+      <Canvas camera={{ fov: 50, position: [0, 14, 12], near: 1, far: 400 }} dpr={[1, 1.5]}>
         <Scene game={game} input={input} onEvents={onEvents} />
       </Canvas>
       <div className="hud">
@@ -115,8 +124,15 @@ export default function BlackHoleRizz({ onEnd }) {
           <span className="pill">Size {hud.r.toFixed(1)}</span>
           <span className="pill">⏱ {Math.floor(hud.left / 60)}:{String(hud.left % 60).padStart(2, '0')}</span>
         </div>
-        {game.current.t < 3 && <div className="toast">Swallow things smaller than you!</div>}
-        {game.current.over && <div className="toast">Time! You swallowed {hud.score} points of city.</div>}
+        <div className="hole-board">
+          {hud.goal && <div><b>Goal:</b> size {hud.goal.r} by {Math.floor(hud.goal.by / 60)}:{String(hud.goal.by % 60).padStart(2, '0')}</div>}
+          {hud.rivals.map((h) => (
+            <div key={h.name}><span className="dot" style={{ background: h.color }} /> {h.name} {h.out ? '💤' : h.r.toFixed(1)}</div>
+          ))}
+        </div>
+        {game.current.t < 3 && <div className="toast">Swallow things smaller than you! Bigger holes can swallow smaller holes.</div>}
+        {hud.msg && !game.current.over && <div className="toast">{hud.msg}</div>}
+        {game.current.over && <div className="toast">Time! {['You were the biggest hole!', 'You were 2nd biggest.', 'You were 3rd biggest.'][game.current.place]} {hud.score} points.</div>}
         <Joystick input={input} />
       </div>
     </div>
