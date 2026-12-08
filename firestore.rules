@@ -46,7 +46,7 @@ service cloud.firestore {
         // Kids may change only their look, house, hide list, door, and PIN.
         allow update: if (hh() == h && notBanned(h))
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['character', 'house', 'hidden', 'doorLocked', 'pinHash', 'pinOffered', 'outfit', 'trophyCase', 'mailSeen', 'levels']);
+               .hasOnly(['character', 'house', 'hidden', 'doorLocked', 'pinHash', 'pinOffered', 'outfit', 'trophyCase', 'mailSeen', 'levels', 'dollhouse']);
         allow create, delete: if false;
       }
     }
