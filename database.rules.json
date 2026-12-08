@@ -107,6 +107,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "room": {
+              ".validate": "newData.isString() && newData.val().matches(/^duel-[a-z0-9]{4,30}$/)"
             }
           }
         }

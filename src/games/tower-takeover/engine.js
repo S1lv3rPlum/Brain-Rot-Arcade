@@ -60,6 +60,55 @@ export const LEVELS = [
   },
 ];
 
+// Live maps for 2 kids: built from one half and spun around the middle, so
+// both sides are exactly the same. Player 1 starts at the bottom, player 2 at the top.
+const mirror = (half, roads, mid) => {
+  const n = half.length;
+  const towers = [...half, ...half.map(([x, y, o, u]) => [W - x, H - y, o === 1 ? 2 : o, u])];
+  if (mid) towers.push(mid);
+  const all = [...roads, ...roads.map(([a, b]) => [a + n, b + n])];
+  return { towers, roads: all, n };
+};
+const duelMap = (name, half, roads, links, mid) => {
+  const m = mirror(half, roads, mid);
+  const c = m.towers.length - 1;
+  // links: [i, j] joins half-tower i to the other half's tower j; 'm' means the middle tower
+  // every link gets its mirror twin too, so the map stays fair
+  for (const [i, j] of links) {
+    if (j === 'm') m.roads.push([i, c], [i + m.n, c]);
+    else m.roads.push([i, j + m.n], [j, i + m.n]);
+  }
+  return { name, towers: m.towers, roads: [...new Set(m.roads.map(([a, b]) => `${Math.min(a, b)}-${Math.max(a, b)}`))].map((k) => k.split('-').map(Number)) };
+};
+export const DUEL_MAPS = [
+  duelMap('Face Off', [[240, 700, 1, 20], [110, 560, 0, 8], [370, 560, 0, 8], [240, 520, 0, 10]], [[0, 1], [0, 2], [0, 3], [1, 3], [2, 3]], [[1, 2], [3, 'm']], [240, 400, 0, 20]),
+  duelMap('Side Streets', [[90, 700, 1, 20], [90, 520, 0, 8], [260, 620, 0, 10], [420, 520, 0, 12], [90, 340, 0, 10]], [[0, 1], [0, 2], [2, 3], [1, 4], [1, 2]], [[4, 3], [2, 'm']], [240, 400, 0, 25]),
+  duelMap('Big Loop', [[240, 720, 1, 22], [100, 620, 0, 8], [380, 620, 0, 8], [60, 440, 0, 12], [420, 440, 0, 12]], [[0, 1], [0, 2], [1, 3], [2, 4]], [[3, 4], [4, 3]], [240, 400, 0, 30]),
+];
+export const DUEL_TIME = 240;
+
+export function newDuel(mapIndex = 0, rnd = Math.random) {
+  const M = DUEL_MAPS[mapIndex % DUEL_MAPS.length];
+  const g = { level: 0, duel: true, map: mapIndex % DUEL_MAPS.length, score: 0, t: 0, over: false, rnd, result: null, resultT: 0 };
+  g.towers = M.towers.map(([x, y, owner, units], i) => ({ id: i, x, y, owner, units, grow: 0 }));
+  g.roads = M.roads;
+  g.units = [];
+  g.lines = [];
+  g.cpu = [];
+  g.aiT = 1e9;
+  g.levelT = 0;
+  g.selected = null;
+  g.banner = 0;
+  return g;
+}
+
+// A live player draws or cuts a line. Only from their own tower, only along a road.
+export function playerLine(g, owner, fromId, toId) {
+  const from = g.towers[fromId]; const to = g.towers[toId];
+  if (!from || !to || from.owner !== owner || g.result) return null;
+  return toggleLine(g, from, to);
+}
+
 export function startLevel(g) {
   const L = LEVELS[g.level];
   g.towers = L.towers.map(([x, y, owner, units], i) => ({ id: i, x, y, owner, units, grow: 0 }));
@@ -151,7 +200,7 @@ function arrive(g, u, tower) {
     // a taken tower loses its old lines
     g.lines = g.lines.filter((l) => l.from !== tower.id);
     if (g.selected === tower.id) g.selected = null;
-    return u.owner === ME ? 'win' : 'bonk';
+    return g.duel ? `take${u.owner}` : u.owner === ME ? 'win' : 'bonk';
   }
   return null;
 }
@@ -187,6 +236,7 @@ export function step(g, dt) {
   if (g.result) {
     g.resultT -= dt;
     if (g.resultT <= 0) {
+      if (g.duel) { g.over = true; return ev; }
       // one level per run: the level picker opens the next one
       g.won = g.result === 'win';
       g.over = true;
@@ -194,13 +244,13 @@ export function step(g, dt) {
     return ev;
   }
   if (g.banner > 0) { g.banner -= dt; return ev; }
-  const L = LEVELS[g.level];
+  const L = g.duel ? { cpuGrow: GROW_EVERY, think: 1e9 } : LEVELS[g.level];
   g.levelT += dt;
   // towers grow (neutral ones don't; the computer grows slower early on)
   for (const t of g.towers) {
     if (t.owner === NEUTRAL || t.units >= CAP) continue;
     t.grow += dt;
-    const every = t.owner === ME ? GROW_EVERY : L.cpuGrow;
+    const every = t.owner === ME || g.duel ? GROW_EVERY : L.cpuGrow;
     if (t.grow >= every) { t.grow = 0; t.units += 1; }
   }
   // lines send one guy at a time
@@ -241,6 +291,18 @@ export function step(g, dt) {
   if (g.aiT <= 0) {
     g.aiT = L.think * (0.8 + g.rnd() * 0.4);
     for (const c of g.cpu) think(g, c);
+  }
+  // live: knock the other kid out, or have the most towers when time runs out
+  if (g.duel) {
+    const alive = owners(g);
+    const count = (o) => g.towers.filter((t) => t.owner === o).length;
+    const troops = (o) => g.towers.filter((t) => t.owner === o).reduce((n, t) => n + t.units, 0) + g.units.filter((u) => u.owner === o).length;
+    let winner = null;
+    if (!alive.has(1)) winner = 2;
+    else if (!alive.has(2)) winner = 1;
+    else if (g.levelT >= DUEL_TIME) winner = count(1) !== count(2) ? (count(1) > count(2) ? 1 : 2) : troops(1) === troops(2) ? 0 : troops(1) > troops(2) ? 1 : 2;
+    if (winner != null) { g.result = winner === 0 ? 'tie' : `win${winner}`; g.winner = winner; g.resultT = 2.5; ev.push('win'); }
+    return ev;
   }
   // win or lose
   const alive = owners(g);

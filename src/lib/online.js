@@ -66,7 +66,7 @@ export function watchOnline(myId, cb) {
 export function sendPing(toKid, toHh, fromKid, fromHh, ping) {
   const body = { from: fromKid, fromHh, kind: ping.kind, t: Date.now() };
   if (ping.kind === 'wave') body.emoji = ping.emoji;
-  if (ping.kind === 'invite') body.game = ping.game || '';
+  if (ping.kind === 'invite') { body.game = ping.game || ''; if (ping.room) body.room = ping.room; }
   if (DEMO || !rtdb) {
     const all = load('bra.demoPings', {});
     all[toKid] = [...(all[toKid] || []), { id: `${Date.now()}${Math.random()}`, ...body }].slice(-20);

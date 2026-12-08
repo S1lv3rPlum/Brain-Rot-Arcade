@@ -9,6 +9,7 @@ import WhoIsPlaying from './screens/WhoIsPlaying.jsx';
 import CharacterBuilder from './screens/CharacterBuilder.jsx';
 import World from './world/World.jsx';
 import GameHost from './games/GameHost.jsx';
+import DuelHost from './games/duel/DuelHost.jsx';
 import ShopScreen from './screens/ShopScreen.jsx';
 import HallOfFame from './screens/HallOfFame.jsx';
 import MultiplayerHost from './games/multiplayer/MultiplayerHost.jsx';
@@ -31,6 +32,7 @@ export default function App() {
   const [houseId, setHouseId] = useState(null);
   const [config, setConfig] = useState(null);
   const [worldSpot, setWorldSpot] = useState('');
+  const [duel, setDuel] = useState(null); // { gameId, room, friend }
 
   useEffect(() => watchSession(setSession), []);
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function App() {
   const kid = kids?.find((k) => k.id === kidId) || null;
   const pickKid = (id) => { setKidId(id); save('bra.kidId', id); };
   // Who's online: where this kid is right now (in a game, a house, a shop, or a decade of the world)
-  const where = houseId ? `house:${houseId}` : gameId ? `game:${gameId}` : shopId ? `shop:${shopId}` : `world:${worldSpot}`;
+  const where = houseId ? `house:${houseId}` : duel ? `game:${duel.gameId}` : gameId ? `game:${gameId}` : shopId ? `shop:${shopId}` : `world:${worldSpot}`;
   const onlineId = kid?.character?.done ? kid.id : null;
   const hh = session?.household;
   useEffect(() => (onlineId && hh ? setOnline(onlineId, hh, where) : undefined), [onlineId, hh, where]);
@@ -70,18 +72,23 @@ export default function App() {
   if (shopId) {
     return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} holiday={activeHoliday(config?.holiday || 'auto')} />;
   }
+  if (duel) {
+    return <DuelHost key={duel.room} gameId={duel.gameId} room={duel.room} friend={duel.friend} kid={kid} household={session.household}
+      onExit={() => setDuel(null)} onSolo={() => { const g = duel.gameId; setDuel(null); setGameId(g); }} />;
+  }
   if (gameId && gameById(gameId)?.multiplayer) {
     return <MultiplayerHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)} />;
   }
   if (gameId) {
-    return <GameHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)} />;
+    return <GameHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)}
+      onDuel={(room, friend) => { setDuel({ gameId, room, friend }); setGameId(null); }} />;
   }
   return (
     <World
       kid={kid}
       household={session.household}
       config={config}
-      onPlay={setGameId}
+      onPlay={(id, live) => (live?.room ? setDuel({ gameId: id, room: live.room, friend: live.friend }) : setGameId(id))}
       onEnterShop={setShopId}
       onEnterHouse={setHouseId}
       onEditCharacter={() => setEditing(true)}

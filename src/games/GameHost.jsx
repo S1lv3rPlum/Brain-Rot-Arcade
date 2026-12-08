@@ -1,6 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { gameById } from '../config/games.js';
 import { submitScore, topScores, updateKid } from '../lib/api.js';
+import { canDuel } from './duel/registry.js';
+import FriendPicker from './duel/FriendPicker.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 
 // Games load only when a kid opens one, so the arcade starts faster.
@@ -145,8 +147,24 @@ function LevelPicker({ game, unlocked, onPick, onExit }) {
   );
 }
 
-export default function GameHost({ gameId, kid, household, onExit }) {
+// Games with a live mode ask first: the computer, or a friend live?
+function ModePicker({ game, onSolo, onLive, onExit }) {
+  return (
+    <div className="screen">
+      <PlaceIcon id={game.id} size={72} />
+      <h2>{game.name}</h2>
+      <div className="duel-modes">
+        <button onClick={onSolo}><span style={{ fontSize: 40 }}>🤖</span>Play the computer</button>
+        <button onClick={onLive}><span style={{ fontSize: 40 }}>🆚</span>Play a friend live</button>
+      </div>
+      <button className="secondary" onClick={onExit}>Back to world</button>
+    </div>
+  );
+}
+
+export default function GameHost({ gameId, kid, household, onExit, onDuel }) {
   const game = gameById(gameId);
+  const [mode, setMode] = useState(canDuel(gameId) && onDuel ? null : 'solo');
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(null);
   const [level, setLevel] = useState(null);
@@ -172,6 +190,8 @@ export default function GameHost({ gameId, kid, household, onExit }) {
       </div>
     );
   }
+  if (mode === null) return <ModePicker game={game} onSolo={() => setMode('solo')} onLive={() => setMode('pick')} onExit={onExit} />;
+  if (mode === 'pick') return <FriendPicker gameId={gameId} kid={kid} household={household} onPick={(room, friend) => onDuel(room, friend)} onBack={() => setMode(null)} />;
   if (game.levels && level == null) {
     return <LevelPicker game={game} unlocked={unlocked} onPick={(l) => { setLevel(l); setBeat(null); setRound((r) => r + 1); }} onExit={onExit} />;
   }

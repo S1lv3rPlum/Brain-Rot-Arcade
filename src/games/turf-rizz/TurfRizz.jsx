@@ -9,8 +9,8 @@ const FONT = '"Lilita One", "Arial Black", sans-serif';
 
 const light = (hex) => `${hex}88`;
 
-function draw(x, g) {
-  const p = me(g);
+export function drawTurf(x, g, meId = ME, hud = true) {
+  const p = me(g, meId) || g.ents[0];
   const f = Math.min(1, g.tick * SPEED);
   const lerp = (e) => [(e.px + (e.x - e.px) * f) * CELL, (e.py + (e.y - e.py) * f) * CELL];
   const [cx, cy] = lerp(p);
@@ -43,18 +43,19 @@ function draw(x, g) {
     const sy = oy + ey;
     x.fillStyle = '#1b1622';
     x.fillRect(sx - 3, sy - 3, CELL + 6, CELL + 6);
-    x.fillStyle = e.id === ME ? '#e0a043' : COLORS[e.id];
+    x.fillStyle = e.id === meId ? '#e0a043' : COLORS[e.id];
     x.fillRect(sx, sy, CELL, CELL);
     x.fillStyle = '#1b1622';
     x.fillRect(sx + 5, sy + 6, 4, 4);
     x.fillRect(sx + 13, sy + 6, 4, 4);
   }
   for (const pop of g.pops) text(x, pop.text, ox + pop.x * CELL, oy + pop.y * CELL - (g.t - pop.t) * 40, { size: 20, color: '#fff', font: FONT });
+  if (!hud) return;
   // HUD
   x.fillStyle = 'rgba(27,22,34,.75)';
   x.fillRect(0, 0, W, 60);
   text(x, `${percent(g, ME).toFixed(1)}%`, 16, 42, { size: 28, color: COLORS[ME], align: 'left', font: FONT });
-  const left = Math.max(0, Math.ceil(ROUND - g.t));
+  const left = Math.max(0, Math.ceil((g.round || ROUND) - g.t));
   text(x, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`, W - 16, 42, { size: 28, color: '#fff', align: 'right', font: FONT });
   // minimap
   const m = 3;
@@ -81,7 +82,7 @@ const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 
 
 export default function TurfRizz({ onEnd }) {
   return (
-    <CanvasGame W={W} H={H} init={() => newGame()} step={step} draw={draw} onEnd={onEnd} bg="#2a2140" label="Turf Rizz" endDelay={1600}
+    <CanvasGame W={W} H={H} init={() => newGame()} step={step} draw={drawTurf} onEnd={onEnd} bg="#2a2140" label="Turf Rizz" endDelay={1600}
       input={{ swipe: turn, key: (g, code) => KEYS[code] && turn(g, KEYS[code]) }} />
   );
 }
