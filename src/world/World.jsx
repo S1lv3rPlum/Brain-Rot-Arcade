@@ -5,6 +5,8 @@ import Character from './Character.jsx';
 import Building from './Building.jsx';
 import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
+import WhoOnline from './WhoOnline.jsx';
+import { decadeAt } from '../lib/online.js';
 import { decadeSlices, busDrop, shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
 import StageFX from './Stage.jsx';
 import Pet from './Pet.jsx';
@@ -306,7 +308,7 @@ const COACH_STEPS = [
   { id: 'play', text: 'Walk up to a building and press Play!' },
 ];
 
-export default function World({ kid, household, config, onPlay, onEnterShop, onEnterHouse, onEditCharacter, onSwitchPlayer }) {
+export default function World({ kid, household, config, onPlay, onEnterShop, onEnterHouse, onEditCharacter, onSwitchPlayer, onWhere }) {
   const input = useRef({ x: 0, y: 0 });
   const camYaw = useRef(lastSpot?.kidId === kid.id ? lastSpot.camYaw || 0 : 0);
   const drag = useRef(null);
@@ -565,6 +567,13 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     }, 500);
     return () => clearInterval(t);
   }, [kid.id]);
+  // Tell Who's online which decade I'm in.
+  useEffect(() => {
+    const t = setInterval(() => onWhere?.(decadeAt(me.current.x, me.current.z)), 2000);
+    return () => clearInterval(t);
+  }, [onWhere]);
+  const flashT = useRef(null);
+  const flash = (msg) => { setToast(msg); clearTimeout(flashT.current); flashT.current = setTimeout(() => setToast(''), 2500); };
   // Holiday hunt: walk up to a hidden thing to find it. Fireworks on some holidays.
   useEffect(() => {
     const t = setInterval(() => {
@@ -673,6 +682,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
               {holiday.emoji} {Math.min(huntFound.length, HUNT_COUNT)}/{HUNT_COUNT}
             </button>
           )}
+          <WhoOnline kid={kid} household={household} players={players} hidden={hidden} others={others} onPlay={onPlay} onToast={flash}
+            onGoTo={(x, z) => { if (seat) return; Object.assign(me.current, { x: x + 1.6, z: z + 1.6, dirty: true }); }} />
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu"><span className="icon-label"><UiIcon name="menu" size={20} />Menu</span></button>
           {questCount < STARTER_QUESTS.length && (
             <button className="pill quest-pill" onClick={() => setSheet(sheet === 'quests' ? null : 'quests')} aria-label="Starter quests">

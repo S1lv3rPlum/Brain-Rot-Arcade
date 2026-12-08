@@ -18,6 +18,7 @@ import { STUFF_SHOPS } from './config/stuff.js';
 import { activeHoliday } from './config/holidays.js';
 import HouseScreen from './house/HouseScreen.jsx';
 import { gameById } from './config/games.js';
+import { setOnline } from './lib/online.js';
 
 export default function App() {
   const [started, setStarted] = useState(false);
@@ -29,6 +30,7 @@ export default function App() {
   const [shopId, setShopId] = useState(null);
   const [houseId, setHouseId] = useState(null);
   const [config, setConfig] = useState(null);
+  const [worldSpot, setWorldSpot] = useState('');
 
   useEffect(() => watchSession(setSession), []);
   useEffect(() => {
@@ -39,6 +41,11 @@ export default function App() {
 
   const kid = kids?.find((k) => k.id === kidId) || null;
   const pickKid = (id) => { setKidId(id); save('bra.kidId', id); };
+  // Who's online: where this kid is right now (in a game, a house, a shop, or a decade of the world)
+  const where = houseId ? `house:${houseId}` : gameId ? `game:${gameId}` : shopId ? `shop:${shopId}` : `world:${worldSpot}`;
+  const onlineId = kid?.character?.done ? kid.id : null;
+  const hh = session?.household;
+  useEffect(() => (onlineId && hh ? setOnline(onlineId, hh, where) : undefined), [onlineId, hh, where]);
 
   if (!started) return <Splash onStart={() => setStarted(true)} />;
   if (session === undefined || (session === null && !DEMO)) return <div className="screen"><h2>Loading…</h2></div>;
@@ -79,6 +86,7 @@ export default function App() {
       onEnterHouse={setHouseId}
       onEditCharacter={() => setEditing(true)}
       onSwitchPlayer={() => pickKid(null)}
+      onWhere={setWorldSpot}
     />
   );
 }
