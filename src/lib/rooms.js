@@ -73,3 +73,11 @@ export function joinRoom(gameId, me, onRoom) {
     },
   };
 }
+
+// Clear a whole room (used by live 1-vs-1 matches when the last kid leaves).
+export function removeRoom(roomId) {
+  if (DEMO || !rtdb) { localStorage.removeItem(`bra.room.${roomId}`); return; }
+  remove(ref(rtdb, `rooms/${roomId}`)).catch(() => {});
+}
+
+export const newRoomId = () => `duel-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;

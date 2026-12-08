@@ -31,20 +31,25 @@ function spawn(g, e) {
   }
 }
 
-export function newGame(rnd = Math.random) {
-  const g = { owner: new Uint8Array(N * N), trail: new Uint8Array(N * N), ents: [], t: 0, tick: 0, over: false, score: 0, best: 0, rnd, pops: [] };
-  for (let id = 1; id <= BOT_COUNT + 1; id++) {
-    const e = { id, bot: id !== ME, respawn: 0 };
+// Solo: you plus 3 computer players. Live: opts.humans players (ids 1, 2, ...),
+// no computers, a shorter round, and getting cut respawns you instead of ending it.
+export function newGame(rnd = Math.random, opts = {}) {
+  const humans = opts.humans || 1;
+  const bots = opts.bots ?? (humans > 1 ? 0 : BOT_COUNT);
+  const g = { owner: new Uint8Array(N * N), trail: new Uint8Array(N * N), ents: [], t: 0, tick: 0, over: false, score: 0, best: 0, rnd, pops: [], round: opts.round || ROUND, live: humans > 1 };
+  for (let id = 1; id <= humans + bots; id++) {
+    const e = { id, bot: id > humans, respawn: 0 };
     g.ents.push(e);
     spawn(g, e);
   }
   return g;
 }
 
-export const me = (g) => g.ents[0];
+export const me = (g, id = ME) => g.ents.find((e) => e.id === id);
 
-export function turn(g, dir) {
-  const e = me(g);
+export function turn(g, dir, id = ME) {
+  const e = me(g, id);
+  if (!e) return;
   const last = e.queue.length ? e.queue[e.queue.length - 1] : e.dir;
   if (dir === last || dir === OPP[last] || e.queue.length >= 2) return;
   e.queue.push(dir);
@@ -64,8 +69,8 @@ function kill(g, e, ev) {
     if (g.trail[i] === e.id) g.trail[i] = 0;
   }
   e.trail = [];
-  g.pops.push({ x: e.x, y: e.y, t: g.t, text: e.id === ME ? 'OUT!' : 'CUT!' });
-  ev.push(e.id === ME ? 'bonk' : 'boom');
+  g.pops.push({ x: e.x, y: e.y, t: g.t, text: e.bot ? 'CUT!' : 'OUT!', id: e.id });
+  ev.push(e.bot ? 'boom' : `out${e.id}`);
 }
 
 // Close the loop: the trail becomes land, and so does everything inside it.
@@ -150,7 +155,7 @@ function move(g, e, ev) {
   if (t === e.id) { kill(g, e, ev); return; } // ran into your own trail
   if (t) { const v = g.ents.find((x) => x.id === t); if (v?.alive) kill(g, v, ev); }
   if (g.owner[k] === e.id) {
-    if (e.trail.length) { capture(g, e); if (e.id === ME) ev.push('win'); }
+    if (e.trail.length) { capture(g, e); if (!e.bot) ev.push(`claim${e.id}`); }
   } else {
     g.trail[k] = e.id;
     e.trail.push(k);
@@ -167,16 +172,20 @@ export function step(g, dt) {
     g.tick -= 1 / SPEED;
     for (const e of g.ents) {
       if (!e.alive) {
-        if (e.bot) { e.respawn -= 1 / SPEED; if (e.respawn <= 0) spawn(g, e); }
+        if (e.bot || g.live) { e.respawn -= 1 / SPEED; if (e.respawn <= 0) spawn(g, e); }
         continue;
       }
       if (e.bot) botThink(g, e);
       move(g, e, ev);
     }
-    const p = percent(g, ME);
-    g.best = Math.max(g.best, p);
-    g.score = Math.round(g.best);
-    if (!me(g).alive || g.t >= ROUND) g.over = true;
+    if (!g.live) {
+      const p = percent(g, ME);
+      g.best = Math.max(g.best, p);
+      g.score = Math.round(g.best);
+      if (!me(g).alive) g.over = true;
+    }
+    if (g.t >= g.round) g.over = true;
   }
-  return ev;
+  // solo games only care about your own sounds
+  return g.live ? ev : ev.map((e) => (e === `out${ME}` ? 'bonk' : e === `claim${ME}` ? 'win' : e)).filter((e) => !/^(out|claim)\d/.test(e));
 }

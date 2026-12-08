@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../lib/sound.js';
 import { GAMES, buildingState } from '../config/games.js';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
+import { canDuel } from '../games/duel/registry.js';
+import { newRoomId } from '../lib/rooms.js';
 import {
   WAVES, ONLINE_STALE, whereText, watchOnline, watchPings, sendPing, clearPing, livePings, makeLimiter,
 } from '../lib/online.js';
@@ -50,9 +52,12 @@ export default function WhoOnline({ kid, household, players, hidden, others, onG
     if (!to) return;
     const wait = limit.current(toId, ping.kind);
     if (wait) { onToast(`Wait ${wait}s before sending another`); return; }
+    // live games: make a room, send the invite, and go wait for them there
+    const room = ping.kind === 'invite' && canDuel(ping.game) ? newRoomId() : '';
     try {
-      await sendPing(toId, to.household, kid.id, household, ping);
+      await sendPing(toId, to.household, kid.id, household, room ? { ...ping, room } : ping);
       sfx.tap();
+      if (room) { onPlay(ping.game, { room, friend: names[toId] }); return; }
       onToast(ping.kind === 'wave' ? `You waved ${WAVES[ping.emoji]} at ${names[toId]}!` : `Invite sent to ${names[toId]}!`);
     } catch { onToast("Couldn't send that. Try again!"); }
     setPick(null);
@@ -70,7 +75,7 @@ export default function WhoOnline({ kid, household, players, hidden, others, onG
     clearPing(kid.id, household, p.id);
     if (p.game) {
       if (!playableGames(kid).some((g) => g.id === p.game)) { onToast("That game isn't open for you yet"); return; }
-      onPlay(p.game);
+      onPlay(p.game, p.room ? { room: p.room, friend: names[p.from] } : null);
       return;
     }
     if (others.current[p.from]) goTo(p.from);
@@ -106,7 +111,7 @@ export default function WhoOnline({ kid, household, players, hidden, others, onG
                 <div className="online-pick games">
                   <button className="online-game" onClick={() => send(o.id, { kind: 'invite', game: '' })}><span style={{ fontSize: 30 }}>📍</span><small>Come find me!</small></button>
                   {games.map((g) => (
-                    <button key={g.id} className="online-game" onClick={() => send(o.id, { kind: 'invite', game: g.id })}><PlaceIcon id={g.id} size={34} /><small>{g.name}</small></button>
+                    <button key={g.id} className="online-game" onClick={() => send(o.id, { kind: 'invite', game: g.id })}><PlaceIcon id={g.id} size={34} /><small>{g.name}{canDuel(g.id) ? ' 🆚' : ''}</small></button>
                   ))}
                 </div>
               )}
@@ -123,7 +128,7 @@ export default function WhoOnline({ kid, household, players, hidden, others, onG
       {invite && (
         <div className="ride-ask invite-card" role="alertdialog">
           {invite.game ? <PlaceIcon id={invite.game} size={48} /> : <span style={{ fontSize: 40 }}>📍</span>}
-          <div><b>{names[invite.from] || 'A friend'}</b> {invite.game ? <>wants to play <b>{GAMES.find((g) => g.id === invite.game)?.name || 'a game'}</b> with you!</> : 'says come find them!'}</div>
+          <div><b>{names[invite.from] || 'A friend'}</b> {invite.game ? <>wants to play <b>{GAMES.find((g) => g.id === invite.game)?.name || 'a game'}</b>{invite.room ? ' live' : ''} with you!</> : 'says come find them!'}</div>
           <div className="row" style={{ justifyContent: 'center', marginTop: 8 }}>
             <button className="small" onClick={() => accept(invite)}>Let&apos;s go!</button>
             <button className="small secondary" onClick={() => clearPing(kid.id, household, invite.id)}>No thanks</button>

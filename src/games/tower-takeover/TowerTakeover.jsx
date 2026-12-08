@@ -3,9 +3,10 @@ import { CanvasGame, text, SOUNDS, withBeat } from '../kit.jsx';
 import { W, H, LEVELS, ME, newGame, step, tap, toggleLine, towerAt, neighbors } from './engine.js';
 
 const FONT = '"Lilita One", "Arial Black", sans-serif';
-const COLORS = { 0: '#a7a1ab', 1: '#3d9bff', 2: '#ff5c5c', 3: '#ffb020' };
+export const COLORS = { 0: '#a7a1ab', 1: '#3d9bff', 2: '#ff5c5c', 3: '#ffb020' };
 
-function draw(x, g) {
+export function drawTower(x, g, meId = ME) {
+  const ME_ = meId;
   const bg = x.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#bfe9ff');
   bg.addColorStop(1, '#9ee27a');
@@ -49,7 +50,7 @@ function draw(x, g) {
   }
   // drag line
   if (g.drag && g.drag.moved) {
-    x.strokeStyle = '#3d9bff';
+    x.strokeStyle = COLORS[ME_];
     x.lineWidth = 6;
     x.lineCap = 'round';
     x.beginPath(); x.moveTo(g.drag.from.x, g.drag.from.y); x.lineTo(g.drag.x, g.drag.y); x.stroke();
@@ -76,14 +77,15 @@ function draw(x, g) {
     x.fillStyle = c;
     x.beginPath(); x.moveTo(t.x + 21, t.y - 66); x.lineTo(t.x + 40, t.y - 59); x.lineTo(t.x + 21, t.y - 52); x.fill();
     text(x, String(t.units), t.x, t.y + 12, { size: 24, color: '#fff', font: FONT });
-    if (t.owner === ME) { x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.roundRect ? x.roundRect(t.x - 26, t.y - 30, 52, 60, 10) : x.rect(t.x - 26, t.y - 30, 52, 60); x.stroke(); }
+    if (t.owner === ME_) { x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.roundRect ? x.roundRect(t.x - 26, t.y - 30, 52, 60, 10) : x.rect(t.x - 26, t.y - 30, 52, 60); x.stroke(); }
   }
+  if (g.duel) return;
   // HUD
   text(x, `LEVEL ${g.level + 1}/${LEVELS.length}`, 96, 40, { size: 22, color: '#1b1622', align: 'left', font: FONT });
   text(x, `SCORE ${g.score}`, W - 16, 40, { size: 22, color: '#1b1622', align: 'right', font: FONT });
-  const mine = g.towers.filter((t) => t.owner === ME).length;
+  const mine = g.towers.filter((t) => t.owner === ME_).length;
   text(x, `Your towers: ${mine}/${g.towers.length}`, W / 2, H - 24, { size: 18, color: '#1b1622', font: FONT });
-  const hint = g.msgT > 0 ? g.msg : sel ? 'Now tap a glowing tower to draw a line' : g.lines.some((l) => l.owner === ME) ? 'Tap a line to cut it' : 'Tap a BLUE tower to start';
+  const hint = g.msgT > 0 ? g.msg : sel ? 'Now tap a glowing tower to draw a line' : g.lines.some((l) => l.owner === ME_) ? 'Tap a line to cut it' : 'Tap a BLUE tower to start';
   text(x, hint, W / 2, 74, { size: 17, color: '#1b1622', font: FONT });
   if (g.banner > 0) {
     x.fillStyle = 'rgba(27,22,34,.75)';
@@ -101,7 +103,7 @@ function draw(x, g) {
 
 export default function TowerTakeover({ onEnd, level = 0, onBeat }) {
   return (
-    <CanvasGame W={W} H={H} init={() => newGame(Math.random, level)} step={withBeat(step, level, onBeat)} draw={draw} onEnd={onEnd} bg="#9ee27a" label="Tower Takeover" endDelay={600}
+    <CanvasGame W={W} H={H} init={() => newGame(Math.random, level)} step={withBeat(step, level, onBeat)} draw={drawTower} onEnd={onEnd} bg="#9ee27a" label="Tower Takeover" endDelay={600}
       input={{
         down: (g, px, py) => {
           const t = towerAt(g, px, py);
