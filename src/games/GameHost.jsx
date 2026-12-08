@@ -36,6 +36,7 @@ const WobbleRun = lazy(() => import('./wobble-run/WobbleRun.jsx'));
 const RizzBall = lazy(() => import('./rizz-ball/RizzBall.jsx'));
 const DailyRot = lazy(() => import('./daily-rot/DailyRot.jsx'));
 const MunchMath = lazy(() => import('./munch-math/MunchMath.jsx'));
+const ISpy = lazy(() => import('./i-spy/ISpy.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -71,6 +72,7 @@ const GAME_COMPONENTS = {
   'rizz-ball': RizzBall,
   'daily-rot': DailyRot,
   'munch-math': MunchMath,
+  'i-spy': ISpy,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];

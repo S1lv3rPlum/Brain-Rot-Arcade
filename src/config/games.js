@@ -64,6 +64,7 @@ export const GAMES = [
   // 2020s batch 3 (in test first).
   { id: 'daily-rot', year: 2021, name: 'Daily Rot', era: '2021 daily word puzzle', building: 'Newspaper stand with letter tiles', color: '#3cbf6a', status: 'in-test', maxScore: 1050, ticketsPerPoint: 0.2, scoreOrder: 'high' },
   { id: 'munch-math', year: 2024, name: 'Munch Math', era: '2020s learning app', building: 'Snack truck with a hungry buddy', color: '#8a6cff', status: 'in-test', maxScore: 300, ticketsPerPoint: 0.8, scoreOrder: 'high', levels: 12, levelNames: ['Add to 5', 'Add to 10', 'Take away in 10', 'Plus & minus to 10', 'Add to 20', 'Take away in 20', 'Plus & minus to 20', 'Adding tens', 'Big numbers', 'Times 2, 5, 10', 'Times to 5 × 5', 'Sharing (÷)'] },
+  { id: 'i-spy', year: 2022, name: 'I Spy Rot', era: '2020s hidden-object app', building: 'Giant magnifying glass', color: '#ffb02e', status: 'in-test', maxScore: 240, ticketsPerPoint: 1, scoreOrder: 'high', levels: 9, levelNames: ['Toy Pile', 'Beach Day', 'Snack Pile', 'Space Trip', 'Kitchen Chaos', 'Brain Rot Pile', 'Arcade Park', 'Mega Pile', 'Night Park'] },
   // Multiplayer, 2 players.
   { id: 'rizz-four', slot: 0, year: 1974, name: 'Rizz Four', era: '1970s board game', building: 'Giant game board', color: '#2f4bff', status: 'released', maxScore: 25, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   // Multiplayer on the Event Stage (no building of its own).

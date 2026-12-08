@@ -81,3 +81,50 @@ describe('Munch Math', () => {
     expect(h.score).toBeGreaterThan(0);
   });
 });
+
+import * as IS from '../src/games/i-spy/engine.js';
+describe('I Spy Rot', () => {
+  it('every level has each thing to find exactly once, never buried', () => {
+    IS.LEVELS.forEach((L, lv) => {
+      for (const seed of [1, 2, 3]) {
+        const sc = IS.makeScene(lv, seeded(seed * 10 + lv));
+        expect(sc.targets).toHaveLength(L.finds);
+        expect(sc.things).toHaveLength(L.count);
+        for (const t of sc.targets) {
+          const copies = sc.things.filter((x) => x.e === t.e);
+          expect(copies).toHaveLength(1);
+          const i = sc.things.indexOf(copies[0]);
+          const covering = sc.things.slice(i + 1).filter((x) => Math.hypot(x.x - copies[0].x, x.y - copies[0].y) < (x.s + copies[0].s) * 0.3);
+          expect(covering.length).toBe(0);
+          expect(copies[0].x).toBeGreaterThan(0); expect(copies[0].x).toBeLessThan(sc.W);
+        }
+      }
+    });
+  });
+  it('tapping finds things, misses are free, and finding all wins', () => {
+    const g = IS.newGame(0, seeded(5));
+    expect(IS.tap(g, -500, -500).miss).toBe(null);
+    for (const t of g.scene.targets) {
+      const thing = g.scene.things.find((x) => x.e === t.e);
+      expect(IS.tap(g, thing.x + 2, thing.y - 2).found.e).toBe(t.e);
+    }
+    expect(g.won).toBe(true);
+    expect(g.score).toBe(IS.FIND_PTS * g.scene.targets.length);
+  });
+  it('hints cost a little', () => {
+    const g = IS.newGame(4, seeded(6));
+    const first = g.scene.things.find((x) => x.e === g.scene.targets[1].e);
+    IS.tap(g, first.x, first.y);
+    const e = g.scene.targets[0].e;
+    const thing = g.scene.things.find((x) => x.e === e);
+    expect(IS.peek(g, e)).toBe(true);
+    expect(IS.sparkle(g, e)).toBe(thing);
+    IS.tap(g, thing.x, thing.y);
+    expect(g.score).toBe(IS.FIND_PTS * 2 - IS.PEEK_COST - IS.SPARKLE_COST);
+  });
+  it('every riddle item has a riddle and the pools are big enough', () => {
+    expect(IS.ITEMS.every((i) => i.riddle && i.name)).toBe(true);
+    expect(new Set(IS.ITEMS.map((i) => i.e)).size).toBe(IS.ITEMS.length);
+    IS.LEVELS.forEach((L, lv) => expect(IS.poolFor(lv).length).toBeGreaterThan(L.finds + 3));
+  });
+});
