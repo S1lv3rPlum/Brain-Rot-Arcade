@@ -4,6 +4,7 @@
 // slot: where it's worn. One item per slot.
 // price: tickets. aura: Aura Level needed instead of a price.
 // months: only sold in these months (1-12, New York time). Owned items stay forever.
+// holiday: only sold while that holiday theme is on (see holidays.js).
 // set: belongs to an outfit set.
 
 export const SLOTS = [
@@ -22,7 +23,7 @@ export const ITEMS = [
   { id: 'top-hat', name: 'Top hat', slot: 'hat', shop: 'prize-booth', price: 2500, color: '#222233' },
   { id: 'wizard-hat', name: 'Wizard hat', slot: 'hat', shop: 'prize-booth', price: 3000, color: '#5b3cc4' },
   { id: 'crown', name: 'Crown', slot: 'hat', shop: 'prize-booth', price: 50000, color: '#ffcc33' },
-  { id: 'santa-hat', name: 'Santa hat', slot: 'hat', shop: 'prize-booth', price: 2000, color: '#d7261e', months: [12] },
+  { id: 'santa-hat', name: 'Santa hat', slot: 'hat', shop: 'prize-booth', price: 2000, color: '#d7261e', holiday: 'winter' },
   { id: 'knight-helmet', name: 'Knight helmet', slot: 'hat', shop: 'prize-booth', price: 3000, color: '#b8c0cc', set: 'knight' },
   // Face
   { id: 'mustache', name: 'Fancy mustache', slot: 'face', shop: 'prize-booth', price: 1000, color: '#3a2410' },
@@ -44,6 +45,25 @@ export const ITEMS = [
   { id: 'knight-shield', name: 'Knight shield', slot: 'back', shop: 'prize-booth', price: 2500, color: '#3d6bff', set: 'knight' },
   { id: 'cape', name: 'Hero cape', slot: 'back', shop: 'prize-booth', price: 60000, color: '#d7261e' },
   { id: 'wings', name: 'Angel wings', slot: 'back', shop: 'prize-booth', price: 80000, color: '#ffffff' },
+  // Holiday outfits (only in the shop while that holiday theme is on)
+  { id: 'reindeer-antlers', name: 'Reindeer antlers', slot: 'hat', shop: 'prize-booth', price: 1500, color: '#8a5a30', holiday: 'winter' },
+  { id: 'candy-cane', name: 'Giant candy cane', slot: 'back', shop: 'prize-booth', price: 1200, color: '#ff3a3a', holiday: 'winter' },
+  { id: 'party-hat', name: 'Party hat', slot: 'hat', shop: 'prize-booth', price: 800, color: '#ffcc33', holiday: 'newyear' },
+  { id: 'new-year-glasses', name: 'New Year glasses', slot: 'face', shop: 'prize-booth', price: 1000, color: '#ffd23d', holiday: 'newyear' },
+  { id: 'dragon-hat', name: 'Dragon hat', slot: 'hat', shop: 'prize-booth', price: 2000, color: '#e8402f', holiday: 'lunar' },
+  { id: 'red-lantern', name: 'Red lantern', slot: 'back', shop: 'prize-booth', price: 1500, color: '#e8402f', holiday: 'lunar' },
+  { id: 'heart-glasses', name: 'Heart glasses', slot: 'face', shop: 'prize-booth', price: 900, color: '#ff5c8a', holiday: 'valentine' },
+  { id: 'cupid-wings', name: 'Cupid wings', slot: 'back', shop: 'prize-booth', price: 2500, color: '#ffd6ec', holiday: 'valentine' },
+  { id: 'leprechaun-hat', name: 'Lucky hat', slot: 'hat', shop: 'prize-booth', price: 1500, color: '#2fbf71', holiday: 'stpatrick' },
+  { id: 'clover-bowtie', name: 'Clover bow tie', slot: 'neck', shop: 'prize-booth', price: 800, color: '#3cbf3c', holiday: 'stpatrick' },
+  { id: 'bunny-ears', name: 'Bunny ears', slot: 'hat', shop: 'prize-booth', price: 1200, color: '#ffffff', holiday: 'spring' },
+  { id: 'egg-backpack', name: 'Egg backpack', slot: 'back', shop: 'prize-booth', price: 1500, color: '#ffcc66', holiday: 'spring' },
+  { id: 'star-hat', name: 'Star hat', slot: 'hat', shop: 'prize-booth', price: 1500, color: '#3d6bff', holiday: 'july4' },
+  { id: 'sparkle-cape', name: 'Sparkle cape', slot: 'back', shop: 'prize-booth', price: 3000, color: '#d7261e', holiday: 'july4' },
+  { id: 'pumpkin-head', name: 'Pumpkin head', slot: 'hat', shop: 'prize-booth', price: 2000, color: '#ff7a1a', holiday: 'halloween' },
+  { id: 'bat-wings', name: 'Bat wings', slot: 'back', shop: 'prize-booth', price: 2500, color: '#3a2a4a', holiday: 'halloween' },
+  { id: 'leaf-crown', name: 'Leaf crown', slot: 'hat', shop: 'prize-booth', price: 1200, color: '#e07a20', holiday: 'fall' },
+  { id: 'harvest-scarf', name: 'Harvest scarf', slot: 'neck', shop: 'prize-booth', price: 1000, color: '#c8501a', holiday: 'fall' },
   // Special
   { id: 'golden-glow', name: 'Golden glow (any body)', slot: 'body', shop: 'prize-booth', aura: 20, color: '#ffcc33' },
 ];
@@ -59,13 +79,17 @@ export function nyMonth(date = new Date()) {
   return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'numeric' }).format(date));
 }
 
-export const onSale = (item, date = new Date()) => !item.months || item.months.includes(nyMonth(date));
+// holiday = the id of the holiday theme on right now (or null).
+export const onSale = (item, date = new Date(), holiday = null) => {
+  if (item.holiday) return item.holiday === holiday;
+  return !item.months || item.months.includes(nyMonth(date));
+};
 
 // Can this kid get this item right now? Returns { ok, reason?, cost }.
-export function checkBuy(item, { tickets = 0, aura = 0, inventory = [] }, date = new Date()) {
+export function checkBuy(item, { tickets = 0, aura = 0, inventory = [] }, date = new Date(), holiday = null) {
   if (!item) return { ok: false, reason: 'That item does not exist' };
   if (inventory.includes(item.id)) return { ok: false, reason: 'You already have it' };
-  if (!onSale(item, date)) return { ok: false, reason: 'Not in the shop right now' };
+  if (!onSale(item, date, holiday)) return { ok: false, reason: item.holiday ? 'Only during the holiday' : 'Not in the shop right now' };
   if (item.aura != null) {
     return aura >= item.aura ? { ok: true, cost: 0 } : { ok: false, reason: `Unlocks at Aura Level ${item.aura}` };
   }

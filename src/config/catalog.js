@@ -45,6 +45,16 @@ export const TROPHIES = [
   { id: 'explorer', name: 'Explorer', how: 'Play every released game' },
   { id: 'party-animal', name: 'Party Animal', how: 'Dance on stage during a dance party' },
   { id: 'set-knight', name: 'Knight', how: 'Collect the whole Knight set' },
+  // Holiday hunts: find all 5 hidden things while the theme is on
+  { id: 'holiday-newyear', name: 'New Year Popper', how: "Find 5 party poppers on New Year's" },
+  { id: 'holiday-winter', name: 'Gingerbread Finder', how: 'Find 5 gingerbread men in winter' },
+  { id: 'holiday-lunar', name: 'Lucky Envelope', how: 'Find 5 red envelopes for Lunar New Year' },
+  { id: 'holiday-valentine', name: 'Sweet Heart', how: "Find 5 love letters on Valentine's" },
+  { id: 'holiday-stpatrick', name: 'Lucky Charm', how: "Find 5 pots of gold on St. Patrick's" },
+  { id: 'holiday-spring', name: 'Egg Hunter', how: 'Find 5 golden eggs in spring' },
+  { id: 'holiday-july4', name: 'Star Spangled', how: 'Find 5 sparkler stars on the 4th of July' },
+  { id: 'holiday-halloween', name: 'Candy Collector', how: 'Find 5 candy buckets on Halloween' },
+  { id: 'holiday-fall', name: 'Turkey Tracker', how: 'Find 5 turkeys in the fall' },
 ];
 
 // Dance parties: tickets for dancing on stage during one (once per party),

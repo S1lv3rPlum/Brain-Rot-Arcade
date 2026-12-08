@@ -51,6 +51,75 @@ export function OutfitHat({ id }) {
           <mesh position={[0, 0.55, -0.22]}><sphereGeometry args={[0.08, 8, 6]} /><M color="#ffffff" /></mesh>
         </group>
       );
+    case 'reindeer-antlers':
+      return (
+        <group position={[0, 1.2, 0]}>
+          {[-1, 1].map((sd) => (
+            <group key={sd} position={[sd * 0.2, 0.1, 0]} rotation={[0, 0, sd * -0.3]}>
+              <mesh position={[0, 0.2, 0]}><cylinderGeometry args={[0.03, 0.04, 0.4, 6]} /><M color={c} /></mesh>
+              <mesh position={[sd * 0.08, 0.28, 0]} rotation={[0, 0, sd * -0.9]}><cylinderGeometry args={[0.025, 0.03, 0.2, 6]} /><M color={c} /></mesh>
+            </group>
+          ))}
+          <mesh position={[0, -0.32, 0.52]}><sphereGeometry args={[0.07, 8, 6]} /><M color="#ff2a2a" emissive="#661010" /></mesh>
+        </group>
+      );
+    case 'party-hat':
+      return (
+        <group position={[0, 1.27, 0]} rotation={[0, 0, 0.15]}>
+          <mesh position={[0, 0.25, 0]}><coneGeometry args={[0.22, 0.5, 12]} /><M color={c} /></mesh>
+          <mesh position={[0, 0.52, 0]}><sphereGeometry args={[0.07, 8, 6]} /><M color="#ff5c8a" /></mesh>
+          {[0, 1, 2].map((i) => <mesh key={i} position={[0, 0.08 + i * 0.13, 0.2 - i * 0.05]}><sphereGeometry args={[0.035, 6, 5]} /><M color={['#3d9bff', '#3cbf8a', '#ff5c8a'][i]} /></mesh>)}
+        </group>
+      );
+    case 'dragon-hat':
+      return (
+        <group position={[0, 1.22, 0]}>
+          <mesh scale={[1, 0.6, 1.2]}><sphereGeometry args={[0.34, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><M color={c} /></mesh>
+          {[-0.14, 0.14].map((x) => <mesh key={x} position={[x, 0.22, -0.05]} rotation={[-0.4, 0, x * 2]}><coneGeometry args={[0.05, 0.22, 6]} /><M color="#ffcc33" /></mesh>)}
+          {[-0.12, 0.12].map((x) => <mesh key={x} position={[x, 0.12, 0.3]}><sphereGeometry args={[0.06, 8, 6]} /><M color="#ffffff" /></mesh>)}
+        </group>
+      );
+    case 'leprechaun-hat':
+    case 'star-hat':
+      return (
+        <group position={[0, 1.3, 0]}>
+          <mesh><cylinderGeometry args={[0.42, 0.42, 0.04, 16]} /><M color={c} /></mesh>
+          <mesh position={[0, 0.22, 0]}><cylinderGeometry args={[0.24, 0.27, 0.42, 16]} /><M color={c} /></mesh>
+          <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.275, 0.275, 0.08, 16]} /><M color={id === 'star-hat' ? '#ffffff' : '#1b1622'} /></mesh>
+          {id === 'leprechaun-hat'
+            ? <mesh position={[0, 0.06, 0.28]}><boxGeometry args={[0.12, 0.1, 0.02]} /><M color="#ffcc33" metal /></mesh>
+            : [0, 1, 2].map((i) => <mesh key={i} position={[Math.sin(i * 2.1) * 0.25, 0.25, Math.cos(i * 2.1) * 0.25]}><octahedronGeometry args={[0.06]} /><M color="#ffffff" /></mesh>)}
+        </group>
+      );
+    case 'bunny-ears':
+      return (
+        <group position={[0, 1.2, 0]}>
+          {[-1, 1].map((sd) => (
+            <group key={sd} position={[sd * 0.13, 0.3, 0]} rotation={[0, 0, sd * -0.15]}>
+              <mesh scale={[0.08, 0.3, 0.05]}><sphereGeometry args={[1, 8, 6]} /><M color={c} /></mesh>
+              <mesh position={[0, 0, 0.03]} scale={[0.045, 0.22, 0.02]}><sphereGeometry args={[1, 8, 6]} /><M color="#ff9ad0" /></mesh>
+            </group>
+          ))}
+        </group>
+      );
+    case 'pumpkin-head':
+      return (
+        <group position={[0, 1.05, 0]}>
+          <mesh scale={[1, 0.85, 1]}><sphereGeometry args={[0.5, 14, 10]} /><M color={c} /></mesh>
+          <mesh position={[0, 0.45, 0]}><cylinderGeometry args={[0.05, 0.06, 0.15, 6]} /><M color="#3a8a3a" /></mesh>
+          {[-0.15, 0.15].map((x) => <mesh key={x} position={[x, 0.08, 0.44]} rotation={[0, 0, Math.PI]}><coneGeometry args={[0.07, 0.1, 3]} /><M color="#1b1622" emissive="#ffaa00" /></mesh>)}
+          <mesh position={[0, -0.12, 0.45]}><boxGeometry args={[0.28, 0.05, 0.02]} /><M color="#1b1622" emissive="#ffaa00" /></mesh>
+        </group>
+      );
+    case 'leaf-crown':
+      return (
+        <group position={[0, 1.24, 0]}>
+          {[0, 1, 2, 3, 4, 5, 6].map((i) => {
+            const a = (i / 7) * Math.PI * 2;
+            return <mesh key={i} position={[Math.sin(a) * 0.3, 0.05, Math.cos(a) * 0.3]} rotation={[0.4, a, 0]} scale={[0.1, 0.16, 0.02]}><sphereGeometry args={[1, 6, 4]} /><M color={['#e07a20', '#c8401a', '#ffb020'][i % 3]} /></mesh>;
+          })}
+        </group>
+      );
     case 'knight-helmet':
       return (
         <group position={[0, 1.12, 0]}>
@@ -82,6 +151,18 @@ export function OutfitFace({ id }) {
       </group>
     );
   }
+  if (id === 'new-year-glasses' || id === 'heart-glasses') {
+    return (
+      <group position={[0, 0.95, z]}>
+        {[-0.17, 0.17].map((x) => (
+          id === 'heart-glasses'
+            ? <group key={x} position={[x, 0, 0]}>{[-0.05, 0.05].map((hx) => <mesh key={hx} position={[hx, 0.03, 0]}><sphereGeometry args={[0.07, 8, 6]} /><M color={c} /></mesh>)}<mesh position={[0, -0.04, 0]} rotation={[0, 0, Math.PI / 4]}><boxGeometry args={[0.1, 0.1, 0.06]} /><M color={c} /></mesh></group>
+            : <mesh key={x} position={[x, 0, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.03, 6, 14]} /><M color={c} metal /></mesh>
+        ))}
+        {id === 'new-year-glasses' && <mesh position={[0, 0.18, 0]}><boxGeometry args={[0.6, 0.12, 0.03]} /><M color={c} metal /></mesh>}
+      </group>
+    );
+  }
   if (id === 'pixel-shades') {
     return (
       <group position={[0, 0.95, z]}>
@@ -96,7 +177,7 @@ export function OutfitFace({ id }) {
 // sec = the body's half width (x) and half depth (z) at the neck.
 export function OutfitNeck({ id, sec = { x: 0.74, z: 0.55 } }) {
   const c = itemById(id)?.color;
-  if (id === 'bowtie') {
+  if (id === 'bowtie' || id === 'clover-bowtie') {
     return (
       <group position={[0, 0.62, sec.z + 0.03]}>
         <mesh position={[-0.09, 0, 0]} rotation={[0, 0, Math.PI / 2]}><coneGeometry args={[0.08, 0.16, 4]} /><M color={c} /></mesh>
@@ -105,8 +186,8 @@ export function OutfitNeck({ id, sec = { x: 0.74, z: 0.55 } }) {
       </group>
     );
   }
-  if (id === 'scarf' || id === 'chain') {
-    const thick = id === 'scarf' ? 0.08 : 0.035;
+  if (id === 'scarf' || id === 'chain' || id === 'harvest-scarf') {
+    const thick = id === 'chain' ? 0.035 : 0.08;
     const avg = (sec.x + sec.z) / 2 + thick * 0.6;
     return (
       <group position={[0, 0.62, 0]}>
@@ -114,7 +195,7 @@ export function OutfitNeck({ id, sec = { x: 0.74, z: 0.55 } }) {
         <group scale={[sec.x + thick * 0.6, avg, sec.z + thick * 0.6]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[1, thick / avg, 8, 32]} /><M color={c} metal={id === 'chain'} /></mesh>
         </group>
-        {id === 'scarf' && <mesh position={[0.15, -0.2, sec.z + 0.06]}><boxGeometry args={[0.14, 0.32, 0.06]} /><M color={c} /></mesh>}
+        {id !== 'chain' && <mesh position={[0.15, -0.2, sec.z + 0.06]}><boxGeometry args={[0.14, 0.32, 0.06]} /><M color={c} /></mesh>}
         {id === 'chain' && <mesh position={[0, -0.12, sec.z + 0.04]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.09, 0.09, 0.03, 12]} /><M color={c} metal /></mesh>}
       </group>
     );
@@ -179,6 +260,42 @@ export function OutfitBack({ id }) {
       <group position={[0, 0.75, -0.52]}>
         <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.32, 0.32, 0.06, 6]} /><M color={c} /></mesh>
         <mesh position={[0, 0, -0.04]}><boxGeometry args={[0.08, 0.4, 0.02]} /><M color="#ffcc33" /></mesh>
+      </group>
+    );
+  }
+  if (id === 'candy-cane') {
+    return (
+      <group position={[0.25, 0.9, -0.5]} rotation={[0, 0, -0.3]}>
+        {[0, 1, 2, 3, 4].map((i) => <mesh key={i} position={[0, -0.3 + i * 0.13, 0]}><cylinderGeometry args={[0.06, 0.06, 0.13, 8]} /><M color={i % 2 ? '#ffffff' : c} /></mesh>)}
+        <mesh position={[-0.1, 0.36, 0]} rotation={[0, 0, 0]}><torusGeometry args={[0.1, 0.06, 6, 10, Math.PI]} /><M color={c} /></mesh>
+      </group>
+    );
+  }
+  if (id === 'red-lantern') {
+    return (
+      <group position={[0, 0.95, -0.55]}>
+        <mesh scale={[1, 0.8, 1]}><sphereGeometry args={[0.22, 12, 10]} /><M color={c} emissive="#661010" /></mesh>
+        {[-0.18, 0.18].map((y) => <mesh key={y} position={[0, y, 0]}><cylinderGeometry args={[0.1, 0.1, 0.05, 10]} /><M color="#ffcc33" /></mesh>)}
+      </group>
+    );
+  }
+  if (id === 'egg-backpack') {
+    return (
+      <group position={[0, 0.75, -0.5]}>
+        <mesh scale={[0.28, 0.36, 0.2]}><sphereGeometry args={[1, 12, 10]} /><M color={c} /></mesh>
+        <mesh position={[0, 0.05, -0.18]}><boxGeometry args={[0.5, 0.06, 0.02]} /><M color="#ff9ad0" /></mesh>
+      </group>
+    );
+  }
+  if (id === 'sparkle-cape') return <mesh position={[0, 0.6, -0.5]} rotation={[0.15, 0, 0]}><boxGeometry args={[0.8, 0.9, 0.04]} /><M color={c} emissive="#401010" /></mesh>;
+  if (id === 'cupid-wings' || id === 'bat-wings') {
+    return (
+      <group position={[0, 0.85, -0.5]}>
+        {[-1, 1].map((sd) => (
+          id === 'bat-wings'
+            ? <mesh key={sd} position={[sd * 0.38, 0.1, 0]} rotation={[0, sd * 0.3, sd * -0.3]}><coneGeometry args={[0.32, 0.6, 3]} /><M color={c} /></mesh>
+            : <mesh key={sd} position={[sd * 0.3, 0.08, 0]} rotation={[0, sd * 0.4, sd * -0.5]} scale={[1, 0.6, 0.15]}><sphereGeometry args={[0.3, 10, 8]} /><M color={c} /></mesh>
+        ))}
       </group>
     );
   }

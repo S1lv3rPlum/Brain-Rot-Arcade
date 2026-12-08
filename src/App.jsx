@@ -15,6 +15,7 @@ import MultiplayerHost from './games/multiplayer/MultiplayerHost.jsx';
 import HomeShop from './screens/HomeShop.jsx';
 import GearShop from './screens/GearShop.jsx';
 import { STUFF_SHOPS } from './config/stuff.js';
+import { activeHoliday } from './config/holidays.js';
 import HouseScreen from './house/HouseScreen.jsx';
 import { gameById } from './config/games.js';
 
@@ -60,7 +61,7 @@ export default function App() {
   if (STUFF_SHOPS[shopId]) return <GearShop shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
   if (shopId === 'hall-of-fame') return <HallOfFame kid={kid} onExit={() => setShopId(null)} />;
   if (shopId) {
-    return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
+    return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} holiday={activeHoliday(config?.holiday || 'auto')} />;
   }
   if (gameId && gameById(gameId)?.multiplayer) {
     return <MultiplayerHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)} />;

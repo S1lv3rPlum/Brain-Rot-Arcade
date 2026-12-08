@@ -1,3 +1,4 @@
+import { HOLIDAYS, activeHoliday, HUNT_REWARD } from '../config/holidays.js';
 import { useEffect, useState } from 'react';
 import SignInPanel from '../parent/SignInPanel.jsx';
 import {
@@ -123,6 +124,30 @@ function Settings() {
         </label>
       </div>
     </>
+  );
+}
+
+// World theme: auto by date, off, or a chosen holiday. Everyone sees it right away.
+function WorldTheme() {
+  const [cfg, setCfg] = useState(null);
+  useEffect(() => watchConfig(setCfg), []);
+  if (!cfg) return null;
+  const setting = cfg.holiday || 'auto';
+  const showing = activeHoliday(setting);
+  const pick = (holiday) => { setCfg({ ...cfg, holiday }); saveConfig({ holiday }); };
+  return (
+    <div className="panel">
+      <h2 style={{ marginTop: 0 }}>World theme</h2>
+      <p className="muted small">Showing now: <b>{showing ? `${showing.emoji} ${showing.name}` : 'No holiday'}</b>{setting === 'auto' ? ' (auto by date)' : ''}</p>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+        <button className={`chip ${setting === 'auto' ? 'on' : ''}`} onClick={() => pick('auto')}>📅 Auto by date</button>
+        <button className={`chip ${setting === 'off' ? 'on' : ''}`} onClick={() => pick('off')}>Off</button>
+        {HOLIDAYS.map((h) => (
+          <button key={h.id} className={`chip ${setting === h.id ? 'on' : ''}`} onClick={() => pick(h.id)}>{h.emoji} {h.name}</button>
+        ))}
+      </div>
+      <p className="muted small" style={{ marginBottom: 0 }}>While a theme is on: holiday outfits are in the Prize Booth, and kids can hunt for 5 hidden things for {HUNT_REWARD} tickets and a trophy.</p>
+    </div>
   );
 }
 
@@ -282,6 +307,7 @@ export default function AdminPage() {
       <div className="panel"><h1 style={{ fontSize: 40 }}>Admin dashboard</h1></div>
       <Requests />
       <Suggestions />
+      <WorldTheme />
       <DanceParty />
       <Players />
       <Reports />

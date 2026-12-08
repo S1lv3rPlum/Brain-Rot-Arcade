@@ -10,13 +10,13 @@ import PlaceIcon from '../icons/PlaceIcon.jsx';
 
 // A shop screen: your character spins on the left (or top); tap an item to
 // try it on, then buy it or wear it. 3D shop interiors come in a later update.
-export default function ShopScreen({ shopId, kid, household, onExit }) {
+export default function ShopScreen({ shopId, kid, household, onExit, holiday = null }) {
   const shop = SHOPS.find((s) => s.id === shopId);
   const inventory = useMemo(() => kid.inventory || [], [kid.inventory]);
   const outfit = useMemo(() => kid.outfit || {}, [kid.outfit]);
   const wallet = { tickets: kid.tickets || 0, aura: auraLevel(kid.lifetimeTickets || 0), inventory };
 
-  const items = ITEMS.filter((i) => i.shop === shopId && (onSale(i) || inventory.includes(i.id)));
+  const items = ITEMS.filter((i) => i.shop === shopId && (onSale(i, new Date(), holiday?.id) || inventory.includes(i.id)));
   const slots = SLOTS.filter((s) => items.some((i) => i.slot === s.id));
   const [slot, setSlot] = useState(slots[0]?.id);
   const [tryOn, setTryOn] = useState(null); // item id being previewed
@@ -63,7 +63,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
     if (owned && wearing) action = <button className="secondary" disabled={busy} onClick={() => takeOff(selected)}>Take off</button>;
     else if (owned) action = <button disabled={busy} onClick={() => wear(selected)}>Wear it</button>;
     else {
-      const v = checkBuy(selected, wallet);
+      const v = checkBuy(selected, wallet, new Date(), holiday?.id);
       action = v.ok
         ? <button disabled={busy} onClick={() => buy(selected)}>{v.cost ? `Buy for ${v.cost.toLocaleString('en-US')} tickets` : 'Unlock'}</button>
         : <button className="secondary" disabled>{v.reason}</button>;
@@ -109,7 +109,7 @@ export default function ShopScreen({ shopId, kid, household, onExit }) {
                   <span style={{ width: 14, height: 14, borderRadius: 7, background: i.color, border: '2px solid rgba(255,255,255,.5)', flex: 'none' }} />
                   {i.name}
                 </span>
-                <span className="small" style={{ opacity: 0.85 }}>{tag}{i.months ? ' · Holiday' : ''}{i.set ? ' · Set piece' : ''}</span>
+                <span className="small" style={{ opacity: 0.85 }}>{tag}{i.months || i.holiday ? ' · Holiday' : ''}{i.set ? ' · Set piece' : ''}</span>
               </button>
             );
           })}
