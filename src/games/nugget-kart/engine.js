@@ -7,11 +7,16 @@ export const MAX_SPEED = 24;
 export const OFF_TRACK_SPEED = 11;
 export const PLACE_POINTS = [400, 250, 150, 80];
 
+// In level order: easier tracks first.
 export const TRACKS = [
-  { name: 'Cafeteria Chaos', pts: [[0, 60], [50, 50], [70, 0], [45, -50], [0, -60], [-35, -35], [-10, 0], [-60, 20], [-55, 55]], ground: '#f4e4c4', road: '#b0a898', sky: '#ffe8c8', edge: '#ff5c5c' },
   { name: 'Ohio Highway', pts: [[0, 70], [70, 60], [80, 0], [60, -60], [0, -70], [-60, -60], [-80, 0], [-60, 60]], ground: '#6cc24a', road: '#4a4a55', sky: '#9be7ff', edge: '#ffcc00' },
+  { name: 'Cafeteria Chaos', pts: [[0, 60], [50, 50], [70, 0], [45, -50], [0, -60], [-35, -35], [-10, 0], [-60, 20], [-55, 55]], ground: '#f4e4c4', road: '#b0a898', sky: '#ffe8c8', edge: '#ff5c5c' },
+  { name: 'Mall Rush', pts: [[0, 70], [60, 70], [80, 30], [40, 10], [80, -30], [60, -70], [0, -70], [-40, -40], [-80, -60], [-80, 30], [-40, 60]], ground: '#e8e0f0', road: '#c9c4d6', sky: '#ffd6ec', edge: '#ff5c8a' },
   { name: 'Nugget Factory', pts: [[0, 50], [60, 55], [60, 10], [20, 0], [60, -15], [55, -60], [-10, -55], [-60, -40], [-40, 0], [-65, 40]], ground: '#8a8aa0', road: '#e0a043', sky: '#c8c0e0', edge: '#3a3450' },
+  { name: 'Skibidi Sewers', pts: [[0, 80], [50, 75], [65, 40], [30, 20], [65, 0], [30, -20], [65, -40], [50, -75], [0, -80], [-50, -75], [-60, -30], [-60, 30], [-50, 75]], ground: '#3a5a4a', road: '#6a7a70', sky: '#2a3a34', edge: '#5bd15b' },
+  { name: 'Rainbow Rizz Road', pts: [[0, 80], [75, 40], [70, -20], [20, -30], [60, -70], [-10, -80], [-70, -50], [-50, 0], [-80, 50]], ground: '#bfe9ff', road: '#ff9ad0', sky: '#e8f4ff', edge: '#ffcc33' },
   { name: 'Galaxy Brain Speedway', pts: [[0, 75], [55, 40], [80, -10], [40, -60], [-20, -50], [-10, -10], [-60, -30], [-80, 20], [-45, 60]], ground: '#1b0b3a', road: '#7a5cff', sky: '#05010f', edge: '#3cf0ff' },
+  { name: 'Ohio Volcano', pts: [[0, 60], [40, 70], [70, 40], [50, 10], [70, -30], [30, -60], [-10, -40], [-30, -70], [-70, -50], [-60, -10], [-30, 0], [-70, 30], [-40, 60]], ground: '#3a1a14', road: '#5a4a48', sky: '#ff7a3a', edge: '#ff4f1a' },
 ];
 
 export const ITEMS = ['boost', 'banana', 'rocket', 'shield', 'golden'];
@@ -47,6 +52,8 @@ const NAMES = ['You', 'Rizz Racer', 'Speedy Sigma', 'Turbo Bean'];
 
 export function newGame(rnd = Math.random, trackIndex = Math.floor(rnd() * TRACKS.length)) {
   const def = TRACKS[trackIndex];
+  // computer drivers get a bit better on later tracks
+  const pro = trackIndex * 0.012;
   const track = sampleTrack(def.pts);
   const [sx, sz] = track[0];
   const [nx, nz] = track[3];
@@ -59,7 +66,7 @@ export function newGame(rnd = Math.random, trackIndex = Math.floor(rnd() * TRACK
       x: sx - Math.sin(heading) * back + Math.cos(heading) * side,
       z: sz - Math.cos(heading) * back - Math.sin(heading) * side,
       heading, speed: 0, idx: 0, lap: 0, done: false, finishT: 0,
-      item: null, spin: 0, boost: 0, shield: 0, golden: 0, drift: 0, skill: 0.88 + rnd() * 0.1,
+      item: null, spin: 0, boost: 0, shield: 0, golden: 0, drift: 0, skill: 0.85 + pro + rnd() * 0.1,
     };
   });
   // karts behind the start line count as lap -1 until they cross it
@@ -203,6 +210,7 @@ export function step(g, dt) {
   g.place = standings(g).indexOf(me) + 1;
   if (me.done) {
     g.over = true;
+    g.won = g.place <= 3; // top 3 opens the next track
     g.score = PLACE_POINTS[g.place - 1] + Math.max(0, Math.round((150 - g.t) * 2));
   }
   return ev;

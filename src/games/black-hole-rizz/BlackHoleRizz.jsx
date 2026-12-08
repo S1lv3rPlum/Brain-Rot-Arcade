@@ -89,9 +89,9 @@ function Scene({ game, input, onEvents }) {
   );
 }
 
-export default function BlackHoleRizz({ onEnd }) {
+export default function BlackHoleRizz({ onEnd, level = 0, onBeat }) {
   const game = useRef(null);
-  if (!game.current) game.current = newGame();
+  if (!game.current) game.current = newGame(Math.random, level);
   const input = useRef({ x: 0, y: 0 });
   const [hud, setHud] = useState({ score: 0, left: ROUND, r: 1, goal: GOALS[0], msg: '', rivals: [] });
   const ended = useRef(false);
@@ -106,10 +106,10 @@ export default function BlackHoleRizz({ onEnd }) {
     const t = setInterval(() => {
       const g = game.current;
       setHud({ score: g.score, left: Math.max(0, Math.ceil(ROUND - g.t)), r: g.r, goal: GOALS[g.goal], msg: g.msgT > 0 ? g.msg : '', rivals: g.rivals.map((h) => ({ name: h.name, color: h.color, r: h.r, out: h.out })) });
-      if (g.over && !ended.current) { ended.current = true; setTimeout(() => onEnd(g.score), 1500); }
+      if (g.over && !ended.current) { ended.current = true; if (g.won) onBeat?.(level); setTimeout(() => onEnd(g.score), 2200); }
     }, 200);
     return () => { clearInterval(t); window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
-  }, [onEnd]);
+  }, [onEnd, onBeat, level]);
 
   const onEvents = useMemo(() => (ev) => ev.forEach((e) => SOUNDS[e]?.()), []);
 
@@ -132,7 +132,7 @@ export default function BlackHoleRizz({ onEnd }) {
         </div>
         {game.current.t < 3 && <div className="toast">Swallow things smaller than you! Bigger holes can swallow smaller holes.</div>}
         {hud.msg && !game.current.over && <div className="toast">{hud.msg}</div>}
-        {game.current.over && <div className="toast">Time! {['You were the biggest hole!', 'You were 2nd biggest.', 'You were 3rd biggest.'][game.current.place]} {hud.score} points.</div>}
+        {game.current.over && <div className="toast">Time! {['You were the biggest hole! Next city unlocked!', 'You were 2nd biggest.', 'You were 3rd biggest.', 'You were 4th biggest.'][game.current.place]} {hud.score} points.{game.current.place > 0 ? ' Be the biggest to open the next city.' : ''}</div>}
         <Joystick input={input} />
       </div>
     </div>

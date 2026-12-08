@@ -46,7 +46,7 @@ describe('Tower Takeover', () => {
   });
   it('a simple player can beat level 1', () => {
     const g = tower.newGame(() => 0.5);
-    for (let i = 0; i < 20000 && g.level === 0 && !g.over; i++) {
+    for (let i = 0; i < 20000 && !g.over; i++) {
       if (i % 40 === 0) {
         for (const t of g.towers.filter((x) => x.owner === tower.ME)) {
           const out = tower.linesFrom(g, t);
@@ -63,7 +63,7 @@ describe('Tower Takeover', () => {
       }
       tower.step(g, 0.05);
     }
-    expect(g.level).toBeGreaterThan(0);
+    expect(g.won).toBe(true);
   });
 });
 

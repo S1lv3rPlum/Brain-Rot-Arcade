@@ -31,6 +31,18 @@ export const BUDDIES = {
   cat: { name: 'Noodle Cat', color: '#ffcc33', size: 30, move: 'peek' },
 };
 
+// Six rides. Meet the goal to open the next one.
+export const LEVELS = [
+  { name: 'First Ride', goal: { type: 'score', n: 800 } },
+  { name: 'Buddy Collector', goal: { type: 'kinds', n: 6 } },
+  { name: 'River Rush', goal: { type: 'score', n: 1200 }, speed: 1.4 },
+  { name: 'Silly Season', goal: { type: 'silly', n: 4 }, silly: 0.45 },
+  { name: 'Night Safari', goal: { type: 'score', n: 1500 }, film: 15, night: true },
+  { name: 'Full Album', goal: { type: 'kinds', n: 10 } },
+];
+export const goalText = (goal) => (goal.type === 'score' ? `Score ${goal.n}` : goal.type === 'kinds' ? `Photograph ${goal.n} different buddies` : `Snap ${goal.n} silly poses`);
+export const goalProgress = (g) => (g.goal.type === 'score' ? g.score : g.goal.type === 'kinds' ? g.kindsShot.length : g.sillyShots);
+
 // Where buddies appear along the ride: [kind, worldX, depth 0.6..1.3]
 const SPAWNS = [
   ['rizzard', 520, 1], ['bunny', 760, 0.8], ['owl', 980, 0.9], ['frog', 1250, 1.2], ['cat', 1500, 0.9], ['rizzard', 1680, 0.7],
@@ -38,10 +50,15 @@ const SPAWNS = [
   ['blob', 3850, 1], ['cat', 4100, 1.2], ['dino', 4400, 1.1], ['blob', 4700, 0.8], ['bunny', 4950, 1], ['dino', 5200, 0.8],
 ];
 
-export function newGame(rnd = Math.random) {
+export function newGame(rnd = Math.random, level = 0) {
+  const L = LEVELS[Math.min(level, LEVELS.length - 1)];
+  // each ride moves the buddies around a little so it's not the same every time
+  const jitter = (i) => (level ? ((i * 37 + level * 53) % 160) - 80 : 0);
   return {
-    x: 0, t: 0, aim: { x: W / 2, y: TOP + 300 }, film: FILM, nuggets: NUGGETS, score: 0, over: false, ended: 0,
-    buddies: SPAWNS.map(([kind, x, depth], i) => ({ id: i, kind, x, baseX: x, depth, phase: rnd() * 6, state: BUDDIES[kind].move === 'sleep' ? 'sleep' : 'idle', stateT: 0, lure: null, vis: 0 })),
+    level, def: L, goal: L.goal, speed: RIDE_SPEED * (L.speed || 1), sillyChance: L.silly || 0.25, night: !!L.night,
+    x: 0, t: 0, aim: { x: W / 2, y: TOP + 300 }, film: L.film || FILM, nuggets: NUGGETS, score: 0, over: false, ended: 0, won: false,
+    kindsShot: [], sillyShots: 0,
+    buddies: SPAWNS.map(([kind, x, depth], i) => ({ id: i, kind, x: x + jitter(i), baseX: x + jitter(i), depth, phase: rnd() * 6, state: BUDDIES[kind].move === 'sleep' ? 'sleep' : 'idle', stateT: 0, lure: null, vis: 0 })),
     photos: [], lures: [], flash: 0, rnd, shot: null,
   };
 }
@@ -98,6 +115,10 @@ export function snap(g) {
   g.flash = 0.25;
   const j = judge(g);
   g.score += j.points;
+  if (j.points > 0) {
+    for (const k of j.kinds) if (!g.kindsShot.includes(k)) g.kindsShot.push(k);
+    if (j.pose === 'silly') g.sillyShots += 1;
+  }
   g.shot = { ...j, aim: { ...g.aim }, t: g.t };
   return j.points > 0 ? 'win' : 'tap';
 }
@@ -119,7 +140,7 @@ export function step(g, dt) {
   g.t += dt;
   g.flash = Math.max(0, g.flash - dt);
   if (g.ended) { g.ended += dt; if (g.ended > 4) g.over = true; return ev; }
-  g.x += RIDE_SPEED * dt;
+  g.x += (g.speed || RIDE_SPEED) * dt;
   for (const l of g.lures) l.life -= dt;
   g.lures = g.lures.filter((l) => l.life > 0);
   for (const b of g.buddies) {
@@ -135,10 +156,10 @@ export function step(g, dt) {
       b.baseX = b.x;
       if (Math.abs(dx) < 30) { b.state = 'happy'; b.stateT = 2; }
     } else if (b.state !== 'sleep' && b.stateT <= 0) {
-      b.state = g.rnd() < 0.25 ? 'silly' : 'idle';
+      b.state = g.rnd() < (g.sillyChance || 0.25) ? 'silly' : 'idle';
       b.stateT = 1.2 + g.rnd() * 1.6;
     }
   }
-  if (g.x >= RIDE_LEN || g.film <= 0) { g.ended = 0.001; ev.push('win'); }
+  if (g.x >= RIDE_LEN || g.film <= 0) { g.ended = 0.001; g.won = goalProgress(g) >= g.goal.n; ev.push(g.won ? 'win' : 'bonk'); }
   return ev;
 }

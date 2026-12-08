@@ -35,13 +35,17 @@ export const SIDE_X = LANE / 2 + 0.5; // middle of the left or right half
 const sideOf = (x) => (x < 0 ? -1 : 1);
 
 // The course: a list of events along the track (z goes negative as you run).
-export function buildCourse(rnd = Math.random) {
+export function buildCourse(rnd = Math.random, level = 0) {
   const course = [];
   let z = -26;
   let expect = 5;
   const fix = (n) => (AVOID.includes(n) ? n + 1 : n);
   // gate, extra, gate, army ... with extras being obstacles, gems, or power-ups
-  const plan = ['gate', 'gems', 'gate', 'wall', 'gate', 'army', 'power', 'gate', 'saw', 'gate', 'army', 'gems', 'gate', 'wall', 'power', 'gate', 'army', 'saw', 'gate', 'bigarmy'];
+  const plan = ['gate', 'gems', 'gate', 'wall', 'gate', 'army', 'power', 'gate', 'saw', 'gate', 'army', 'gems', 'gate', 'wall', 'power', 'gate', 'army', 'saw', 'gate'];
+  // later levels: a longer run with more armies and saws
+  for (let i = 0; i < Math.floor(level / 2); i++) plan.push(...(i % 2 ? ['gate', 'saw', 'army', 'gems'] : ['gate', 'army', 'wall', 'power']));
+  plan.push('bigarmy');
+  const tough = 0.8 + level * 0.05;
   for (const kind of plan) {
     if (kind === 'gate') {
       // one side is usually better than the other: a little math puzzle
@@ -54,17 +58,19 @@ export function buildCourse(rnd = Math.random) {
       expect = Math.max(applyGate(expect, left), applyGate(expect, right));
     } else if (kind === 'army') {
       // charges down one side: dodge it, or crash in and win if you're bigger
-      const size = fix(Math.max(4, Math.round(expect * (0.3 + rnd() * 0.25))));
+      const size = fix(Math.max(4, Math.round(expect * (0.3 + rnd() * 0.25) * tough)));
       course.push({ kind: 'army', z, size, side: rnd() < 0.5 ? -1 : 1, zNow: z });
     } else if (kind === 'bigarmy') {
       // fills the whole road: can't dodge this one
-      const size = fix(Math.max(6, Math.round(expect * (0.3 + rnd() * 0.15))));
+      const size = fix(Math.max(6, Math.round(expect * (0.3 + rnd() * 0.15) * tough)));
       course.push({ kind: 'army', z, size, side: 0, zNow: z });
       expect -= size;
     } else if (kind === 'wall') {
       course.push({ kind: 'wall', z, side: rnd() < 0.5 ? -1 : 1, cut: 0.3 });
+      expect *= 0.85; // sizes below assume a squad that bumps into a few things
     } else if (kind === 'saw') {
-      course.push({ kind: 'saw', z, speed: 1.6 + rnd() * 1.2, phase: rnd() * 6, cut: 0.25 });
+      course.push({ kind: 'saw', z, speed: 1.6 + level * 0.12 + rnd() * 1.2, phase: rnd() * 6, cut: 0.25 });
+      expect *= 0.88;
     } else if (kind === 'gems') {
       course.push({ kind: 'gems', z, side: rnd() < 0.5 ? -1 : 1, count: 3 });
     } else if (kind === 'power') {
@@ -72,7 +78,7 @@ export function buildCourse(rnd = Math.random) {
     }
     z -= kind === 'gate' || kind.includes('army') ? 26 : 18;
   }
-  const hp = fix(Math.max(15, Math.round(expect * 0.45)));
+  const hp = fix(Math.max(15, Math.round(expect * (0.38 + level * 0.025))));
   course.push({ kind: 'boss', z: z - 6, hp });
   course.push({ kind: 'stairs', z: z - 20 });
   return course;
@@ -81,8 +87,8 @@ export function buildCourse(rnd = Math.random) {
 // Where a saw is, side to side, at time t.
 export const sawX = (e, t) => Math.sin(t * e.speed + e.phase) * (LANE - 1);
 
-export function newGame(rnd = Math.random) {
-  return { x: 0, target: 0, z: 0, squad: 5, course: buildCourse(rnd), next: 0, t: 0, over: false, won: false, steps: 0, score: 0, flash: null, phase: 'run', hit: 0, bonus: 0, gems: 0, beaten: 0, shield: false, double: false };
+export function newGame(rnd = Math.random, level = 0) {
+  return { level, x: 0, target: 0, z: 0, squad: 5, course: buildCourse(rnd, level), next: 0, t: 0, over: false, won: false, steps: 0, score: 0, flash: null, phase: 'run', hit: 0, bonus: 0, gems: 0, beaten: 0, shield: false, double: false };
 }
 
 export function steer(g, x) { g.target = Math.max(-LANE, Math.min(LANE, x)); }

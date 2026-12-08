@@ -1,5 +1,5 @@
 // 2010s mobile strategy style: soft gradients, round shapes, bold numbers.
-import { CanvasGame, text, SOUNDS } from '../kit.jsx';
+import { CanvasGame, text, SOUNDS, withBeat } from '../kit.jsx';
 import { W, H, LEVELS, ME, newGame, step, tap, toggleLine, towerAt, neighbors } from './engine.js';
 
 const FONT = '"Lilita One", "Arial Black", sans-serif';
@@ -88,7 +88,7 @@ function draw(x, g) {
   if (g.banner > 0) {
     x.fillStyle = 'rgba(27,22,34,.75)';
     x.fillRect(0, H / 2 - 70, W, 130);
-    text(x, `LEVEL ${g.level + 1}`, W / 2, H / 2 - 16, { size: 36, color: '#fff', font: FONT });
+    text(x, `LEVEL ${g.level + 1}: ${LEVELS[g.level].name.toUpperCase()}`, W / 2, H / 2 - 16, { size: 30, color: '#fff', font: FONT });
     text(x, 'Tap your tower, then a tower next to it.', W / 2, H / 2 + 22, { size: 18, color: '#bfe9ff', font: FONT });
     text(x, 'Guys march along the dotted road!', W / 2, H / 2 + 46, { size: 18, color: '#bfe9ff', font: FONT });
   }
@@ -99,9 +99,9 @@ function draw(x, g) {
   }
 }
 
-export default function TowerTakeover({ onEnd }) {
+export default function TowerTakeover({ onEnd, level = 0, onBeat }) {
   return (
-    <CanvasGame W={W} H={H} init={() => newGame()} step={step} draw={draw} onEnd={onEnd} bg="#9ee27a" label="Tower Takeover" endDelay={600}
+    <CanvasGame W={W} H={H} init={() => newGame(Math.random, level)} step={withBeat(step, level, onBeat)} draw={draw} onEnd={onEnd} bg="#9ee27a" label="Tower Takeover" endDelay={600}
       input={{
         down: (g, px, py) => {
           const t = towerAt(g, px, py);
