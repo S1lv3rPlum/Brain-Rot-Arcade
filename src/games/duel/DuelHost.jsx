@@ -95,7 +95,7 @@ export default function DuelHost({ gameId, room: roomId, friend, kid, household,
     <div className="duel">
       <div className="duel-top">
         <span className="pill icon-label"><PlaceIcon id={gameId} size={26} />{game?.name} · LIVE</span>
-        <button className="ghost small" onClick={onExit}>Leave</button>
+        <button className="ghost small game-exit-inline" onClick={onExit}>Leave</button>
       </div>
 
       {full && (
