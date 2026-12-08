@@ -45,7 +45,8 @@ export function buildCourse(rnd = Math.random, level = 0) {
   // later levels: a longer run with more armies and saws
   for (let i = 0; i < Math.floor(level / 2); i++) plan.push(...(i % 2 ? ['gate', 'saw', 'army', 'gems'] : ['gate', 'army', 'wall', 'power']));
   plan.push('bigarmy');
-  const tough = 0.8 + level * 0.05;
+  // early levels are gentle: the big army and the Mid assume you'll miss a few gates
+  const tough = 0.45 + level * 0.09;
   for (const kind of plan) {
     if (kind === 'gate') {
       // one side is usually better than the other: a little math puzzle
@@ -55,7 +56,9 @@ export function buildCourse(rnd = Math.random, level = 0) {
       const left = rnd() < 0.5 ? a : b;
       const right = left === a ? b : a;
       course.push({ kind: 'gate', z, left, right });
-      expect = Math.max(applyGate(expect, left), applyGate(expect, right));
+      const best = Math.max(applyGate(expect, left), applyGate(expect, right));
+      const avg = (applyGate(expect, left) + applyGate(expect, right)) / 2;
+      expect = level < 4 ? avg : best;
     } else if (kind === 'army') {
       // charges down one side: dodge it, or crash in and win if you're bigger
       const size = fix(Math.max(4, Math.round(expect * (0.3 + rnd() * 0.25) * tough)));
@@ -78,7 +81,7 @@ export function buildCourse(rnd = Math.random, level = 0) {
     }
     z -= kind === 'gate' || kind.includes('army') ? 26 : 18;
   }
-  const hp = fix(Math.max(15, Math.round(expect * (0.38 + level * 0.025))));
+  const hp = fix(Math.max(12, Math.round(expect * (0.25 + level * 0.03))));
   course.push({ kind: 'boss', z: z - 6, hp });
   course.push({ kind: 'stairs', z: z - 20 });
   return course;
