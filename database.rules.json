@@ -60,6 +60,57 @@
         ".write": "auth != null && auth.token.household != null",
         ".validate": "$game.matches(/^[a-z0-9-]{1,40}$/)"
       }
+    },
+    "online": {
+      ".read": "auth != null && auth.token.household != null",
+      "$kid": {
+        ".write": "auth != null && auth.token.household != null && (!data.exists() || data.child('household').val() === auth.token.household) && (!newData.exists() || newData.child('household').val() === auth.token.household)",
+        ".validate": "!newData.exists() || newData.hasChildren(['household', 'where', 't'])",
+        "household": {
+          ".validate": "newData.isString()"
+        },
+        "where": {
+          ".validate": "newData.isString() && newData.val().length <= 60"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "pings": {
+      "$hh": {
+        ".read": "auth != null && auth.token.household === $hh",
+        "$kid": {
+          "$id": {
+            ".write": "auth != null && auth.token.household != null && ((!data.exists() && newData.child('fromHh').val() === auth.token.household) || (!newData.exists() && auth.token.household === $hh))",
+            ".validate": "!newData.exists() || newData.hasChildren(['from', 'fromHh', 'kind', 't'])",
+            "from": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "fromHh": {
+              ".validate": "newData.isString()"
+            },
+            "kind": {
+              ".validate": "newData.val() === 'wave' || newData.val() === 'invite'"
+            },
+            "emoji": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 6"
+            },
+            "game": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9-]{0,40}$/)"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }
