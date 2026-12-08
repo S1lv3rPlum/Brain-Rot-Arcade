@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { WORLD_RADIUS, ROADS, PLAZA } from './layout.js';
+import { WORLD_RADIUS, ROADS, PLAZA, decadeSlices } from './layout.js';
+
+const SLICES = decadeSlices();
 
 // Corner map: roads, shops, games, and houses; you as a yellow dot, friends as pink dots.
 export default function Minimap({ buildings, me, others, kidId, partyAt = null }) {
@@ -19,6 +21,15 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
         const s = (mid - 6) / WORLD_RADIUS;
         const px = (x) => mid + x * s;
         const pz = (z) => mid + z * s;
+        // faint decade colors
+        for (const sl of SLICES) {
+          g.fillStyle = sl.color;
+          g.globalAlpha = 0.22;
+          g.beginPath(); g.moveTo(mid, mid); g.arc(mid, mid, 78 * s, sl.start - Math.PI / 2, sl.end - Math.PI / 2); g.closePath(); g.fill();
+          g.globalAlpha = 1;
+        }
+        g.fillStyle = 'rgba(27,11,58,.6)';
+        g.beginPath(); g.arc(mid, mid, 26.6 * s, 0, Math.PI * 2); g.fill();
         // roads and plaza
         g.strokeStyle = 'rgba(255,255,255,.28)';
         g.lineWidth = 2;
@@ -43,7 +54,7 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
             }
             continue;
           }
-          if (b.kind === 'box') continue; // the Suggestion Box is too small for the map
+          if (b.kind === 'box' || b.kind === 'bus') continue; // the Suggestion Box is too small for the map
           const color = b.kind === 'shop' ? b.shop.color : b.game.color;
           const open = b.state === 'open' || b.state === 'test';
           if (open) {

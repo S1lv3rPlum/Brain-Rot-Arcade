@@ -77,6 +77,12 @@ export const PLACE_ICONS = {
     <path d="M30 46v12h4V46" fill="#555" ${OUT}/>
     <path d="M50 22v-10h6v6h-6" fill="#ffcc33" ${OUT}/>
     <path d="M22 14l-4-4 M42 14l4-4 M32 10V5" stroke="#ffcc33" stroke-width="3"/>`,
+  'bus-stop': `
+    <rect x="10" y="16" width="44" height="30" rx="6" fill="#ffcc00" ${OUT}/>
+    <rect x="14" y="20" width="16" height="10" rx="2" fill="#bfe9ff" ${OUT}/>
+    <rect x="34" y="20" width="16" height="10" rx="2" fill="#bfe9ff" ${OUT}/>
+    <circle cx="20" cy="48" r="5" fill="#3a3450" ${OUT}/>
+    <circle cx="44" cy="48" r="5" fill="#3a3450" ${OUT}/>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
