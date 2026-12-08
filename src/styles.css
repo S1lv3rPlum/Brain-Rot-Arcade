@@ -271,3 +271,63 @@ td, th { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-
 .lem .chip, .drip .chip { background: #fff; color: #1b1622; border: 2px solid #1b1622; }
 .lem .chip.on, .drip .chip.on { background: #3cd8a0; }
 .lem-go:disabled { background: #ddd; color: #666; font-size: 18px; }
+
+/* Daily Rot */
+.drot { background: #f7f4ee; color: #1b1622; gap: 8px; }
+.drot .panel { background: #fff; color: #1b1622; }
+.drot-head { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; padding-left: 70px; }
+.drot-clue { font-size: 18px; }
+.drot-board { display: flex; flex-direction: column; gap: 6px; }
+.drot-row { display: flex; gap: 6px; }
+.drot-row.shake { animation: drot-shake .35s; }
+@keyframes drot-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+.drot-tile { width: min(13vw, 58px); height: min(13vw, 58px); border: 3px solid #d6d1c8; border-radius: 8px; display: grid; place-items: center; font: 900 min(7vw, 30px) "Lilita One", sans-serif; background: #fff; }
+.drot-tile.filled { border-color: #8a8598; }
+.drot-tile.hinted { color: #c9c4d6; border-style: dashed; }
+.drot-tile.flip { animation: drot-flip .5s both; color: #fff; border-color: transparent; }
+.drot-tile.hit { background: #3cbf6a; } .drot-tile.near { background: #e8b830; } .drot-tile.miss { background: #8a8598; }
+@keyframes drot-flip { 0% { transform: rotateX(0); background: #fff; color: #1b1622; } 49% { background: #fff; color: #1b1622; } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+.drot-msg { background: #1b1622; color: #fff; padding: 6px 14px; border-radius: 10px; }
+.drot-result { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.drot-keys { display: flex; flex-direction: column; gap: 6px; width: min(560px, 100%); margin-top: auto; }
+.drot-krow { display: flex; gap: 4px; justify-content: center; }
+.drot-key { flex: 1; max-width: 46px; min-width: 0; min-height: 54px; padding: 0; border-radius: 8px; background: #ddd8cf; color: #1b1622; font: 800 18px Nunito, sans-serif; box-shadow: none; }
+.drot-key.wide { max-width: 72px; flex: 1.6; font-size: 13px; }
+.drot-key.hit { background: #3cbf6a; color: #fff; } .drot-key.near { background: #e8b830; color: #fff; } .drot-key.miss { background: #8a8598; color: #fff; }
+.drot-sum { display: flex; flex-direction: column; gap: 6px; width: min(420px, 100%); }
+.drot-sumrow { display: flex; justify-content: space-between; gap: 8px; background: #fff; padding: 10px 14px; border-radius: 12px; }
+
+/* Munch Math */
+.mm { background: linear-gradient(#fff4d6, #ffe0f0); color: #1b1622; gap: 8px; }
+.mm-top { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; padding-left: 70px; }
+.mm-plate { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; }
+.mm-pip { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: 2px solid #c9b8e8; }
+.mm-pip.yes { background: #3cbf6a; border-color: #3cbf6a; }
+.mm-pip.no { background: #ffd0a0; border-color: #ffb070; }
+.mm-pip.now { border-color: #8a6cff; transform: scale(1.3); }
+.mm-buddy { width: min(220px, 50vw); }
+.chompy { width: 100%; height: auto; transition: transform .3s; }
+.chompy.yum, .chompy.done { animation: mm-bounce .5s 2; }
+.chompy.oops { transform: rotate(-6deg); }
+@keyframes mm-bounce { 50% { transform: translateY(-12px) scale(1.04); } }
+.mm-problem { display: flex; align-items: center; gap: 10px; font: 900 min(12vw, 54px) "Lilita One", sans-serif; }
+.mm-right { color: #2a9d55; } .mm-show { color: #8a6cff; }
+.mm-say { min-height: 0; width: 48px; height: 48px; padding: 0; border-radius: 50%; font-size: 22px; background: #fff; }
+.mm-dots, .mm-rows { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; max-width: 340px; }
+.mm-rows { flex-direction: column; align-items: center; }
+.mm-dot { width: 18px; height: 18px; border-radius: 50%; background: #ff7ad8; border: 2px solid #1b1622; }
+.mm-dot.two { background: #3cb4ff; }
+.mm-dot.gone { opacity: .25; position: relative; }
+.mm-dot.gone::after { content: ''; position: absolute; left: -3px; right: -3px; top: 6px; height: 3px; background: #1b1622; transform: rotate(-35deg); }
+.mm-gap { width: 14px; }
+.mm-bubble { background: #fff; border-radius: 16px; padding: 8px 16px; font-weight: 800; font-size: 20px; }
+.mm-bubble.soft { background: #f1ecff; }
+.mm-snacks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: min(420px, 100%); }
+.mm-snack { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 84px; border-radius: 24px; background: #fff; color: #1b1622; box-shadow: 0 6px 0 #d6c8f0; transition: transform .3s, opacity .3s; }
+.mm-emoji { font-size: 34px; }
+.mm-num { font: 900 38px "Lilita One", sans-serif; }
+.mm-snack.eaten { transform: translateY(-160px) scale(.3); opacity: 0; }
+.mm-snack.glow { background: #e6ffe9; box-shadow: 0 0 0 4px #3cbf6a; }
+.mm-snack.wrong { opacity: .5; }
+.mm-snack.dim { opacity: .35; }
+.drot button.ghost, .mm button.ghost { color: #4a3a7a; border-color: #8a6cff; background: rgba(255,255,255,.7); }

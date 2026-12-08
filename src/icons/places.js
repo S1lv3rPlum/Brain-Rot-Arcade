@@ -120,6 +120,20 @@ export const PLACE_ICONS = {
     <path d="M6 48v-8l10-4h16l8 8v4z" fill="#3cb4ff" ${OUT}/>
     <circle cx="14" cy="50" r="5" fill="#1b0b3a" ${OUT}/><circle cx="34" cy="50" r="5" fill="#1b0b3a" ${OUT}/>
     <path d="M48 58V36h10" fill="none" stroke="#ff8a3d" stroke-width="4"/>`,
+  'daily-rot': `
+    <rect x="6" y="10" width="16" height="16" rx="3" fill="#3cbf6a" ${OUT}/>
+    <rect x="24" y="10" width="16" height="16" rx="3" fill="#e8b830" ${OUT}/>
+    <rect x="42" y="10" width="16" height="16" rx="3" fill="#8a8598" ${OUT}/>
+    <rect x="6" y="30" width="16" height="16" rx="3" fill="#3cbf6a" ${OUT}/>
+    <rect x="24" y="30" width="16" height="16" rx="3" fill="#3cbf6a" ${OUT}/>
+    <rect x="42" y="30" width="16" height="16" rx="3" fill="#3cbf6a" ${OUT}/>
+    <path d="M6 56h52" ${OUT}/>`,
+  'munch-math': `
+    <ellipse cx="32" cy="36" rx="24" ry="20" fill="#8a6cff" ${OUT}/>
+    <ellipse cx="32" cy="42" rx="11" ry="7" fill="#3a1030" ${OUT}/>
+    <circle cx="24" cy="28" r="5" fill="#fff" ${OUT}/><circle cx="40" cy="28" r="5" fill="#fff" ${OUT}/>
+    <path d="M12 20l-2-12 10 8M52 20l2-12-10 8" fill="#8a6cff" ${OUT}/>
+    <text x="50" y="62" font-size="16" font-weight="900" fill="#ffd23d" stroke="#1b0b3a" stroke-width="1">+</text>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>

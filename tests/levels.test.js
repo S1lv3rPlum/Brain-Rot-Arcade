@@ -11,7 +11,7 @@ import * as hole from '../src/games/black-hole-rizz/engine.js';
 describe('levels', () => {
   it('every level game names each level', () => {
     const leveled = GAMES.filter((g) => g.levels);
-    expect(leveled.map((g) => g.id).sort()).toEqual(['aura-army', 'black-hole-rizz', 'brain-rot-snap', 'cat-burglar', 'garden-rot', 'nugget-kart', 'rizz-ball', 'tower-takeover'].sort());
+    expect(leveled.map((g) => g.id).sort()).toEqual(['aura-army', 'black-hole-rizz', 'brain-rot-snap', 'cat-burglar', 'garden-rot', 'munch-math', 'nugget-kart', 'rizz-ball', 'tower-takeover'].sort());
     for (const g of leveled) expect(g.levelNames).toHaveLength(g.levels);
   });
   it('level counts match the games', () => {
