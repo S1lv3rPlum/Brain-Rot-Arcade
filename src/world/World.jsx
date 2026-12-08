@@ -345,6 +345,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const huntFound = useMemo(() => [...new Set([...(kid.hunts?.[hKey] || []), ...localFound])], [kid.hunts, hKey, localFound]);
   const huntLive = useRef({});
   huntLive.current = { hunt, huntFound, holiday };
+  const huntLeft = useMemo(() => hunt.filter((s) => !huntFound.includes(s.id)), [hunt, huntFound]);
   const freezeOpen = ['open', 'test'].includes(buildingState(gameById('freeze-dance'), { isBeta: kid.beta }));
   const [champId, setChampId] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -668,7 +669,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <span className="pill">Aura Lv {auraLevel(kid.lifetimeTickets || 0)}</span>
           {holiday && (
             <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} aria-label={`${holiday.name} hunt`}
-              onClick={() => { setToast(huntFound.length >= HUNT_COUNT ? `You found all the ${holiday.find.name}! Happy ${holiday.name}!` : `${holiday.emoji} Find ${HUNT_COUNT} ${holiday.find.name} hidden around the world! Look for the glowing rings.`); setTimeout(() => setToast(''), 3500); }}>
+              onClick={() => { setToast(huntFound.length >= HUNT_COUNT ? `You found all the ${holiday.find.name}! Happy ${holiday.name}!` : `${holiday.emoji} Find ${HUNT_COUNT} ${holiday.find.name} hidden around the world! Look for the glowing beams, or the gold stars on your map.`); setTimeout(() => setToast(''), 3500); }}>
               {holiday.emoji} {Math.min(huntFound.length, HUNT_COUNT)}/{HUNT_COUNT}
             </button>
           )}
@@ -679,7 +680,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
             </button>
           )}
         </div>
-        <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} partyAt={party ? 'event-stage' : null} />
+        <Minimap buildings={buildings} me={me} others={others} kidId={kid.id} partyAt={party ? 'event-stage' : null} hunt={huntLeft} />
         <div className="cam-buttons">
           <button className="round secondary" aria-label="Turn camera left" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current += Math.PI / 4; }}><UiIcon name="turnLeft" /></button>
           <button className="round secondary" aria-label="Turn camera right" onPointerDown={(e) => e.stopPropagation()} onClick={() => { camYaw.current -= Math.PI / 4; }}><UiIcon name="turnRight" /></button>

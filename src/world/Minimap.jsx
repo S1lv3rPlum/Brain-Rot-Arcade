@@ -4,7 +4,7 @@ import { WORLD_RADIUS, ROADS, PLAZA, decadeSlices } from './layout.js';
 const SLICES = decadeSlices();
 
 // Corner map: roads, shops, games, and houses; you as a yellow dot, friends as pink dots.
-export default function Minimap({ buildings, me, others, kidId, partyAt = null }) {
+export default function Minimap({ buildings, me, others, kidId, partyAt = null, hunt = [] }) {
   const canvas = useRef();
   useEffect(() => {
     let raf;
@@ -76,6 +76,14 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
           g.lineWidth = 2.5;
           g.beginPath(); g.arc(px(partySpot.x), pz(partySpot.z), pulse, 0, Math.PI * 2); g.stroke();
         }
+        // holiday hunt: twinkling gold stars for the ones still to find
+        for (const h of hunt) {
+          const r = 5.5 + Math.sin(Date.now() / 200 + h.id) * 1.2;
+          g.fillStyle = '#ffe14d'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
+          g.beginPath();
+          for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2; const rr = i % 2 ? r * 0.45 : r; g.lineTo(px(h.x) + Math.cos(a) * rr, pz(h.z) + Math.sin(a) * rr); }
+          g.closePath(); g.fill(); g.stroke();
+        }
         // friends, then you on top
         g.fillStyle = '#ff5c8a';
         for (const o of Object.values(others.current)) { g.beginPath(); g.arc(px(o.x), pz(o.z), 2.5, 0, Math.PI * 2); g.fill(); }
@@ -99,6 +107,6 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
     };
     draw();
     return () => cancelAnimationFrame(raf);
-  }, [buildings, me, others, kidId, partyAt]);
+  }, [buildings, me, others, kidId, partyAt, hunt]);
   return <canvas ref={canvas} className="minimap" aria-label="Map" />;
 }
