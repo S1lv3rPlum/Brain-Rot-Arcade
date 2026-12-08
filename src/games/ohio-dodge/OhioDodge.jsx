@@ -1,6 +1,6 @@
 // 1980s neon vector style: glowing outlines on black, no fills.
-import { CanvasGame, text } from '../kit.jsx';
-import { W, H, PLAYER_Y, PLAYER_R, newGame, step } from './engine.js';
+import { CanvasGame, text, drawStageBanner } from '../kit.jsx';
+import { W, H, PLAYER_Y, PLAYER_R, STAGES, LASER_W, newGame, step } from './engine.js';
 
 const F = '"Press Start 2P", monospace';
 const NEON = { duck: '#ffe14d', sneaker: '#ff4fd8', pizza: '#ff9f2a', coin: '#3cff6a', me: '#00e5ff' };
@@ -21,6 +21,7 @@ function thing(x, o) {
   x.save();
   x.translate(o.x, o.y);
   x.rotate(Math.sin(o.spin) * 0.4);
+  if (o.giant) x.scale(1.8, 1.8);
   const c = NEON[o.kind];
   if (o.kind === 'duck') {
     glow(x, c, () => {
@@ -51,10 +52,15 @@ function draw(x, g) {
   x.fillStyle = '#05010f';
   x.fillRect(0, 0, W, H);
   // perspective grid floor
-  x.strokeStyle = 'rgba(0,229,255,.18)';
+  const st = STAGES[g.stage || 0];
+  x.strokeStyle = `rgba(${st.grid},.2)`;
   x.lineWidth = 1;
   for (let i = -8; i <= 8; i++) { x.beginPath(); x.moveTo(W / 2 + i * 20, 560); x.lineTo(W / 2 + i * 90, H); x.stroke(); }
   for (let j = 0; j < 6; j++) { const y = 560 + ((j * 40 + g.t * 60) % 200); x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+  for (const l of g.lasers || []) {
+    if (l.t < 1.2) { if (Math.floor(l.t * 10) % 2) { x.fillStyle = 'rgba(60,255,106,.18)'; x.fillRect(l.x - LASER_W / 2, 0, LASER_W, H); } }
+    else { x.save(); x.shadowColor = '#3cff6a'; x.shadowBlur = 30; x.fillStyle = 'rgba(160,255,180,.85)'; x.fillRect(l.x - LASER_W / 2 + 10, 0, LASER_W - 20, H); x.restore(); }
+  }
   for (const o of g.things) thing(x, o);
   // player: a neon nugget ship
   if (!(g.hurt > 0 && Math.floor(g.t * 12) % 2)) {
@@ -68,13 +74,14 @@ function draw(x, g) {
   }
   if (g.shield) glow(x, NEON.coin, () => x.arc(g.x, PLAYER_Y, PLAYER_R + 10, 0, Math.PI * 2));
   for (const p of g.pops) text(x, p.text, p.x, p.y - (g.t - p.t) * 50, { size: 10, color: NEON.coin, font: F });
-  text(x, `${Math.floor(g.score)}`, 16, 36, { size: 18, color: NEON.me, align: 'left', font: F });
+  text(x, `${Math.floor(g.score)}`, 96, 36, { size: 18, color: NEON.me, align: 'left', font: F });
   text(x, '♥'.repeat(Math.max(0, g.hearts)), W - 16, 38, { size: 22, color: '#ff4fd8', align: 'right', font: 'sans-serif' });
   if (g.t < 2.5) {
     text(x, 'OHIO DODGE', W / 2, 260, { size: 22, color: NEON.duck, font: F });
     text(x, 'DRAG TO DODGE', W / 2, 300, { size: 12, color: '#fff', font: F });
     text(x, 'GRAB W FOR A SHIELD', W / 2, 326, { size: 12, color: NEON.coin, font: F });
   }
+  drawStageBanner(x, g, STAGES, W, 240, F, true);
   if (g.over) {
     text(x, 'ONLY IN OHIO', W / 2, H / 2, { size: 22, color: NEON.duck, font: F });
   }

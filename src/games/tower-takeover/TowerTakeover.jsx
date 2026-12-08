@@ -79,7 +79,7 @@ function draw(x, g) {
     if (t.owner === ME) { x.strokeStyle = '#fff'; x.lineWidth = 3; x.beginPath(); x.roundRect ? x.roundRect(t.x - 26, t.y - 30, 52, 60, 10) : x.rect(t.x - 26, t.y - 30, 52, 60); x.stroke(); }
   }
   // HUD
-  text(x, `LEVEL ${g.level + 1}/${LEVELS.length}`, 16, 40, { size: 22, color: '#1b1622', align: 'left', font: FONT });
+  text(x, `LEVEL ${g.level + 1}/${LEVELS.length}`, 96, 40, { size: 22, color: '#1b1622', align: 'left', font: FONT });
   text(x, `SCORE ${g.score}`, W - 16, 40, { size: 22, color: '#1b1622', align: 'right', font: FONT });
   const mine = g.towers.filter((t) => t.owner === ME).length;
   text(x, `Your towers: ${mine}/${g.towers.length}`, W / 2, H - 24, { size: 18, color: '#1b1622', font: FONT });

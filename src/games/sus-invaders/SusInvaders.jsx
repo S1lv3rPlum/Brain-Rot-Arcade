@@ -23,7 +23,7 @@ const UFO = ['...aaaaaa...', '.aaaaaaaaaa.', 'aabaabbaabaa', '.aaaaaaaaaa.', '..
 function draw(x, g) {
   x.fillStyle = '#000';
   x.fillRect(0, 0, W, H);
-  text(x, `SCORE ${g.score}`, 16, 40, { size: 14, color: G, align: 'left', font: F });
+  text(x, `SCORE ${g.score}`, 96, 40, { size: 14, color: G, align: 'left', font: F });
   text(x, `WAVE ${g.wave}`, W - 16, 40, { size: 14, color: G, align: 'right', font: F });
   for (const a of g.aliens) if (a.alive) sprite(x, ALIENS[a.r < 2 ? 1 : 0][g.frame], a.x - 20, a.y - 16, pal, 4);
   if (g.ufo) sprite(x, UFO, g.ufo.x - 24, g.ufo.y - 10, { a: '#ff4fd8', b: '#000' }, 4);

@@ -33,8 +33,14 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null }
           const bx = px(b.x);
           const bz = pz(b.z);
           if (b.kind === 'house') {
-            g.fillStyle = b.owner?.id === kidId ? '#ffcc33' : '#3cf0b4';
-            g.fillRect(bx - 1.75, bz - 1.75, 3.5, 3.5);
+            if (b.owner?.id === kidId) {
+              // your house: white with a dark edge, so it never looks like your yellow dot
+              g.fillStyle = '#ffffff'; g.fillRect(bx - 2.5, bz - 2.5, 5, 5);
+              g.strokeStyle = '#1b0b3a'; g.lineWidth = 1; g.strokeRect(bx - 2.5, bz - 2.5, 5, 5);
+            } else {
+              g.fillStyle = '#3cf0b4';
+              g.fillRect(bx - 1.75, bz - 1.75, 3.5, 3.5);
+            }
             continue;
           }
           if (b.kind === 'box') continue; // the Suggestion Box is too small for the map

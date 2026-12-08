@@ -120,7 +120,7 @@ function draw(x, g) {
   // top bar
   x.fillStyle = '#1b1622';
   x.fillRect(0, 0, W, TOP);
-  text(x, `📸 ${g.film}/${g.def?.film || FILM}`, 14, 40, { size: 22, color: '#fff', align: 'left', font: FONT });
+  text(x, `📸 ${g.film}/${g.def?.film || FILM}`, 96, 40, { size: 22, color: '#fff', align: 'left', font: FONT });
   text(x, `${g.score}`, W / 2, 40, { size: 22, color: '#ffe14d', font: FONT });
   text(x, zoneAt(g.x).name, W - 14, 40, { size: 18, color: '#bfe6ff', align: 'right', font: FONT });
   // ride progress

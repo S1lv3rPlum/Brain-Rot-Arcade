@@ -155,3 +155,33 @@ export const withBeat = (step, level, onBeat) => (g, dt) => {
   if (g.over && g.won && !g.beatSent) { g.beatSent = true; onBeat?.(level); }
   return ev;
 };
+
+// Endless games: stages that change the scenery and add something new as the
+// score climbs. stages = [{ at, name, note }...]. Call updateStage every step.
+export function stageOf(stages, score) {
+  let i = 0;
+  for (let k = 0; k < stages.length; k++) if (score >= stages[k].at) i = k;
+  return i;
+}
+export function updateStage(g, stages, score, dt) {
+  g.stageT = Math.max(0, (g.stageT || 0) - dt);
+  const i = stageOf(stages, score);
+  if (i > (g.stage || 0)) { g.stage = i; g.stageT = 2.6; return true; }
+  if (g.stage == null) g.stage = i;
+  return false;
+}
+// The "STAGE 2: SUNSET FRY TOWN" banner.
+export function drawStageBanner(x, g, stages, W, y, font = '"Lilita One", "Arial Black", sans-serif', pixel = false) {
+  if (!(g.stageT > 0) || !g.stage) return;
+  const s = stages[g.stage];
+  const a = Math.min(1, g.stageT * 2);
+  x.save();
+  x.globalAlpha = a;
+  x.fillStyle = 'rgba(27,11,58,.88)';
+  x.fillRect(0, y - 44, W, s.note ? 92 : 64);
+  // pixel fonts are about twice as wide per letter
+  const k = pixel ? 0.9 : 1.6;
+  text(x, `STAGE ${g.stage + 1}: ${s.name.toUpperCase()}`, W / 2, y, { size: Math.min(pixel ? 16 : 30, (W * k) / (s.name.length + 9)), color: '#ffd23d', font });
+  if (s.note) text(x, s.note, W / 2, y + 32, { size: pixel ? Math.min(11, (W * 0.9) / s.note.length) : 18, color: '#fff', font });
+  x.restore();
+}
