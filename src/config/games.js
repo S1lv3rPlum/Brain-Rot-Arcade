@@ -61,6 +61,9 @@ export const GAMES = [
   { id: 'block-blitz', year: 2023, name: 'Block Blitz', era: '2020s block puzzle', building: 'Stack of glossy jelly blocks', color: '#5a7cff', status: 'in-test', maxScore: 4000, ticketsPerPoint: 0.06, scoreOrder: 'high' },
   { id: 'wobble-run', year: 2020, name: 'Wobble Run', era: '2020 party royale', building: 'Bouncy obstacle tower', color: '#ff9fe0', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.25, scoreOrder: 'high' },
   { id: 'rizz-ball', year: 2021, name: 'Rizz Ball', era: '2020s car soccer', building: 'Neon stadium with a giant ball', color: '#3cb4ff', status: 'in-test', maxScore: 1200, ticketsPerPoint: 0.2, scoreOrder: 'high', levels: 6, levelNames: ['Sleepy Sloth', 'Fanum Fox', 'Ohio Owl', 'Gyatt Gator', 'Sigma Shark', 'Skibidi Supreme'] },
+  // 2020s batch 3 (in test first).
+  { id: 'daily-rot', year: 2021, name: 'Daily Rot', era: '2021 daily word puzzle', building: 'Newspaper stand with letter tiles', color: '#3cbf6a', status: 'in-test', maxScore: 1050, ticketsPerPoint: 0.2, scoreOrder: 'high' },
+  { id: 'munch-math', year: 2024, name: 'Munch Math', era: '2020s learning app', building: 'Snack truck with a hungry buddy', color: '#8a6cff', status: 'in-test', maxScore: 300, ticketsPerPoint: 0.8, scoreOrder: 'high', levels: 12, levelNames: ['Add to 5', 'Add to 10', 'Take away in 10', 'Plus & minus to 10', 'Add to 20', 'Take away in 20', 'Plus & minus to 20', 'Adding tens', 'Big numbers', 'Times 2, 5, 10', 'Times to 5 × 5', 'Sharing (÷)'] },
   // Multiplayer, 2 players.
   { id: 'rizz-four', slot: 0, year: 1974, name: 'Rizz Four', era: '1970s board game', building: 'Giant game board', color: '#2f4bff', status: 'released', maxScore: 25, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   // Multiplayer on the Event Stage (no building of its own).
