@@ -57,6 +57,10 @@ export const GAMES = [
   { id: 'brain-rot-drop', year: 2023, name: 'Brain Rot Drop', era: '2020s merge game', building: 'Giant glass jar full of balls', color: '#ff7ad8', status: 'in-test', maxScore: 6000, ticketsPerPoint: 0.05, scoreOrder: 'high' },
   { id: 'rizz-lemonade', year: 2024, name: 'Rizz Lemonade', era: '2020s cozy tycoon', building: 'Striped lemonade stand', color: '#ffd23d', status: 'in-test', maxScore: 2000, ticketsPerPoint: 0.15, scoreOrder: 'high' },
   { id: 'drip-check', year: 2024, name: 'Drip Check', era: '2020s dress-up contest', building: 'Runway with a spotlight', color: '#c9a0ff', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.3, scoreOrder: 'high' },
+  // 2020s batch 2 (in test first).
+  { id: 'block-blitz', year: 2023, name: 'Block Blitz', era: '2020s block puzzle', building: 'Stack of glossy jelly blocks', color: '#5a7cff', status: 'in-test', maxScore: 4000, ticketsPerPoint: 0.06, scoreOrder: 'high' },
+  { id: 'wobble-run', year: 2020, name: 'Wobble Run', era: '2020 party royale', building: 'Bouncy obstacle tower', color: '#ff9fe0', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.25, scoreOrder: 'high' },
+  { id: 'rizz-ball', year: 2021, name: 'Rizz Ball', era: '2020s car soccer', building: 'Neon stadium with a giant ball', color: '#3cb4ff', status: 'in-test', maxScore: 1200, ticketsPerPoint: 0.2, scoreOrder: 'high', levels: 6, levelNames: ['Sleepy Sloth', 'Fanum Fox', 'Ohio Owl', 'Gyatt Gator', 'Sigma Shark', 'Skibidi Supreme'] },
   // Multiplayer, 2 players.
   { id: 'rizz-four', slot: 0, year: 1974, name: 'Rizz Four', era: '1970s board game', building: 'Giant game board', color: '#2f4bff', status: 'released', maxScore: 25, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   // Multiplayer on the Event Stage (no building of its own).

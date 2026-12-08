@@ -101,6 +101,25 @@ export const PLACE_ICONS = {
     <path d="M24 10l4-6 4 4 4-4 4 6z" fill="#ffd23d" ${OUT}/>
     <path d="M10 58h44" ${OUT}/>
     <path d="M50 8l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#ff7ad8" ${OUT}/>`,
+  'block-blitz': `
+    <rect x="8" y="34" width="16" height="16" rx="4" fill="#ff5c8a" ${OUT}/>
+    <rect x="24" y="34" width="16" height="16" rx="4" fill="#ff5c8a" ${OUT}/>
+    <rect x="24" y="18" width="16" height="16" rx="4" fill="#5a7cff" ${OUT}/>
+    <rect x="40" y="34" width="16" height="16" rx="4" fill="#ffe14d" ${OUT}/>
+    <rect x="40" y="18" width="16" height="16" rx="4" fill="#4be07a" ${OUT}/>
+    <path d="M6 56h52" ${OUT}/>`,
+  'wobble-run': `
+    <ellipse cx="32" cy="32" rx="14" ry="20" fill="#ff9fe0" ${OUT}/>
+    <ellipse cx="32" cy="26" rx="10" ry="7" fill="#fff" ${OUT}/>
+    <circle cx="28" cy="26" r="2" fill="#1b0b3a"/><circle cx="36" cy="26" r="2" fill="#1b0b3a"/>
+    <path d="M26 4l6 6 6-6" fill="#ffd23d" ${OUT}/>
+    <path d="M8 56h48" ${OUT}/>`,
+  'rizz-ball': `
+    <circle cx="40" cy="22" r="12" fill="#f4f2f8" ${OUT}/>
+    <circle cx="40" cy="22" r="4" fill="#ff7ad8"/>
+    <path d="M6 48v-8l10-4h16l8 8v4z" fill="#3cb4ff" ${OUT}/>
+    <circle cx="14" cy="50" r="5" fill="#1b0b3a" ${OUT}/><circle cx="34" cy="50" r="5" fill="#1b0b3a" ${OUT}/>
+    <path d="M48 58V36h10" fill="none" stroke="#ff8a3d" stroke-width="4"/>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
