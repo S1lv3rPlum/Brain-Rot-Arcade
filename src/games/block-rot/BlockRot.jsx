@@ -1,9 +1,9 @@
 // 1989 Game Boy style: four shades of green, pixel font.
-import { CanvasGame, text } from '../kit.jsx';
-import { COLS, ROWS, SHAPES, newGame, step, move, rotate, hardDrop, ghostY } from './engine.js';
+import { CanvasGame, text, drawStageBanner } from '../kit.jsx';
+import { COLS, ROWS, SHAPES, STAGES, newGame, step, move, rotate, hardDrop, ghostY } from './engine.js';
 import { SOUNDS } from '../kit.jsx';
 
-const GB = ['#e0f8d0', '#88c070', '#346856', '#081820'];
+let GB = STAGES[0].pal; // swapped per stage
 const C = 30;
 const BX = 12;
 const BY = 70;
@@ -35,9 +35,10 @@ function block(x, px, py, shape, ghost = false) {
 }
 
 function draw(x, g) {
+  GB = STAGES[g.stage || 0].pal;
   x.fillStyle = GB[0];
   x.fillRect(0, 0, W, H);
-  text(x, 'BLOCK ROT', BX, 40, { size: 18, color: GB[3], align: 'left' });
+  text(x, 'BLOCK ROT', BX + 96, 40, { size: 18, color: GB[3], align: 'left' });
   // well
   x.fillStyle = GB[3];
   x.fillRect(BX - 4, BY - 4, COLS * C + 8, ROWS * C + 8);
@@ -64,6 +65,7 @@ function draw(x, g) {
   if (g.wPop > 0) {
     text(x, 'W', BX + (COLS * C) / 2, BY + ROWS * C * 0.45, { size: 40 + (1 - g.wPop) * 80, color: GB[3] });
   }
+  drawStageBanner(x, g, STAGES, W, BY + ROWS * C * 0.35, '"Press Start 2P", monospace', true);
   if (g.t < 3) text(x, 'TAP=SPIN SWIPE DOWN=DROP', BX + (COLS * C) / 2, BY + 30, { size: 9, color: GB[2] });
   if (g.over) {
     x.fillStyle = GB[3];

@@ -77,7 +77,7 @@ function draw(x, g) {
   // top bar
   x.fillStyle = 'rgba(27,22,34,.7)';
   x.fillRect(0, 0, W, 54);
-  text(x, `❤ ${g.lives}`, 14, 36, { size: 22, color: '#ff5c8a', align: 'left', font: FONT });
+  text(x, `❤ ${g.lives}`, 96, 36, { size: 22, color: '#ff5c8a', align: 'left', font: FONT });
   text(x, `$${g.money}`, W / 2 - 30, 36, { size: 22, color: '#ffd23d', font: FONT });
   text(x, `WAVE ${g.wave}/${MAX_WAVE}`, W - 14, 36, { size: 20, color: '#fff', align: 'right', font: FONT });
   if (g.msgT > 0) text(x, g.msg, W / 2, 90, { size: 20, color: '#fff', font: FONT });

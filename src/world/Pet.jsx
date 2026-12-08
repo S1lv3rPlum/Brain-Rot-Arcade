@@ -4,6 +4,9 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { petById } from '../config/stuff.js';
 
+// Rainbow Axolotl: rainbow gills and a rainbow stripe down its back.
+const RAINBOW = ['#ff5c5c', '#ff9f43', '#ffd23d', '#3cbf3c', '#3d9bff', '#b07cff'];
+
 const Mat = ({ c, look }) => (look?.golden
   ? <meshStandardMaterial color={c} metalness={0.7} roughness={0.25} emissive="#553300" flatShading />
   : <meshStandardMaterial color={c} flatShading roughness={0.7} emissive={look?.sparkle ? '#221060' : '#000'} />);
@@ -66,7 +69,8 @@ export function PetModel({ kind, color, accent, look }) {
           <mesh position={[0, 0.16, 0]} scale={[0.26, 0.15, kind === 'axolotl' ? 0.36 : 0.26]}><sphereGeometry args={[1, 10, 8]} /><Mat c={c} look={look} /></mesh>
           {kind === 'frog'
             ? [-0.12, 0.12].map((x) => <mesh key={x} position={[x, 0.3, 0.12]}><sphereGeometry args={[0.08, 8, 6]} /><Mat c={c} look={look} /></mesh>)
-            : [-1, 1].flatMap((sd) => [0, 1, 2].map((i) => <mesh key={`${sd}${i}`} position={[sd * 0.22, 0.25 + i * 0.05, 0.12 - i * 0.04]} rotation={[0, 0, sd * (0.6 + i * 0.3)]} scale={[0.1, 0.025, 0.025]}><sphereGeometry args={[1, 6, 4]} /><Mat c={a} look={look} /></mesh>))}
+            : [-1, 1].flatMap((sd) => [0, 1, 2].map((i) => <mesh key={`${sd}${i}`} position={[sd * 0.22, 0.25 + i * 0.05, 0.12 - i * 0.04]} rotation={[0, 0, sd * (0.6 + i * 0.3)]} scale={[0.1, 0.025, 0.025]}><sphereGeometry args={[1, 6, 4]} /><Mat c={look?.rainbow ? RAINBOW[(i + (sd > 0 ? 3 : 0)) % 6] : a} look={look} /></mesh>))}
+          {look?.rainbow && RAINBOW.map((rc, i) => <mesh key={rc} position={[0, 0.3, 0.12 - i * 0.09]} scale={[0.05, 0.03, 0.045]}><sphereGeometry args={[1, 6, 4]} /><Mat c={rc} look={look} /></mesh>)}
           <Eyes y={0.3} z={kind === 'frog' ? 0.17 : 0.3} x={0.12} s={0.05} />
           <mesh position={[0, 0.2, 0.25]} rotation={[0, 0, Math.PI]}><torusGeometry args={[0.07, 0.015, 4, 8, Math.PI]} /><meshStandardMaterial color="#1b1622" /></mesh>
           {kind === 'axolotl' && <mesh position={[0, 0.15, -0.42]} scale={[0.04, 0.1, 0.18]}><sphereGeometry args={[1, 6, 5]} /><Mat c={c} look={look} /></mesh>}

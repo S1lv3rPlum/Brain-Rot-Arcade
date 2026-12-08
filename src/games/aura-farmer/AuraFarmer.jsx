@@ -53,8 +53,8 @@ function draw(x, g) {
   // top bar
   x.fillStyle = 'rgba(27,22,34,.75)';
   x.fillRect(0, 0, W, 86);
-  text(x, `AURA ${fmt(g.aura)}`, 14, 34, { size: 16, color: '#ffe680', align: 'left', font: F });
-  text(x, `+${tapPower(g)}/TAP  +${ratePerSec(g)}/SEC`, 14, 66, { size: 10, color: '#fff', align: 'left', font: F });
+  text(x, `AURA ${fmt(g.aura)}`, 96, 34, { size: 16, color: '#ffe680', align: 'left', font: F });
+  text(x, `+${tapPower(g)}/TAP  +${ratePerSec(g)}/SEC`, 96, 66, { size: 10, color: '#fff', align: 'left', font: F });
   const left = Math.max(0, Math.ceil(SEASON - g.t));
   text(x, `${left}s`, W - 14, 34, { size: 16, color: left <= 10 ? '#ff5c5c' : '#fff', align: 'right', font: F });
   // shop

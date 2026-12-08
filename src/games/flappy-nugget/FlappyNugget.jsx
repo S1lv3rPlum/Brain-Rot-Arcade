@@ -1,20 +1,26 @@
 import { useEffect, useRef } from 'react';
-import { W, H, GROUND, newGame, flap, step } from './engine.js';
+import { W, H, GROUND, STAGES, newGame, flap, step } from './engine.js';
+import { drawStageBanner } from '../kit.jsx';
 import { sfx } from '../../lib/sound.js';
 
 // 2013 mobile style: flat bright colors, chunky outlines, big score numbers.
 function draw(c, g, look) {
   const x = c.getContext('2d');
+  const st = STAGES[g.stage || 0];
   // sky
-  x.fillStyle = '#5ec8f0';
+  x.fillStyle = st.sky;
   x.fillRect(0, 0, W, H);
+  if (st.stars) {
+    x.fillStyle = '#fff';
+    for (let i = 0; i < 40; i++) x.fillRect((i * 97 - g.dist * 0.05) % W < 0 ? ((i * 97 - g.dist * 0.05) % W) + W : (i * 97 - g.dist * 0.05) % W, (i * 53) % (GROUND - 100), 2, 2);
+  }
   // clouds and a city of nugget boxes, scrolling slowly
-  x.fillStyle = '#ffffff';
+  x.fillStyle = st.stars ? 'rgba(255,255,255,.15)' : '#ffffff';
   for (let i = 0; i < 5; i++) {
     const cx = ((i * 120 - g.dist * 0.15) % (W + 120) + W + 120) % (W + 120) - 60;
     x.beginPath(); x.arc(cx, 140 + (i % 2) * 50, 26, 0, 7); x.arc(cx + 28, 140 + (i % 2) * 50, 20, 0, 7); x.fill();
   }
-  x.fillStyle = '#a7e3a0';
+  x.fillStyle = st.city;
   for (let i = 0; i < 9; i++) {
     const bx = ((i * 60 - g.dist * 0.4) % (W + 60) + W + 60) % (W + 60) - 30;
     const h = 60 + ((i * 37) % 70);
@@ -40,8 +46,12 @@ function draw(c, g, look) {
     x.strokeRect(left - 8, p.top + p.gap, 86, 28);
   }
   // ground
-  x.fillStyle = '#ded895'; x.fillRect(0, GROUND, W, H - GROUND);
-  x.fillStyle = '#7ccf3a'; x.fillRect(0, GROUND, W, 14);
+  x.fillStyle = st.ground; x.fillRect(0, GROUND, W, H - GROUND);
+  x.fillStyle = st.grass; x.fillRect(0, GROUND, W, 14);
+  if (st.rain) {
+    x.strokeStyle = 'rgba(200,220,255,.5)'; x.lineWidth = 2;
+    for (let i = 0; i < 30; i++) { const rx = (i * 61 + g.t * 80) % W; const ry = (i * 89 + g.t * 600) % GROUND; x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx - 6, ry + 16); x.stroke(); }
+  }
   // nugget
   const bx = W * 0.3;
   x.save();
@@ -60,6 +70,7 @@ function draw(c, g, look) {
   x.textAlign = 'center';
   x.lineWidth = 8; x.strokeStyle = '#1b0b3a'; x.fillStyle = '#fff';
   x.strokeText(String(g.score), W / 2, 100); x.fillText(String(g.score), W / 2, 100);
+  drawStageBanner(x, g, STAGES, W, 220);
   if (!g.started) {
     x.font = '34px "Lilita One", sans-serif';
     x.strokeText('Tap to flap!', W / 2, H / 2 + 60); x.fillText('Tap to flap!', W / 2, H / 2 + 60);
@@ -80,6 +91,7 @@ export default function FlappyNugget({ look, onEnd }) {
       last = now;
       for (const e of step(game.current, dt)) {
         if (e === 'point') sfx.point();
+        if (e === 'stage') sfx.win();
         if (e === 'bonk') sfx.bonk();
       }
       draw(c, game.current, look);

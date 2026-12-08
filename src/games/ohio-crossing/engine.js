@@ -22,10 +22,23 @@ const LANES = [
 ];
 export const laneAt = (row) => LANES.find((l) => l.row === row);
 
+// Stages (by crossings): new colors and a twist.
+export const STAGES = [
+  { at: 1, name: 'Morning Commute', road: '#2a2a2a', river: '#1e4fd0', wave: '#4f7fff', grass: '#3cbf3c', raft: 'pizza' },
+  { at: 3, name: 'Rush Hour', note: 'MORE BUSES', road: '#3a2a2a', river: '#1e4fd0', wave: '#4f7fff', grass: '#ffb020', raft: 'pizza', busy: 1 },
+  { at: 5, name: 'Night Drive', note: 'BUSES IN THE DARK', road: '#101020', river: '#101a50', wave: '#2a3a90', grass: '#2a5a2a', raft: 'pizza', busy: 1, night: true },
+  { at: 7, name: 'Snow Day', note: 'ICY PIZZAS SINK!', road: '#5a5a6a', river: '#8fd0ff', wave: '#ffffff', grass: '#f0f4ff', raft: 'ice', busy: 1, sink: true },
+  { at: 9, name: 'Lava Land', note: 'HOT HOT HOT', road: '#2a1010', river: '#e8401a', wave: '#ffcc00', grass: '#5a2a1a', raft: 'rock', busy: 2, sink: true },
+];
+export const stageFor = (level) => { let i = 0; STAGES.forEach((st, k) => { if (level >= st.at) i = k; }); return i; };
+
 function setLanes(g) {
-  g.lanes = LANES.map((l) => {
+  const st = STAGES[stageFor(g.level)];
+  g.lanes = LANES.map((l0) => {
+    // Rush Hour and later: buses closer together
+    const l = l0.kind === 'road' ? { ...l0, gap: Math.max(2, l0.gap - (st.busy || 0)) } : l0;
     const things = [];
-    for (let x = g.rnd() * 2; x < COLS + l.len + l.gap; x += l.len + l.gap) things.push({ x, len: l.len });
+    for (let x = g.rnd() * 2; x < COLS + l.len + l.gap; x += l.len + l.gap) things.push({ x, len: l.len, sink: st.sink && g.rnd() < 0.35 ? g.rnd() * 6 : null });
     return { ...l, speed: l.speed * (1 + (g.level - 1) * 0.15), things };
   });
 }
@@ -37,7 +50,7 @@ function reset(g) {
 }
 
 export function newGame(rnd = Math.random) {
-  const g = { lives: 3, score: 0, level: 1, t: 0, over: false, rnd, dead: 0, hop: 0, crossT: 0 };
+  const g = { lives: 3, score: 0, level: 1, t: 0, over: false, rnd, dead: 0, hop: 0, crossT: 0, stage: 0, stageT: 0 };
   setLanes(g);
   reset(g);
   return g;
@@ -63,11 +76,14 @@ function die(g, ev) {
   if (g.lives <= 0) g.over = true;
 }
 
+export const sunk = (g, t) => t.sink != null && Math.sin(g.t * 1.2 + t.sink) > 0.75;
+
 export function step(g, dt) {
   const ev = [];
   if (g.over) return ev;
   g.t += dt;
   g.crossT += dt;
+  g.stageT = Math.max(0, g.stageT - dt);
   g.hop = Math.max(0, g.hop - dt);
   const total = (l) => COLS + l.len + l.gap * 2;
   for (const l of g.lanes) for (const t of l.things) {
@@ -84,7 +100,8 @@ export function step(g, dt) {
   const cx = g.px + 0.5;
   if (lane?.kind === 'road' && lane.things.some((t) => cx > t.x + 0.1 && cx < t.x + t.len - 0.1)) die(g, ev);
   if (lane?.kind === 'river') {
-    const raft = lane.things.find((t) => cx > t.x && cx < t.x + t.len);
+    // Snow Day and Lava Land: some rafts dip under for a moment
+    const raft = lane.things.find((t) => cx > t.x && cx < t.x + t.len && !sunk(g, t));
     if (!raft) die(g, ev);
     else {
       g.px += lane.speed * dt; // ride the pizza
@@ -95,6 +112,7 @@ export function step(g, dt) {
     g.score += 100 + Math.max(0, Math.round((30 - g.crossT) * 5));
     g.level += 1;
     g.crossT = 0;
+    if (stageFor(g.level) > stageFor(g.level - 1)) { g.stage = stageFor(g.level); g.stageT = 2.6; }
     setLanes(g);
     reset(g);
     ev.push('win');

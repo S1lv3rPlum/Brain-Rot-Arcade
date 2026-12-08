@@ -117,7 +117,7 @@ function draw(x, g) {
   // HUD
   x.fillStyle = '#0d0d2a';
   x.fillRect(0, 0, W, TOP);
-  text(x, `${g.score}`, 14, 44, { size: 18, color: P.gem, align: 'left', font: F });
+  text(x, `${g.score}`, 96, 44, { size: 18, color: P.gem, align: 'left', font: F });
   text(x, '♥'.repeat(Math.max(0, g.lives)), W - 14, 46, { size: 24, color: P.yarn, align: 'right', font: 'sans-serif' });
   x.fillStyle = '#0d0d2a';
   x.fillRect(0, TOP + VIEW_H, W, H - TOP - VIEW_H);

@@ -21,7 +21,7 @@ function draw(x, g) {
   x.fillRect(0, 0, W, H);
   x.fillStyle = C64.bg;
   x.fillRect(10, 10, W - 20, H - 80);
-  text(x, `SCORE ${g.score}`, 22, 44, { size: 13, color: C64.white, align: 'left', font: F });
+  text(x, `SCORE ${g.score}`, 96, 44, { size: 13, color: C64.white, align: 'left', font: F });
   text(x, `LV${g.level} ${'♥'.repeat(Math.max(0, g.lives))}`, W - 22, 44, { size: 13, color: C64.yellow, align: 'right', font: F });
   // ladders
   x.fillStyle = C64.ladder;

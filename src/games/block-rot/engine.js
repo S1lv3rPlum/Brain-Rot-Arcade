@@ -26,8 +26,26 @@ function bag(rnd) {
   return ids;
 }
 
+// Stages (by lines): new screen colors, then rising junk rows to deal with.
+export const STAGES = [
+  { at: 0, name: 'Classic', pal: ['#e0f8d0', '#88c070', '#346856', '#081820'] },
+  { at: 8, name: 'Pocket', note: 'Faster drops!', pal: ['#e8e8e0', '#a8a8a0', '#585850', '#181810'] },
+  { at: 18, name: 'Bubblegum', note: 'Even faster!', pal: ['#ffe0f0', '#ff9ad0', '#b04a8a', '#2a0a20'] },
+  { at: 30, name: 'Rising Rot', note: 'Junk rows push up from below!', pal: ['#d8f0ff', '#7ab8e0', '#2a5a8a', '#081828'], junk: 8 },
+  { at: 45, name: 'Golden Rot', note: 'Junk rises faster!', pal: ['#fff6c0', '#ffd23d', '#a07a00', '#2a1a00'], junk: 6 },
+];
+export const stageFor = (lines) => { let i = 0; STAGES.forEach((st, k) => { if (lines >= st.at) i = k; }); return i; };
+
+// Push a junk row (with one gap) up from the bottom.
+export function addJunk(g) {
+  if (g.board[0].some(Boolean)) { g.over = true; return; }
+  const gap = Math.floor(g.rnd() * COLS);
+  g.board = [...g.board.slice(1), Array.from({ length: COLS }, (_, i) => (i === gap ? null : 8))];
+  if (g.piece && !fits(g, g.piece.cells, g.piece.x, g.piece.y)) g.piece.y -= 1;
+}
+
 export function newGame(rnd = Math.random) {
-  const g = { board: Array.from({ length: ROWS }, () => Array(COLS).fill(null)), score: 0, lines: 0, level: 1, t: 0, fall: 0, over: false, rnd, queue: [], soft: false, flash: [], wPop: 0 };
+  const g = { board: Array.from({ length: ROWS }, () => Array(COLS).fill(null)), score: 0, lines: 0, level: 1, t: 0, fall: 0, over: false, rnd, queue: [], soft: false, flash: [], wPop: 0, stage: 0, stageT: 0, pieces: 0 };
   spawn(g);
   return g;
 }
@@ -86,13 +104,19 @@ function lock(g, ev) {
     g.lines += full.length;
     g.score += LINE_POINTS[full.length] * g.level;
     g.level = 1 + Math.floor(g.lines / 10);
+    const si = stageFor(g.lines);
+    if (si > g.stage) { g.stage = si; g.stageT = 2.6; ev.push('win'); }
     g.flash = full;
     g.wPop = 1;
     ev.push('line');
   } else {
     ev.push('tap');
   }
-  spawn(g);
+  // Rising Rot: every few pieces a junk row pushes up
+  g.pieces += 1;
+  const junk = STAGES[g.stage].junk;
+  if (junk && g.pieces % junk === 0) addJunk(g);
+  if (!g.over) spawn(g);
   if (g.over) ev.push('bonk');
 }
 
@@ -113,6 +137,7 @@ export function step(g, dt) {
   if (g.over) return ev;
   g.t += dt;
   g.wPop = Math.max(0, g.wPop - dt * 1.5);
+  g.stageT = Math.max(0, g.stageT - dt);
   g.fall += dt;
   const every = g.soft ? 0.04 : fallEvery(g);
   while (g.fall >= every && !g.over) {

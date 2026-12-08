@@ -1,6 +1,6 @@
 // Atari 2600 style: wide chunky blocks, bold flat colors, horizontal bands.
-import { CanvasGame, text, SOUNDS } from '../kit.jsx';
-import { W, H, HUD, CELL, ROWS, newGame, step, hop } from './engine.js';
+import { CanvasGame, text, SOUNDS, drawStageBanner } from '../kit.jsx';
+import { W, H, HUD, CELL, ROWS, STAGES, newGame, step, hop, sunk } from './engine.js';
 
 const F = '"Press Start 2P", monospace';
 const BUS = ['#ffcc00', '#ff8c1a', '#e8402f', '#3d6bff', '#ffcc00'];
@@ -8,18 +8,19 @@ const BUS = ['#ffcc00', '#ff8c1a', '#e8402f', '#3d6bff', '#ffcc00'];
 function draw(x, g) {
   x.fillStyle = '#000';
   x.fillRect(0, 0, W, H);
-  text(x, `SCORE ${g.score}`, 12, 44, { size: 14, color: '#ffcc00', align: 'left', font: F });
+  text(x, `SCORE ${g.score}`, 96, 44, { size: 14, color: '#ffcc00', align: 'left', font: F });
   text(x, `LV ${g.level}`, W - 12, 44, { size: 14, color: '#ffcc00', align: 'right', font: F });
   for (let r = 0; r < ROWS; r++) {
     const y = HUD + r * CELL;
-    let c = '#2a2a2a';
-    if (r === 0) c = '#3cbf3c';
-    else if (r <= 5) c = '#1e4fd0';
+    const st = STAGES[g.stage || 0];
+    let c = st.road;
+    if (r === 0) c = st.grass;
+    else if (r <= 5) c = st.river;
     else if (r === 6 || r === ROWS - 1) c = '#8a5ad0';
     x.fillStyle = c;
     x.fillRect(0, y, W, CELL);
     if (r >= 7 && r <= 11) { x.fillStyle = '#ffffff'; for (let i = 0; i < W; i += 40) x.fillRect(i, y + CELL - 3, 20, 3); }
-    if (r >= 1 && r <= 5) { x.fillStyle = '#4f7fff'; for (let i = (g.t * 30 + r * 17) % 60; i < W; i += 60) x.fillRect(i, y + 20, 18, 4); }
+    if (r >= 1 && r <= 5) { x.fillStyle = st.wave; for (let i = (g.t * 30 + r * 17) % 60; i < W; i += 60) x.fillRect(i, y + 20, 18, 4); }
   }
   text(x, 'OHIO', W / 2, HUD + 36, { size: 18, color: '#ffff66', font: F });
   for (const l of g.lanes) {
@@ -28,6 +29,17 @@ function draw(x, g) {
       const px = t.x * CELL;
       const w = t.len * CELL;
       if (l.kind === 'river') {
+        const raft = STAGES[g.stage || 0].raft;
+        if (sunk(g, t)) { x.fillStyle = 'rgba(255,255,255,.25)'; x.fillRect(px + 6, y + 18, w - 12, 6); continue; }
+        if (raft !== 'pizza') {
+          // ice floes or lava rocks
+          x.fillStyle = raft === 'ice' ? '#e8f6ff' : '#4a3a3a';
+          x.fillRect(px + 2, y + 8, w - 4, CELL - 16);
+          x.fillStyle = raft === 'ice' ? '#bfe6ff' : '#6a5a5a';
+          x.fillRect(px + 8, y + 12, w - 16, 6);
+          if (t.sink != null && Math.sin(g.t * 1.2 + t.sink) > 0.45) { x.fillStyle = 'rgba(255,0,0,.35)'; x.fillRect(px + 2, y + 8, w - 4, CELL - 16); }
+          continue;
+        }
         // floating pizza
         x.fillStyle = '#c8893c';
         x.fillRect(px + 2, y + 8, w - 4, CELL - 16);
@@ -62,7 +74,15 @@ function draw(x, g) {
     x.fillRect(px + 28, py + 18, 6, 6);
   }
   for (let i = 0; i < g.lives; i++) { x.fillStyle = '#e0a043'; x.fillRect(W - 30 - i * 28, HUD + ROWS * CELL + 8, 18, 14); }
+  // Night Drive: dark except around you
+  if (STAGES[g.stage || 0].night) {
+    const cx = g.px * CELL + CELL / 2; const cy = HUD + g.py * CELL + CELL / 2;
+    const dark = x.createRadialGradient(cx, cy, CELL * 1.5, cx, cy, CELL * 4.5);
+    dark.addColorStop(0, 'rgba(0,0,10,0)'); dark.addColorStop(1, 'rgba(0,0,10,.75)');
+    x.fillStyle = dark; x.fillRect(0, HUD, W, ROWS * CELL);
+  }
   if (g.t < 2.5) text(x, 'SWIPE OR TAP ARROWS', W / 2, HUD + 6.6 * CELL, { size: 11, color: '#fff', font: F });
+  drawStageBanner(x, g, STAGES, W, HUD + 6.4 * CELL, F, true);
   if (g.over) {
     x.fillStyle = '#000';
     x.fillRect(0, HUD + 5.6 * CELL, W, CELL * 1.6);
