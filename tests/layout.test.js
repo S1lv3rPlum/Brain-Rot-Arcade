@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { shopSpots, gameSpots, houseSpots, lotSpot, MAX_LOTS, PATH_WIDTH, PLAZA, ROADS, WORLD_RADIUS, GAME_SLOTS } from '../src/world/layout.js';
+import { shopSpots, gameSpots, houseSpots, lotSpot, MAX_LOTS, PATH_WIDTH, PLAZA, ROADS, WORLD_RADIUS, DECADES, decadeOf, decadeSlices, decadeArches, busDrop } from '../src/world/layout.js';
 import { GAMES } from '../src/config/games.js';
 
 const all = () => [
@@ -9,14 +9,40 @@ const all = () => [
 ];
 
 describe('map layout', () => {
-  it('gives every ring game its own fixed slot', () => {
+  it('puts every ring game in its decade, with a headline game on the inner ring', () => {
     const ring = GAMES.filter((g) => g.onRing !== false);
-    const slots = ring.map((g) => g.slot);
-    expect(slots.every((s) => Number.isInteger(s) && s >= 0 && s < GAME_SLOTS)).toBe(true);
-    expect(new Set(slots).size).toBe(slots.length);
     const spots = gameSpots();
-    expect(spots).toHaveLength(GAME_SLOTS);
-    expect(spots.filter((s) => s.game)).toHaveLength(ring.length);
+    const placed = spots.filter((s) => s.game);
+    expect(placed).toHaveLength(ring.length);
+    expect(new Set(placed.map((s) => s.game.id)).size).toBe(ring.length);
+    for (const s of placed) expect(s.decade).toBe(decadeOf(s.game.year).id);
+    for (const d of DECADES) {
+      const head = spots.find((s) => s.headline && s.decade === d.id);
+      expect(head.game?.id ?? d.headline).toBe(d.headline);
+    }
+  });
+
+  it('slices cover the whole circle, with the 2020s straight ahead', () => {
+    const sl = decadeSlices();
+    const total = sl.reduce((n, x) => n + (x.end - x.start), 0);
+    expect(total).toBeCloseTo(Math.PI * 2);
+    const now = sl.find((x) => x.id === 2020);
+    expect(now.start).toBeLessThan(0);
+    expect(now.end).toBeGreaterThan(0);
+    // each game sits inside its own slice
+    for (const s of gameSpots()) {
+      const x = sl.find((d) => d.id === s.decade);
+      const a = s.angle;
+      const inside = [a, a + Math.PI * 2, a - Math.PI * 2].some((v) => v >= x.start - 1e-6 && v <= x.end + 1e-6);
+      expect(inside).toBe(true);
+    }
+  });
+
+  it('the bus drops you at each decade arch, out on the open road', () => {
+    for (const a of decadeArches()) {
+      const p = busDrop(a.decade.id);
+      expect(Math.hypot(p.x, p.z)).toBeCloseTo(24, 0);
+    }
   });
 
   it('never overlaps buildings', () => {

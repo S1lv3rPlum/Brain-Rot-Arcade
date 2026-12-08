@@ -5,12 +5,13 @@ import Character from './Character.jsx';
 import Building from './Building.jsx';
 import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
-import { shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
+import { decadeSlices, busDrop, shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
 import StageFX from './Stage.jsx';
 import Pet from './Pet.jsx';
 import Mount, { MOUNT_LIFT, SEAT2 } from './Mount.jsx';
 import { HeldToy } from './Toy.jsx';
 import { FollowPet, FXLayer, addFX } from './GearLayer.jsx';
+import { DecadeGround, BUS_SPOT } from './Decades.jsx';
 import { mountById, toyById, petById, cleanGear } from '../config/stuff.js';
 import UiIcon from '../icons/UiIcon.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
@@ -170,6 +171,7 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
         <circleGeometry args={[WORLD_RADIUS + 20, 64]} />
         <meshStandardMaterial color="#6cc24a" />
       </mesh>
+      <DecadeGround />
       {/* ring roads */}
       {ROADS.map((road) => (
         <mesh key={road.r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} receiveShadow>
@@ -273,6 +275,7 @@ function Others({ others, stage, champId, me, kidId }) {
 
 function promptTitle(spot, kidId) {
   if (spot.kind === 'box') return 'Suggestion Box';
+  if (spot.kind === 'bus') return 'Bus Stop';
   if (spot.kind === 'game') return spot.game.name;
   if (spot.kind === 'shop') return spot.shop.name;
   return spot.owner.id === kidId ? 'Your house' : `${spot.owner.nickname}'s house`;
@@ -280,6 +283,7 @@ function promptTitle(spot, kidId) {
 
 function promptText(spot) {
   if (spot.kind === 'box') return 'Send game ideas and feedback · Tap Enter';
+  if (spot.kind === 'bus') return 'Ride to any decade · Tap Enter';
   if (spot.state === 'construction') return 'Under construction. Coming soon!';
   if (spot.game?.link) return `${spot.game.era} · Tap Play to open it`;
   if (spot.kind === 'game') return `${spot.game.era}${spot.state === 'test' ? ' · In test' : ''}`;
@@ -428,6 +432,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
       return { ...g, state: st === 'none' ? 'future' : st };
     }),
     { id: 'suggestion-box', kind: 'box', ...SUGGESTION_SPOT, rot: -0.5, r: 0.9, state: 'open' },
+    BUS_SPOT,
     // Hidden players' houses show as plain default houses.
     ...houseSpots(players).map((h) => (hidden.has(h.owner.id) ? { ...h, owner: { id: h.owner.id, nickname: 'Neighbor', hidden: true } } : h)),
   ], [kid.beta, players, hidden]);
@@ -578,7 +583,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const canPlay = near?.kind === 'game' && (near.state === 'open' || near.state === 'test');
   const houseOpen = near?.kind === 'house' && !hidden.has(near.owner.id)
     && (near.owner.id === kid.id || (!near.owner.doorLocked && !near.owner.house?.keepOut?.includes(kid.id)));
-  const canEnter = (near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage') || houseOpen || near?.kind === 'box';
+  const canEnter = (near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage') || houseOpen || near?.kind === 'box' || near?.kind === 'bus';
   const coachStep = COACH_STEPS[coach];
 
   return (
@@ -704,6 +709,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
             onClick={() => {
               sfx.win();
               if (near.kind === 'box') { setSheet('suggest'); return; }
+              if (near.kind === 'bus') { setSheet('bus'); return; }
               if (near.game?.link) { window.open(near.game.link, '_blank', 'noopener'); return; }
               if (houseOpen) { onEnterHouse(near.owner.id); return; }
               if (canEnter) { onEnterShop(near.shop.id); return; }
@@ -749,6 +755,23 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
             <button className="chip icon-label" onClick={() => setSheet('mail')}><span style={{ fontSize: 20 }}>📬</span>Mailbox{mailFlag ? ` (${mailFlag} new)` : ''}</button>
             <button className="chip icon-label" onClick={() => { setSheet(null); onSwitchPlayer(); }}><UiIcon name="switchPlayer" size={22} />Switch player</button>
             <button className="chip icon-label" onClick={() => setSheet(null)}><UiIcon name="close" size={22} />Close</button>
+          </div>
+        )}
+        {sheet === 'bus' && (
+          <div className="sheet bus-sheet" style={{ bottom: 190 }}>
+            <b style={{ width: '100%' }}>Where to? 🚌</b>
+            {decadeSlices().map((d) => (
+              <button key={d.id} className="chip" style={{ borderColor: d.color, boxShadow: `inset 0 -4px 0 ${d.color}` }}
+                onClick={() => {
+                  if (seat) return;
+                  const drop = busDrop(d.id);
+                  Object.assign(me.current, drop, { dirty: true });
+                  setSheet(null);
+                  sfx.win();
+                  setToast(`Welcome to the ${d.name}!`);
+                  setTimeout(() => setToast(''), 2200);
+                }}>{d.name}</button>
+            ))}
           </div>
         )}
         {sheet === 'suggest' && <SuggestionBox kid={kid} onClose={() => setSheet(null)} />}

@@ -1,3 +1,4 @@
+import { BusStopModel } from './Decades.jsx';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { tileUrl } from '../icons/places.js';
@@ -156,6 +157,7 @@ function SuggestionBoxModel() {
 export default function Building({ spot, mine, mailFlag }) {
   if (spot.state === 'none') return null;
   if (spot.kind === 'box') return <group position={[spot.x, 0, spot.z]} rotation={[0, spot.rot, 0]}><SuggestionBoxModel /></group>;
+  if (spot.kind === 'bus') return <group position={[spot.x, 0, spot.z]} rotation={[0, spot.rot, 0]}><BusStopModel /></group>;
   let body;
   if (spot.kind === 'house') body = <House owner={spot.owner} mine={mine} mailFlag={mailFlag} />;
   else if (spot.state === 'future') body = <FutureLot />;

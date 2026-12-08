@@ -1,26 +1,42 @@
-// The world map: a circle with the plaza in the middle and four rings.
-//   Ring 1: shops   Rings 2 and 3: games (fixed slots)   Ring 4: houses
+// The world map: a circle with the plaza in the middle.
+//   Ring 1: shops
+//   Game rings: cut into 6 pie slices, one per decade (1970s ... 2020s).
+//     The inner game ring has one headline game per decade (under a big
+//     decade arch); the rest of that decade fills the two outer rings.
+//   Outer ring: houses
 // Ring roads run between the rings, and 4 straight paths (north, east,
-// south, west) run from the plaza to the edge. Every game has a fixed spot,
-// so buildings never move when new games arrive.
+// south, west) run from the plaza to the edge.
 import { GAMES } from '../config/games.js';
 import { SHOPS } from '../config/shops.js';
 
 export const PLAZA = { r: 8 };
 export const SHOP_RING = 17;
-// Two games rings. Slots number clockwise: inner ring first, then outer.
-export const GAME_RINGS = [{ r: 33, perQuarter: 4 }, { r: 49, perQuarter: 5 }];
-export const GAME_SLOTS = GAME_RINGS.reduce((n, g) => n + g.perQuarter * 4, 0);
-export const HOUSE_RING = 65;
-export const WORLD_RADIUS = 71;
+export const HEADLINE_RING = 33;
+export const GAME_RINGS = [{ r: 49 }, { r: 65 }];
+export const HOUSE_RING = 81;
+export const WORLD_RADIUS = 87;
 export const PATH_WIDTH = 3;
 export const ROADS = [
   { r: 25, width: 3.2 },
   { r: 41, width: 3.2 },
   { r: 57, width: 3.2 },
+  { r: 73, width: 3.2 },
 ];
-export const HOUSES_PER_QUADRANT = 10;
+export const HOUSES_PER_QUADRANT = 12;
 export const MAX_LOTS = HOUSES_PER_QUADRANT * 4;
+export const LOT_GAP = 10.5; // space between game lots along a ring
+
+// Decades, clockwise. 2020s sits right in front of where kids spawn.
+export const DECADES = [
+  { id: 1970, name: '1970s', color: '#ff9f43', ground: '#e8a050', headline: 'sus-invaders' },
+  { id: 1980, name: '1980s', color: '#ff4fd8', ground: '#6a3a9a', headline: 'fanum-tax' },
+  { id: 1990, name: '1990s', color: '#3cf0e0', ground: '#3aa0a0', headline: 'nugget-kart' },
+  { id: 2000, name: '2000s', color: '#c9c4d6', ground: '#8a90a8', headline: 'garden-rot' },
+  { id: 2010, name: '2010s', color: '#ffb3d9', ground: '#9fd8b0', headline: 'flappy-nugget' },
+  { id: 2020, name: '2020s', color: '#7a5cff', ground: '#5a7aff', headline: 'aura-army' },
+];
+export const decadeOf = (year) => DECADES.find((d) => year >= d.id && year < d.id + 10) || (year < 1970 ? DECADES[0] : DECADES[DECADES.length - 1]);
+const ringGames = () => GAMES.filter((g) => g.onRing !== false);
 
 // Spawn just south of the fountain, facing north.
 export const SPAWN = { x: 0, z: 4.5, rot: Math.PI };
@@ -42,30 +58,80 @@ export function ringAngles(n) {
 // rot turns each building so its door faces the plaza.
 const place = (radius, angle, extra) => ({ ...at(radius, angle), angle, rot: -angle, ...extra });
 
+// How wide each decade's slice is: by how many games it has, plus room to grow.
+export function decadeSlices() {
+  const counts = DECADES.map((d) => ringGames().filter((g) => decadeOf(g.year) === d).length);
+  const weight = counts.map((c) => Math.max(c, 4) + 2);
+  const total = weight.reduce((a, b) => a + b, 0);
+  // the 2020s slice is centered on angle 0 (straight ahead from spawn)
+  const last = DECADES.length - 1;
+  let start = -((weight[last] / total) * TAU) / 2 - TAU * (1 - weight[last] / total);
+  return DECADES.map((d, i) => {
+    const width = (weight[i] / total) * TAU;
+    const slice = { ...d, start, end: start + width, mid: start + width / 2, games: counts[i] };
+    start += width;
+    return slice;
+  });
+}
+
+// Angles where lots can go on a ring within [a0, a1]: evenly spaced, kept
+// off the 4 straight paths.
+function lotAngles(r, a0, a1) {
+  const gap = LOT_GAP / r;
+  const clear = 4.2 / r; // keep this far (in angle) from a straight path
+  const out = [];
+  for (let a = a0 + gap / 2; a <= a1 - gap / 2 + 1e-9; a += gap) {
+    const norm = ((a % (TAU / 4)) + TAU / 4) % (TAU / 4);
+    if (norm < clear || TAU / 4 - norm < clear) continue;
+    out.push(a);
+  }
+  return out;
+}
+
 export function shopSpots() {
   const angles = ringAngles(SHOPS.length);
   return SHOPS.map((shop, i) => place(SHOP_RING, angles[i], { id: shop.id, kind: 'shop', shop, r: 3.4 }));
 }
 
-// Slot number -> position on one of the games rings.
-export function slotSpot(slot) {
-  let s = slot;
-  for (const ring of GAME_RINGS) {
-    const n = ring.perQuarter * 4;
-    if (s < n) return place(ring.r, ringAngles(n)[s], { slot, kind: 'game', r: 3.2 });
-    s -= n;
+// Every game spot. Headline games sit on the inner ring in the middle of
+// their decade; the rest fill the decade's slice on the outer game rings
+// (oldest first). Leftover lots are empty "Future game" lots.
+export function gameSpots() {
+  const spots = [];
+  for (const sl of decadeSlices()) {
+    const games = ringGames().filter((g) => decadeOf(g.year).id === sl.id).sort((a, b) => a.year - b.year || a.id.localeCompare(b.id));
+    const head = games.find((g) => g.id === sl.headline) || games[0] || null;
+    // the headline spot is nudged off a straight path if it lands on one
+    let mid = sl.mid;
+    const norm = ((mid % (TAU / 4)) + TAU / 4) % (TAU / 4);
+    if (norm < 0.12) mid += 0.12 - norm; else if (TAU / 4 - norm < 0.12) mid -= 0.12 - (TAU / 4 - norm);
+    spots.push(place(HEADLINE_RING, mid, { kind: 'game', r: 3.2, decade: sl.id, headline: true, id: head ? head.id : `future-${sl.id}-h`, game: head }));
+    const rest = games.filter((g) => g !== head);
+    const lots = GAME_RINGS.flatMap((ring) => lotAngles(ring.r, sl.start, sl.end).map((a) => ({ r: ring.r, a })));
+    lots.forEach((lot, i) => {
+      const game = rest[i] || null;
+      spots.push(place(lot.r, lot.a, { kind: 'game', r: 3.2, decade: sl.id, id: game ? game.id : `future-${sl.id}-${i}`, game }));
+    });
+    if (rest.length > lots.length) console.warn(`Not enough lots in the ${sl.name}`);
   }
-  return null;
+  return spots;
 }
 
-// Every game slot: games in their slots, and empty "Future game" lots.
-export function gameSpots() {
-  const bySlot = new Map(GAMES.filter((g) => g.onRing !== false && Number.isInteger(g.slot)).map((g) => [g.slot, g]));
-  return Array.from({ length: GAME_SLOTS }, (_, slot) => {
-    const game = bySlot.get(slot) || null;
-    return { ...slotSpot(slot), id: game ? game.id : `future-${slot}`, game };
+// The big decade arch over the path into each slice, and where the bus drops you.
+export function decadeArches() {
+  return decadeSlices().map((sl) => {
+    const head = gameSpots().find((s) => s.headline && s.decade === sl.id);
+    return { ...place(27.5, head.angle, { kind: 'arch', r: 0.6 }), decade: sl, id: `arch-${sl.id}` };
   });
 }
+
+// Bus stop in the plaza: tap it to ride to any decade's arch.
+export const BUS_STOP = { x: -4.2, z: 2.6 };
+export const busDrop = (decadeId) => {
+  const arch = decadeArches().find((a) => a.decade.id === decadeId);
+  // just inside the arch, facing out toward the decade
+  return { x: Math.sin(arch.angle) * 24, z: -Math.cos(arch.angle) * 24, rot: Math.PI - arch.angle };
+};
 
 // Lot number -> position. Lots fill clockwise, a quarter at a time.
 export function lotSpot(lot) {
