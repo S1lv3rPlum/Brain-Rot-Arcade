@@ -221,4 +221,3 @@ td, th { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-
 .level-chip { min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
 .level-chip b { font-size: 24px; }
 .level-chip.locked { opacity: 0.45; }
-.level-after { position: fixed; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; gap: 10px; z-index: 5; }

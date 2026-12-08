@@ -59,7 +59,7 @@ const GAME_COMPONENTS = {
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
 
-function Results({ game, kid, score, onAgain, onExit }) {
+function Results({ game, kid, score, onAgain, onExit, extra }) {
   const [reward, setReward] = useState(null);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState('week');
@@ -95,6 +95,7 @@ function Results({ game, kid, score, onAgain, onExit }) {
         <ol>{board.map((r, i) => <li key={i}>{r.nickname}: {r.score}</li>)}</ol>
         {board.length === 0 && <p className="muted">No scores yet. Be the first!</p>}
       </div>
+      {extra && <div className="row" style={{ justifyContent: 'center' }}>{extra}</div>}
       <div className="row" style={{ justifyContent: 'center' }}>
         <button onClick={onAgain}>Play again</button>
         <button className="secondary" onClick={onExit}>Back to world</button>
@@ -163,13 +164,13 @@ export default function GameHost({ gameId, kid, household, onExit }) {
     return (
       <>
         <Results game={game} kid={{ ...kid, household }} score={score}
-          onAgain={() => { setScore(null); setBeat(null); setRound((r) => r + 1); }} onExit={onExit} />
-        {game.levels && (
-          <div className="level-after">
-            {canNext && <button onClick={() => { setScore(null); setBeat(null); setLevel(level + 1); setRound((r) => r + 1); }}>Next level ▶</button>}
-            <button className="secondary" onClick={() => { setScore(null); setLevel(null); }}>Pick a level</button>
-          </div>
-        )}
+          onAgain={() => { setScore(null); setBeat(null); setRound((r) => r + 1); }} onExit={onExit}
+          extra={game.levels && (
+            <>
+              {canNext && <button onClick={() => { setScore(null); setBeat(null); setLevel(level + 1); setRound((r) => r + 1); }}>Next level ▶</button>}
+              <button className="secondary" onClick={() => { setScore(null); setLevel(null); }}>Pick a level</button>
+            </>
+          )} />
       </>
     );
   }
