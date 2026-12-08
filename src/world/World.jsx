@@ -12,13 +12,15 @@ import Mount, { MOUNT_LIFT, SEAT2 } from './Mount.jsx';
 import { HeldToy } from './Toy.jsx';
 import { FollowPet, FXLayer, addFX } from './GearLayer.jsx';
 import { DecadeGround, BUS_SPOT } from './Decades.jsx';
+import HolidayLayer from './Holiday.jsx';
+import { activeHoliday, huntKey, huntSpots, HUNT_COUNT, HUNT_REWARD } from '../config/holidays.js';
 import { mountById, toyById, petById, cleanGear } from '../config/stuff.js';
 import UiIcon from '../icons/UiIcon.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { buildingState, gameById } from '../config/games.js';
 import { EMOTES, auraLevel, PARTY_DANCE_SECONDS, kidPartyBlock } from '../config/catalog.js';
 import { dayKey } from '../lib/periods.js';
-import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest, startKidParty, authMessage } from '../lib/api.js';
+import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest, startKidParty, authMessage, findHoliday } from '../lib/api.js';
 import { fullHouse } from '../config/home.js';
 import { unreadMail } from '../config/suggestions.js';
 import { SuggestionBox, Mailbox } from '../screens/SuggestionBox.jsx';
@@ -39,7 +41,7 @@ const BUBBLE_MS = 4000;
 // Where you were when you went into a game or shop, so you come back there.
 let lastSpot = null;
 
-function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag, gear, riding, myTrick, myUse, myPTrick, onPetTap, fxRef, seatedWith }) {
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag, gear, riding, myTrick, myUse, myPTrick, onPetTap, fxRef, seatedWith, holiday, hunt, huntFound }) {
   const stage = useMemo(() => stageSpot(), []);
   const wasOnStage = useRef(false);
   const yaw = useRef(camYaw.current);
@@ -161,8 +163,8 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
 
   return (
     <>
-      <color attach="background" args={['#8fd3ff']} />
-      <fog attach="fog" args={['#8fd3ff', 55, 120]} />
+      <color attach="background" args={[holiday?.sky || '#8fd3ff']} />
+      <fog attach="fog" args={[holiday?.fog || '#8fd3ff', holiday?.fogClose ? 25 : 55, holiday?.fogClose ? 80 : 120]} />
       <hemisphereLight args={['#ffffff', '#5a8a3a', 0.9]} />
       <directionalLight ref={sun} target={sunTarget} position={[15, 25, 10]} intensity={1.4} castShadow shadow-mapSize={[1024, 1024]}
         shadow-camera-left={-30} shadow-camera-right={30} shadow-camera-top={30} shadow-camera-bottom={-30} />
@@ -172,6 +174,7 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
         <meshStandardMaterial color="#6cc24a" />
       </mesh>
       <DecadeGround />
+      <HolidayLayer holiday={holiday} me={me} hunt={hunt} found={huntFound} />
       {/* ring roads */}
       {ROADS.map((road) => (
         <mesh key={road.r} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]} receiveShadow>
@@ -334,6 +337,14 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [askFor, setAskFor] = useState(''); // I asked this driver for a ride
   const [asks, setAsks] = useState([]); // friends asking to ride with me
   const declined = useRef(new Set());
+  // Holiday theme + hunt
+  const holiday = activeHoliday(config.holiday || 'auto');
+  const hKey = holiday ? huntKey(holiday) : null;
+  const hunt = useMemo(() => (hKey ? huntSpots(hKey) : []), [hKey]);
+  const [localFound, setLocalFound] = useState([]);
+  const huntFound = useMemo(() => [...new Set([...(kid.hunts?.[hKey] || []), ...localFound])], [kid.hunts, hKey, localFound]);
+  const huntLive = useRef({});
+  huntLive.current = { hunt, huntFound, holiday };
   const freezeOpen = ['open', 'test'].includes(buildingState(gameById('freeze-dance'), { isBeta: kid.beta }));
   const [champId, setChampId] = useState(null);
   const [now, setNow] = useState(Date.now());
@@ -553,6 +564,27 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     }, 500);
     return () => clearInterval(t);
   }, [kid.id]);
+  // Holiday hunt: walk up to a hidden thing to find it. Fireworks on some holidays.
+  useEffect(() => {
+    const t = setInterval(() => {
+      const { hunt: spots, huntFound: got, holiday: h } = huntLive.current;
+      if (!h) return;
+      const m = me.current;
+      const spot = spots.find((p) => !got.includes(p.id) && Math.hypot(p.x - m.x, p.z - m.z) < 1.8);
+      if (spot) {
+        setLocalFound((f) => [...f, spot.id]);
+        sfx.win();
+        const n = got.length + 1;
+        setToast(n >= HUNT_COUNT ? `You found all ${HUNT_COUNT} ${h.find.name}! +${HUNT_REWARD} tickets and a trophy!` : `Found ${n} of ${HUNT_COUNT} ${h.find.name}!`);
+        setTimeout(() => setToast(''), 3000);
+        findHoliday(household, kid, spot.id).catch(() => {});
+      }
+      if (h.fireworks && Math.random() < 0.25) addFX(fxRef, 'fireworks', { x: (Math.random() - 0.5) * 24, z: (Math.random() - 0.5) * 24 - 6 });
+    }, 500);
+    return () => clearInterval(t);
+    // reads live values from refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kid.id, household]);
   // Your mount was put away in the Garage: hop off.
   useEffect(() => { if (riding && gear.mount !== riding) { setRiding(''); push({ ride: '', rider: '' }); } }, [gear.mount, riding]);
   const doChat = (text) => {
@@ -603,6 +635,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         <Scene look={kid.character} outfit={kid.outfit} input={input} me={me} others={others} buildings={buildings}
           onNear={setNear} mailFlag={mailFlag} presence={presence} labelEls={labelEls} myEmote={myEmote} kidId={kid.id} camYaw={camYaw}
           onStageChange={setOnStageNow} partyOn={!!party} champId={champId}
+          holiday={holiday} hunt={hunt} huntFound={huntFound}
           gear={gear} riding={riding} myTrick={myTrick} myUse={myUse} myPTrick={myPTrick} onPetTap={petTap} fxRef={fxRef}
           seatedWith={seat ? others.current[seat]?.ride || 'tandem' : null} />
       </Canvas>
@@ -633,6 +666,12 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         <div className="hud-top">
           <span className="pill">Tickets {(kid.tickets ?? 0).toLocaleString('en-US')}</span>
           <span className="pill">Aura Lv {auraLevel(kid.lifetimeTickets || 0)}</span>
+          {holiday && (
+            <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} aria-label={`${holiday.name} hunt`}
+              onClick={() => { setToast(huntFound.length >= HUNT_COUNT ? `You found all the ${holiday.find.name}! Happy ${holiday.name}!` : `${holiday.emoji} Find ${HUNT_COUNT} ${holiday.find.name} hidden around the world! Look for the glowing rings.`); setTimeout(() => setToast(''), 3500); }}>
+              {holiday.emoji} {Math.min(huntFound.length, HUNT_COUNT)}/{HUNT_COUNT}
+            </button>
+          )}
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu"><span className="icon-label"><UiIcon name="menu" size={20} />Menu</span></button>
           {questCount < STARTER_QUESTS.length && (
             <button className="pill quest-pill" onClick={() => setSheet(sheet === 'quests' ? null : 'quests')} aria-label="Starter quests">

@@ -23,7 +23,7 @@ describe('shop items', () => {
     expect(checkBuy(rainbow, { aura: 9 }).ok).toBe(false);
     expect(checkBuy(rainbow, { aura: 10 })).toEqual({ ok: true, cost: 0 });
     const santa = itemById('santa-hat');
-    expect(onSale(santa, new Date('2026-12-10T12:00:00Z'))).toBe(true);
+    expect(onSale(santa, new Date('2026-12-10T12:00:00Z'), 'winter')).toBe(true);
     expect(checkBuy(santa, { tickets: 9999 }, new Date('2026-07-10T12:00:00Z')).ok).toBe(false);
   });
 

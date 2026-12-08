@@ -15,6 +15,7 @@ import { GAMES } from './shared/games.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 import { finishQuest, questById } from './shared/quests.js';
 import { homeItem, checkHomeBuy } from './shared/home.js';
+import { activeHoliday, huntKey, HUNT_COUNT, HUNT_REWARD } from './shared/holidays.js';
 import { stuffItem, checkStuffBuy, cleanGear, ownsStuff, PET_NAME_MAX } from './shared/stuff.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP, REPLY_MAX_LEN } from './shared/suggestions.js';
 
@@ -468,12 +469,53 @@ export const claimQuest = onCall(async (req) => {
   });
 });
 
+// The holiday theme showing right now (admin setting, or auto by date).
+async function holidayNow(tx) {
+  const cfg = tx ? await tx.get(db.doc('config/main')) : await db.doc('config/main').get();
+  return activeHoliday(cfg.exists ? cfg.data().holiday || 'auto' : 'auto');
+}
+
+// Holiday hunt: a kid found one of the 5 hidden things. Finding all 5 pays
+// tickets and the holiday's trophy (once per holiday per year).
+export const findHoliday = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const kidId = String(req.data?.kidId || '');
+  const id = Number(req.data?.id);
+  if (!Number.isInteger(id) || id < 0 || id >= HUNT_COUNT) throw new HttpsError('invalid-argument', 'Not a hidden spot');
+  return db.runTransaction(async (tx) => {
+    const holiday = await holidayNow(tx);
+    if (!holiday) throw new HttpsError('failed-precondition', 'No holiday right now');
+    const key = huntKey(holiday);
+    const ref = db.doc(`households/${household}/kids/${kidId}`);
+    const snap = await tx.get(ref);
+    if (!snap.exists) throw new HttpsError('not-found', 'Player not found');
+    const kid = snap.data();
+    const found = new Set(kid.hunts?.[key] || []);
+    if (found.has(id)) return { found: found.size, done: found.size >= HUNT_COUNT, reward: 0 };
+    found.add(id);
+    const updates = { [`hunts.${key}`]: [...found] };
+    let reward = 0;
+    if (found.size >= HUNT_COUNT) {
+      reward = HUNT_REWARD;
+      const lifetime = (kid.lifetimeTickets || 0) + reward;
+      updates.tickets = FieldValue.increment(reward);
+      updates.lifetimeTickets = lifetime;
+      if (!(kid.trophies || []).includes(holiday.trophy.id)) updates.trophies = FieldValue.arrayUnion(holiday.trophy.id);
+      tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
+      addAura(tx, kidId, kid, household, reward);
+    }
+    tx.update(ref, updates);
+    return { found: found.size, done: found.size >= HUNT_COUNT, reward };
+  });
+});
+
 export const buyItem = onCall(async (req) => {
   const household = await requireHousehold(req);
   const { kidId, itemId } = req.data || {};
   return db.runTransaction(async (tx) => {
     const { ref, kid, wallet } = await loadKidForShop(tx, household, kidId);
-    const verdict = checkBuy(itemById(itemId), wallet);
+    const holiday = await holidayNow(tx);
+    const verdict = checkBuy(itemById(itemId), wallet, new Date(), holiday?.id);
     if (!verdict.ok) throw new HttpsError('failed-precondition', verdict.reason);
     return finishPurchase(tx, ref, kid, [itemId], verdict.cost);
   });
@@ -488,8 +530,9 @@ export const buySet = onCall(async (req) => {
     const { ref, kid, wallet } = await loadKidForShop(tx, household, kidId);
     const { missing, cost } = setPrice(set, wallet.inventory);
     if (!missing.length) throw new HttpsError('failed-precondition', 'You already have the whole set');
+    const holiday = await holidayNow(tx);
     for (const item of missing) {
-      const v = checkBuy(item, { ...wallet, tickets: Infinity });
+      const v = checkBuy(item, { ...wallet, tickets: Infinity }, new Date(), holiday?.id);
       if (!v.ok) throw new HttpsError('failed-precondition', v.reason);
     }
     if (wallet.tickets < cost) throw new HttpsError('failed-precondition', `Needs ${cost - wallet.tickets} more tickets`);

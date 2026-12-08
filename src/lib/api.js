@@ -21,6 +21,7 @@ import { finishQuest, questById } from '../config/quests.js';
 import { homeItem, checkHomeBuy } from '../config/home.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP } from '../config/suggestions.js';
 import { stuffItem, checkStuffBuy, cleanGear, petsOwned } from '../config/stuff.js';
+import { activeHoliday, huntKey, HUNT_COUNT, HUNT_REWARD } from '../config/holidays.js';
 import { checkNickname } from './slang.js';
 
 const call = (name, data) => httpsCallable(fns, name)(data).then((r) => r.data);
@@ -432,6 +433,25 @@ export async function namePet(household, kid, petId, name) {
   return call('namePet', { kidId: kid.id, petId, name });
 }
 
+// Holiday hunt: found one of the hidden things.
+export async function findHoliday(household, kid, id) {
+  if (DEMO) {
+    const hol = activeHoliday(load('bra.demoConfig', {}).holiday || 'auto');
+    if (!hol) throw new Error('No holiday right now');
+    const key = huntKey(hol);
+    const me = demoKids().find((k) => k.id === kid.id);
+    const found = [...new Set([...(me.hunts?.[key] || []), id])];
+    const done = found.length >= HUNT_COUNT;
+    const fresh = done && (me.hunts?.[key] || []).length < HUNT_COUNT;
+    saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : {
+      ...k, hunts: { ...(k.hunts || {}), [key]: found },
+      ...(fresh ? { tickets: (k.tickets || 0) + HUNT_REWARD, lifetimeTickets: (k.lifetimeTickets || 0) + HUNT_REWARD, trophies: [...new Set([...(k.trophies || []), hol.trophy.id])] } : {}),
+    })));
+    return { found: found.length, done, reward: fresh ? HUNT_REWARD : 0 };
+  }
+  return call('findHoliday', { kidId: kid.id, id });
+}
+
 export async function buyItem(household, kid, itemId) {
   if (DEMO) return demoBuy(kid, [itemId], null);
   return call('buyItem', { kidId: kid.id, itemId });
@@ -454,7 +474,7 @@ function demoBuy(kid, itemIds, setId) {
     ids = p.missing.map((i) => i.id);
     cost = p.cost;
   } else {
-    const v = checkBuy(itemById(itemIds[0]), wallet);
+    const v = checkBuy(itemById(itemIds[0]), wallet, new Date(), activeHoliday(load('bra.demoConfig', {}).holiday || 'auto')?.id);
     if (!v.ok) throw new Error(v.reason);
     ids = itemIds;
     cost = v.cost;
