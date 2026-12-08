@@ -53,6 +53,10 @@ export const GAMES = [
   { id: 'brain-rot-sandbox', slot: 31, year: 2022, name: 'Brain Rot Sandbox', era: '2020s physics sandbox', building: 'Giant toy box with a trampoline', color: '#3cbf8a', status: 'released', maxScore: 50, ticketsPerPoint: 2, scoreOrder: 'high' },
   // Solo against computer players for now. Score = most % of the map owned.
   { id: 'turf-rizz', slot: 24, year: 2016, name: 'Turf Rizz', era: '2010s .io game', building: 'Patchwork turf tower', color: '#ff7a5c', status: 'released', maxScore: 100, ticketsPerPoint: 3, scoreOrder: 'high' },
+  // 2020s batch 1 (in test first).
+  { id: 'brain-rot-drop', year: 2023, name: 'Brain Rot Drop', era: '2020s merge game', building: 'Giant glass jar full of balls', color: '#ff7ad8', status: 'in-test', maxScore: 6000, ticketsPerPoint: 0.05, scoreOrder: 'high' },
+  { id: 'rizz-lemonade', year: 2024, name: 'Rizz Lemonade', era: '2020s cozy tycoon', building: 'Striped lemonade stand', color: '#ffd23d', status: 'in-test', maxScore: 2000, ticketsPerPoint: 0.15, scoreOrder: 'high' },
+  { id: 'drip-check', year: 2024, name: 'Drip Check', era: '2020s dress-up contest', building: 'Runway with a spotlight', color: '#c9a0ff', status: 'in-test', maxScore: 1000, ticketsPerPoint: 0.3, scoreOrder: 'high' },
   // Multiplayer, 2 players.
   { id: 'rizz-four', slot: 0, year: 1974, name: 'Rizz Four', era: '1970s board game', building: 'Giant game board', color: '#2f4bff', status: 'released', maxScore: 25, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   // Multiplayer on the Event Stage (no building of its own).

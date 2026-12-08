@@ -225,3 +225,49 @@ td, th { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-
 /* Bus stop */
 .bus-sheet { flex-wrap: wrap; }
 .bus-sheet .chip { border: 3px solid; min-width: 90px; }
+
+/* Rizz Lemonade */
+.lem { background: linear-gradient(#fff6c0, #ffd6ec); color: #1b1622; gap: 10px; }
+.lem .panel { background: #ffffff; color: #1b1622; }
+.lem .muted { color: #6a6080; }
+.lem-head { flex-wrap: wrap; gap: 6px; justify-content: center; padding-left: 70px; }
+.lem-cards { display: flex; flex-direction: column; gap: 10px; width: min(560px, 100%); }
+.lem-card h3 { margin: 0 0 8px; }
+.lem-day { background: #f3eefc; border-radius: 14px; padding: 6px 10px; text-align: center; display: flex; flex-direction: column; min-width: 70px; }
+.lem-day.on { background: #ffe066; }
+.lem-supply { justify-content: space-between; gap: 8px; padding: 4px 0; }
+.lem-step { justify-content: space-between; gap: 8px; padding: 3px 0; }
+.lem-step span { flex: 1; }
+.lem-step b { min-width: 48px; text-align: center; }
+.lem-meter { height: 10px; background: #eee; border-radius: 5px; overflow: hidden; margin-top: 8px; }
+.lem-meter div { height: 100%; }
+.lem-go { font-size: 22px; padding: 16px; background: #ffcc33; color: #1b1622; }
+.lem-dayview { width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; }
+.lem-serve { font-size: 28px; padding: 18px; background: #ff7ad8; color: #fff; touch-action: manipulation; }
+
+/* Drip Check */
+.drip { background: radial-gradient(circle at 50% 0%, #ffd6f2, #c9b8ff 60%, #8f7ae8); color: #1b1622; gap: 10px; }
+.drip .panel { background: #fff; color: #1b1622; }
+.drip .muted { color: #5a4a7a; }
+.drip-big { font-size: 80px; }
+.drip-go { font-size: 22px; padding: 14px 22px; background: linear-gradient(90deg, #ff7ad8, #b07cff); color: #fff; }
+.drip-dress { width: min(560px, 100%); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.drip-theme { display: flex; justify-content: space-between; align-items: center; width: 100%; padding-left: 70px; font-size: 20px; }
+.drip-hurry { background: #ff5c5c; color: #fff; }
+.drip-doll { background: rgba(255,255,255,.5); border-radius: 24px; padding: 6px 30px; }
+.drip-tabs { flex-wrap: wrap; justify-content: center; gap: 6px; }
+.drip-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.drip-colors { display: grid; grid-template-columns: repeat(6, 40px); gap: 8px; }
+.drip-swatch { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid #1b1622; }
+.drip-swatch.on { outline: 4px solid #fff; transform: scale(1.12); }
+.drip-runway { width: min(620px, 100%); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.drip-models { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.drip-model { display: flex; flex-direction: column; align-items: center; background: rgba(255,255,255,.55); border-radius: 16px; padding: 6px; min-width: 96px; transition: opacity .3s; }
+.drip-model.me { background: #ffe066; }
+.drip-score { font-weight: 900; font-size: 14px; }
+.drip-verdict { width: 100%; display: flex; flex-direction: column; gap: 4px; }
+
+.lem-pm { width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; font-size: 22px; background: #c9a0ff; color: #1b1622; }
+.lem .chip, .drip .chip { background: #fff; color: #1b1622; border: 2px solid #1b1622; }
+.lem .chip.on, .drip .chip.on { background: #3cd8a0; }
+.lem-go:disabled { background: #ddd; color: #666; font-size: 18px; }
