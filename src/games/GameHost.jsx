@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { gameById } from '../config/games.js';
-import { submitScore, topScores } from '../lib/api.js';
+import { submitScore, topScores, updateKid } from '../lib/api.js';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 
 // Games load only when a kid opens one, so the arcade starts faster.
@@ -27,6 +27,7 @@ const BrainRotSandbox = lazy(() => import('./brain-rot-sandbox/BrainRotSandbox.j
 const CatBurglar = lazy(() => import('./cat-burglar/CatBurglar.jsx'));
 const BrainRotSnap = lazy(() => import('./brain-rot-snap/BrainRotSnap.jsx'));
 const NuggetKart = lazy(() => import('./nugget-kart/NuggetKart.jsx'));
+const GardenRot = lazy(() => import('./garden-rot/GardenRot.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -53,6 +54,7 @@ const GAME_COMPONENTS = {
   'cat-burglar': CatBurglar,
   'brain-rot-snap': BrainRotSnap,
   'nugget-kart': NuggetKart,
+  'garden-rot': GardenRot,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
@@ -101,12 +103,48 @@ function Results({ game, kid, score, onAgain, onExit }) {
   );
 }
 
+// Level games: pick a level; beating one opens the next (saved per kid).
+function LevelPicker({ game, unlocked, onPick, onExit }) {
+  const names = game.levelNames || [];
+  return (
+    <div className="screen">
+      <PlaceIcon id={game.id} size={72} />
+      <h2>{game.name}</h2>
+      <p className="muted">Beat a level to open the next one.</p>
+      <div className="level-grid">
+        {Array.from({ length: game.levels }, (_, i) => {
+          const open = i <= unlocked;
+          return (
+            <button key={i} className={`chip level-chip${open ? '' : ' locked'}`} disabled={!open} onClick={() => onPick(i)}>
+              <b>{open ? i + 1 : '🔒'}</b>
+              {names[i] && <span className="small">{names[i]}</span>}
+              {i < unlocked && <span className="small">⭐</span>}
+            </button>
+          );
+        })}
+      </div>
+      <button className="secondary" onClick={onExit}>Back to world</button>
+    </div>
+  );
+}
+
 export default function GameHost({ gameId, kid, household, onExit }) {
   const game = gameById(gameId);
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(null);
+  const [level, setLevel] = useState(null);
+  const [beat, setBeat] = useState(null);
   const onEnd = useCallback((s) => setScore(s), []);
   const Comp = GAME_COMPONENTS[gameId];
+  const best = useRef(kid.levels?.[gameId] || 0);
+  const unlocked = game?.levels ? Math.min(game.levels - 1, Math.max(best.current, kid.levels?.[gameId] || 0)) : 0;
+  const onBeat = useCallback((l) => {
+    setBeat(l);
+    if (l + 1 > best.current) {
+      best.current = l + 1;
+      updateKid(household, kid.id, { levels: { ...(kid.levels || {}), [gameId]: l + 1 } }).catch(() => {});
+    }
+  }, [household, kid.id, kid.levels, gameId]);
 
   if (!game || !Comp) {
     return (
@@ -117,14 +155,28 @@ export default function GameHost({ gameId, kid, household, onExit }) {
       </div>
     );
   }
+  if (game.levels && level == null) {
+    return <LevelPicker game={game} unlocked={unlocked} onPick={(l) => { setLevel(l); setBeat(null); setRound((r) => r + 1); }} onExit={onExit} />;
+  }
   if (score != null) {
-    return <Results game={game} kid={{ ...kid, household }} score={score}
-      onAgain={() => { setScore(null); setRound((r) => r + 1); }} onExit={onExit} />;
+    const canNext = game.levels && beat === level && level + 1 < game.levels;
+    return (
+      <>
+        <Results game={game} kid={{ ...kid, household }} score={score}
+          onAgain={() => { setScore(null); setBeat(null); setRound((r) => r + 1); }} onExit={onExit} />
+        {game.levels && (
+          <div className="level-after">
+            {canNext && <button onClick={() => { setScore(null); setBeat(null); setLevel(level + 1); setRound((r) => r + 1); }}>Next level ▶</button>}
+            <button className="secondary" onClick={() => { setScore(null); setLevel(null); }}>Pick a level</button>
+          </div>
+        )}
+      </>
+    );
   }
   return (
     <>
       <Suspense fallback={<div className="screen"><PlaceIcon id={game.id} size={96} /><h2>Loading {game.name}…</h2></div>}>
-        <Comp key={round} look={kid.character} onEnd={onEnd} />
+        <Comp key={round} look={kid.character} onEnd={onEnd} level={level ?? 0} onBeat={onBeat} />
       </Suspense>
       <button className="ghost small" style={{ position: 'fixed', top: 12, left: 12 }} onClick={onExit}>Exit</button>
     </>
