@@ -31,6 +31,9 @@ const GardenRot = lazy(() => import('./garden-rot/GardenRot.jsx'));
 const BrainRotDrop = lazy(() => import('./brain-rot-drop/BrainRotDrop.jsx'));
 const RizzLemonade = lazy(() => import('./rizz-lemonade/RizzLemonade.jsx'));
 const DripCheck = lazy(() => import('./drip-check/DripCheck.jsx'));
+const BlockBlitz = lazy(() => import('./block-blitz/BlockBlitz.jsx'));
+const WobbleRun = lazy(() => import('./wobble-run/WobbleRun.jsx'));
+const RizzBall = lazy(() => import('./rizz-ball/RizzBall.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -61,6 +64,9 @@ const GAME_COMPONENTS = {
   'brain-rot-drop': BrainRotDrop,
   'rizz-lemonade': RizzLemonade,
   'drip-check': DripCheck,
+  'block-blitz': BlockBlitz,
+  'wobble-run': WobbleRun,
+  'rizz-ball': RizzBall,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
