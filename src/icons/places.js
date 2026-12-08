@@ -83,6 +83,24 @@ export const PLACE_ICONS = {
     <rect x="34" y="20" width="16" height="10" rx="2" fill="#bfe9ff" ${OUT}/>
     <circle cx="20" cy="48" r="5" fill="#3a3450" ${OUT}/>
     <circle cx="44" cy="48" r="5" fill="#3a3450" ${OUT}/>`,
+  'brain-rot-drop': `
+    <path d="M12 14h40v40a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6z" fill="#e8f4ff" ${OUT}/>
+    <circle cx="22" cy="50" r="7" fill="#ff7ad8" ${OUT}/>
+    <circle cx="40" cy="48" r="9" fill="#3d6bff" ${OUT}/>
+    <circle cx="30" cy="36" r="6" fill="#ffd23d" ${OUT}/>
+    <circle cx="32" cy="8" r="5" fill="#3cbf8a" ${OUT}/>`,
+  'rizz-lemonade': `
+    <path d="M8 22h48l-4-10H12z" fill="#ff7ad8" ${OUT}/>
+    <rect x="12" y="22" width="40" height="30" fill="#fff" ${OUT}/>
+    <path d="M26 30h12l-2 18h-8z" fill="#ffe066" ${OUT}/>
+    <circle cx="42" cy="30" r="5" fill="#ffd23d" ${OUT}/>
+    <path d="M10 52h44" ${OUT}/>`,
+  'drip-check': `
+    <circle cx="32" cy="14" r="8" fill="#e0a043" ${OUT}/>
+    <path d="M22 24h20l6 30H16z" fill="#c9a0ff" ${OUT}/>
+    <path d="M24 10l4-6 4 4 4-4 4 6z" fill="#ffd23d" ${OUT}/>
+    <path d="M10 58h44" ${OUT}/>
+    <path d="M50 8l2 4 4 1-3 3 1 4-4-2-4 2 1-4-3-3 4-1z" fill="#ff7ad8" ${OUT}/>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
