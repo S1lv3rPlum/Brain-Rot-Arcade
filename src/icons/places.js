@@ -134,6 +134,13 @@ export const PLACE_ICONS = {
     <circle cx="24" cy="28" r="5" fill="#fff" ${OUT}/><circle cx="40" cy="28" r="5" fill="#fff" ${OUT}/>
     <path d="M12 20l-2-12 10 8M52 20l2-12-10 8" fill="#8a6cff" ${OUT}/>
     <text x="50" y="62" font-size="16" font-weight="900" fill="#ffd23d" stroke="#1b0b3a" stroke-width="1">+</text>`,
+  'ohio-survivors': `
+    <circle cx="32" cy="34" r="12" fill="#e0a043" ${OUT}/>
+    <circle cx="28" cy="31" r="2.5" fill="#1b0b3a"/><circle cx="36" cy="31" r="2.5" fill="#1b0b3a"/>
+    <path d="M8 18l8 8M56 18l-8 8M8 50l8-6M56 50l-8-6" stroke="#4be07a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="8" cy="18" r="5" fill="#4be07a" ${OUT}/><circle cx="56" cy="18" r="5" fill="#b06cff" ${OUT}/>
+    <circle cx="8" cy="50" r="5" fill="#ff5c5c" ${OUT}/><circle cx="56" cy="50" r="5" fill="#4be07a" ${OUT}/>
+    <circle cx="32" cy="34" r="20" fill="none" stroke="#ffd23d" stroke-width="3" stroke-dasharray="4 4"/>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
