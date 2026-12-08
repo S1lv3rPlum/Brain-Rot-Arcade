@@ -38,6 +38,9 @@ const WobbleRun = lazy(() => import('./wobble-run/WobbleRun.jsx'));
 const RizzBall = lazy(() => import('./rizz-ball/RizzBall.jsx'));
 const DailyRot = lazy(() => import('./daily-rot/DailyRot.jsx'));
 const MunchMath = lazy(() => import('./munch-math/MunchMath.jsx'));
+const ISpy = lazy(() => import('./i-spy/ISpy.jsx'));
+const OhioSurvivors = lazy(() => import('./ohio-survivors/OhioSurvivors.jsx'));
+const KittyDollhouse = lazy(() => import('./kitty-dollhouse/KittyDollhouse.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -73,6 +76,9 @@ const GAME_COMPONENTS = {
   'rizz-ball': RizzBall,
   'daily-rot': DailyRot,
   'munch-math': MunchMath,
+  'i-spy': ISpy,
+  'ohio-survivors': OhioSurvivors,
+  'kitty-dollhouse': KittyDollhouse,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
@@ -213,7 +219,7 @@ export default function GameHost({ gameId, kid, household, onExit, onDuel }) {
   return (
     <>
       <Suspense fallback={<div className="screen"><PlaceIcon id={game.id} size={96} /><h2>Loading {game.name}…</h2></div>}>
-        <Comp key={round} look={kid.character} kidId={kid.id} onEnd={onEnd} level={level ?? 0} onBeat={onBeat} />
+        <Comp key={round} look={kid.character} kidId={kid.id} kid={kid} household={household} onEnd={onEnd} level={level ?? 0} onBeat={onBeat} />
       </Suspense>
       <button className="ghost small" style={{ position: 'fixed', top: 12, left: 12 }} onClick={onExit}>Exit</button>
     </>

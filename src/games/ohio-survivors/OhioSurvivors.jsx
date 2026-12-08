@@ -86,9 +86,9 @@ function draw(x, g, look) {
   for (const o of orbitSpots(g)) x.fillText('🍗', o.x + ox, o.y + oy + 8);
   // HUD: xp bar, health, time, level
   x.fillStyle = 'rgba(27,22,34,.75)'; x.fillRect(0, 0, W, 64);
-  x.fillStyle = '#2a2140'; x.fillRect(80, 10, W - 96, 14);
-  x.fillStyle = '#3cb4ff'; x.fillRect(80, 10, (W - 96) * Math.min(1, g.xp / g.need), 14);
-  text(x, `LV ${g.level}`, 80, 50, { size: 20, color: '#fff', align: 'left', font: FONT });
+  x.fillStyle = '#2a2140'; x.fillRect(104, 10, W - 120, 14);
+  x.fillStyle = '#3cb4ff'; x.fillRect(104, 10, (W - 120) * Math.min(1, g.xp / g.need), 14);
+  text(x, `LV ${g.level}`, 104, 50, { size: 20, color: '#fff', align: 'left', font: FONT });
   text(x, g.t >= BOSS_TIME ? `BOSS! ${clock(WIN_TIME - g.t)}` : clock(g.t), W / 2 + 30, 50, { size: 22, color: g.t >= BOSS_TIME ? '#ff8ac8' : '#fff', font: FONT });
   text(x, `💀 ${g.kills}`, W - 16, 50, { size: 20, color: '#fff', align: 'right', font: FONT });
   // health bar over your head

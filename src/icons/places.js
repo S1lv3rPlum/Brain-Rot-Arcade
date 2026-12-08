@@ -141,6 +141,18 @@ export const PLACE_ICONS = {
     <circle cx="8" cy="18" r="5" fill="#4be07a" ${OUT}/><circle cx="56" cy="18" r="5" fill="#b06cff" ${OUT}/>
     <circle cx="8" cy="50" r="5" fill="#ff5c5c" ${OUT}/><circle cx="56" cy="50" r="5" fill="#4be07a" ${OUT}/>
     <circle cx="32" cy="34" r="20" fill="none" stroke="#ffd23d" stroke-width="3" stroke-dasharray="4 4"/>`,
+  'i-spy': `
+    <circle cx="26" cy="26" r="17" fill="#bfe9ff" ${OUT}/>
+    <circle cx="26" cy="26" r="11" fill="#fff6b0" ${OUT}/>
+    <path d="M39 39l16 16" stroke="#ffb02e" stroke-width="9" stroke-linecap="round"/>
+    <path d="M39 39l16 16" ${OUT} fill="none"/>
+    <text x="19" y="32" font-size="16">⭐</text>`,
+  'kitty-dollhouse': `
+    <path d="M8 28 L32 8 L56 28 Z" fill="#c0507a" ${OUT}/>
+    <path d="M14 22 L12 10 L20 17 M50 22 L52 10 L44 17" fill="#c0507a" ${OUT}/>
+    <rect x="12" y="28" width="40" height="30" fill="#ff9fc8" ${OUT}/>
+    <path d="M32 28v30M12 43h40" ${OUT}/>
+    <circle cx="22" cy="51" r="4" fill="#c98a4a" ${OUT}/><circle cx="42" cy="36" r="4" fill="#fff6ea" ${OUT}/>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
