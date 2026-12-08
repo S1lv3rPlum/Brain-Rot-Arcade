@@ -141,6 +141,12 @@ export const PLACE_ICONS = {
     <circle cx="8" cy="18" r="5" fill="#4be07a" ${OUT}/><circle cx="56" cy="18" r="5" fill="#b06cff" ${OUT}/>
     <circle cx="8" cy="50" r="5" fill="#ff5c5c" ${OUT}/><circle cx="56" cy="50" r="5" fill="#4be07a" ${OUT}/>
     <circle cx="32" cy="34" r="20" fill="none" stroke="#ffd23d" stroke-width="3" stroke-dasharray="4 4"/>`,
+  'i-spy': `
+    <circle cx="26" cy="26" r="17" fill="#bfe9ff" ${OUT}/>
+    <circle cx="26" cy="26" r="11" fill="#fff6b0" ${OUT}/>
+    <path d="M39 39l16 16" stroke="#ffb02e" stroke-width="9" stroke-linecap="round"/>
+    <path d="M39 39l16 16" ${OUT} fill="none"/>
+    <text x="19" y="32" font-size="16">⭐</text>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
