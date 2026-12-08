@@ -350,6 +350,8 @@ function HuntItem({ spot, prop }) {
     <group position={[spot.x, 0, spot.z]}>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.05, 0]}><ringGeometry args={[0.9, 1.15, 24]} /><meshBasicMaterial color="#fff6b0" transparent opacity={0.7} /></mesh>
       <group ref={g} scale={0.8}><HolidayProp kind={prop} /></group>
+      {/* a tall soft beam so you can spot it from across the world */}
+      <mesh position={[0, 5, 0]}><cylinderGeometry args={[0.35, 0.9, 10, 16, 1, true]} /><meshBasicMaterial color="#fff6b0" transparent opacity={0.28} depthWrite={false} side={2} /></mesh>
     </group>
   );
 }
@@ -369,6 +371,9 @@ function decorSpots() {
 export default function HolidayLayer({ holiday, me, hunt, found }) {
   const spots = useMemo(() => decorSpots(), []);
   if (!holiday) return null;
+  // Never decorate with the thing you're hunting for, or kids chase decorations.
+  const decor = holiday.props.filter((p) => p !== holiday.find.prop);
+  const props = decor.length ? decor : holiday.props;
   return (
     <group>
       {holiday.ground && (
@@ -379,7 +384,7 @@ export default function HolidayLayer({ holiday, me, hunt, found }) {
       )}
       {spots.map((s, i) => (
         <group key={i} position={[s.x, 0, s.z]} rotation={[0, s.rot + Math.PI, 0]}>
-          <HolidayProp kind={holiday.props[i % holiday.props.length]} n={i} />
+          <HolidayProp kind={props[i % props.length]} n={i} />
         </group>
       ))}
       <Centerpiece kind={holiday.centerpiece} />

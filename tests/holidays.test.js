@@ -45,3 +45,7 @@ describe('holiday themes', () => {
     expect(huntKey(n, ny(1, 1, 2027))).toBe('newyear-2026');
   });
 });
+
+it('every holiday has decorations that are not the hunt item', () => {
+  for (const h of HOLIDAYS) expect(h.props.filter((p) => p !== h.find.prop).length).toBeGreaterThan(0);
+});
