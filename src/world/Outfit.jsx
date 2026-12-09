@@ -133,12 +133,13 @@ export function OutfitHat({ id }) {
   }
 }
 
-export function OutfitFace({ id }) {
+export function OutfitFace({ id, surf = () => 0.5 }) {
   const c = itemById(id)?.color;
-  const z = 0.5;
+  // glasses go in front of the eyes (0.42 + 0.13) on every body
+  const z = Math.max(0.64, surf(0.95) + 0.08); // 0.64: past the big googly eyes too
   if (id === 'mustache') {
     return (
-      <group position={[0, 0.78, z]}>
+      <group position={[0, 0.78, surf(0.78) + 0.04]}>
         <mesh position={[-0.1, 0, 0]} rotation={[0, 0, Math.PI / 2 + 0.3]}><capsuleGeometry args={[0.04, 0.12, 4, 6]} /><M color={c} /></mesh>
         <mesh position={[0.1, 0, 0]} rotation={[0, 0, Math.PI / 2 - 0.3]}><capsuleGeometry args={[0.04, 0.12, 4, 6]} /><M color={c} /></mesh>
       </group>
