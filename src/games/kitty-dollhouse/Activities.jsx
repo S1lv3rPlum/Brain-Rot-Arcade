@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sfx } from '../../lib/sound.js';
 import { CatArt } from './Art.jsx';
 
-function Shell({ title, cat, steps, at, children, onCancel }) {
+export function Shell({ title, cat, steps, at, children, onCancel }) {
   return (
     <div className="kd-act">
       <div className="kd-act-top">
@@ -20,7 +20,7 @@ function Shell({ title, cat, steps, at, children, onCancel }) {
 }
 
 // Rubbing: counts how far your finger moves over an element.
-function useRub(onRub) {
+export function useRub(onRub) {
   const last = useRef(null);
   return {
     onPointerDown: (e) => { e.currentTarget.setPointerCapture?.(e.pointerId); last.current = { x: e.clientX, y: e.clientY }; },
@@ -35,12 +35,13 @@ function useRub(onRub) {
   };
 }
 
-function Done({ cat, mood = 'happy', text, onDone }) {
+export function Done({ cat, mood = 'happy', text, onDone, children }) {
   useEffect(() => { sfx.win(); }, []);
   return (
     <div className="kd-done">
       <div className="kd-hearts">❤️ ❤️ ❤️</div>
-      <CatArt breed={cat.breed} mood={mood} size={170} />
+      {children}
+      <CatArt breed={cat.breed} mood={mood} size={children ? 110 : 170} />
       <h2 style={{ margin: 0 }}>{text}</h2>
       <button onClick={onDone}>Yay! 🐾</button>
     </div>
@@ -186,4 +187,3 @@ export function Bedtime({ cat, onDone, onCancel }) {
   );
 }
 
-export const ACTIVITY_FOR = { kitchen: Baking, spa: Spa, bedroom: Bedtime };

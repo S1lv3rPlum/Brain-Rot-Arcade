@@ -26,10 +26,10 @@ export const WISHES = {
   hungry: { emoji: '🍪', room: 'kitchen', say: 'is hungry for a treat!', ready: true },
   bath: { emoji: '🛁', room: 'spa', say: 'wants a bubble bath!', ready: true },
   sleepy: { emoji: '😴', room: 'bedroom', say: 'is sleepy!', ready: true },
-  music: { emoji: '🎵', room: 'music', say: 'wants to hear a song!', ready: false },
-  craft: { emoji: '🎨', room: 'craft', say: 'wants to make something!', ready: false },
-  garden: { emoji: '🌸', room: 'garden', say: 'wants to play outside!', ready: false },
-  ride: { emoji: '🚗', room: 'garage', say: 'wants to go for a drive!', ready: false },
+  music: { emoji: '🎵', room: 'music', say: 'wants to hear a song!', ready: true },
+  craft: { emoji: '🎨', room: 'craft', say: 'wants to make something!', ready: true },
+  garden: { emoji: '🌸', room: 'garden', say: 'wants to play outside!', ready: true },
+  ride: { emoji: '🚗', room: 'garage', say: 'wants to go for a drive!', ready: true },
 };
 
 // Real cat looks, nothing borrowed. body, second color, pattern, eyes.
