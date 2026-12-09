@@ -170,15 +170,16 @@ export const approvePairing = onCall(async (req) => {
 export const submitScore = onCall(async (req) => {
   const household = await requireHousehold(req);
   const { kidId, gameId } = req.data || {};
-  const score = Number(req.data?.score);
+  const rawScore = Number(req.data?.score);
   const kidRef = db.doc(`households/${household}/kids/${kidId}`);
 
   return db.runTransaction(async (tx) => {
     const kidSnap = await tx.get(kidRef);
     if (!kidSnap.exists) throw new HttpsError('not-found', 'Player not found');
     const kid = kidSnap.data();
-    const verdict = judgeScore({ gameId, score, kid });
+    const verdict = judgeScore({ gameId, score: rawScore, kid });
     if (!verdict.ok) throw new HttpsError('failed-precondition', verdict.reason);
+    const score = verdict.score; // capped at the game's maxScore
 
     const entryRefs = verdict.boards.map((b) => db.doc(`boards/${b}/entries/${kidId}`));
     const entries = await Promise.all(entryRefs.map((r) => tx.get(r)));

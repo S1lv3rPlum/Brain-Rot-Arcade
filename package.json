@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
+    "pretest": "npm --prefix functions run sync",
     "test": "vitest run"
   },
   "dependencies": {
