@@ -72,7 +72,7 @@ export default function MultiplayerHost({ gameId, kid, household, onExit }) {
     <div className="screen top" style={{ justifyContent: 'flex-start', paddingTop: 'max(14px, env(safe-area-inset-top))' }}>
       <div className="row" style={{ width: 'min(720px, 100%)', justifyContent: 'space-between' }}>
         <h2 className="icon-label"><PlaceIcon id={gameId} size={40} />{game?.name}</h2>
-        <button className="ghost small" onClick={onExit}>Leave</button>
+        <button className="ghost small game-exit-inline" onClick={onExit}>Leave</button>
       </div>
 
       {state && state.phase !== 'lobby' && (

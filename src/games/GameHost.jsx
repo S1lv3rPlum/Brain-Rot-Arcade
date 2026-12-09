@@ -221,7 +221,7 @@ export default function GameHost({ gameId, kid, household, onExit, onDuel }) {
       <Suspense fallback={<div className="screen"><PlaceIcon id={game.id} size={96} /><h2>Loading {game.name}…</h2></div>}>
         <Comp key={round} look={kid.character} kidId={kid.id} kid={kid} household={household} onEnd={onEnd} level={level ?? 0} onBeat={onBeat} />
       </Suspense>
-      <button className="ghost small" style={{ position: 'fixed', top: 12, left: 12 }} onClick={onExit}>Exit</button>
+      <button className="ghost small game-exit" onClick={onExit}>Exit</button>
     </>
   );
 }
