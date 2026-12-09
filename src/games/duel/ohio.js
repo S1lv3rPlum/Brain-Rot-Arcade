@@ -88,6 +88,24 @@ export function hostTick(state, inputs, now) {
   return snapshot(g, { ...state, at: now });
 }
 
+// The live database drops empty lists and nulls (and can turn a list with a
+// gap into an object), so put the shape back before drawing.
+const list = (v) => (Array.isArray(v) ? v.filter((x) => x != null) : v && typeof v === 'object' ? Object.values(v) : []);
+export function tidy(s) {
+  if (!s) return s;
+  const seats = list(s.seats);
+  const colors = seats.map((_, i) => s.colors?.[i] || null);
+  return {
+    ...s, seats, colors,
+    en: list(s.en), gm: list(s.gm), sh: list(s.sh), pd: list(s.pd), zp: list(s.zp), pp: list(s.pp), sn: list(s.sn),
+    pls: list(s.pls).map((pl) => ({
+      ...pl, down: !!pl.down, revive: pl.revive || 0, hurt: pl.hurt || 0, aura: pl.aura || 0,
+      weapons: list(pl.weapons), orbit: list(pl.orbit).map(list),
+      choices: pl.choices ? list(pl.choices) : null,
+    })),
+  };
+}
+
 export const seatOf = (s, kid) => (s?.seats || []).indexOf(kid) + 1;
 export const won = (s) => !!s?.won;
 export const tie = () => false;
