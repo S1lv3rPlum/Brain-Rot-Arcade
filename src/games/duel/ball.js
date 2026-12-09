@@ -144,7 +144,8 @@ export function start(seats, now, _rnd = Math.random, players = []) {
   return { phase: 'countdown', game: `${now}`, seats, startAt: now + COUNTDOWN * 1000, at: now, ...encode(newMatch(mode, seats, level)) };
 }
 
-export function hostTick(state, inputs, now) {
+// rnd: the computer cars' dice (tests pass a fixed one so results repeat)
+export function hostTick(state, inputs, now, rnd = Math.random) {
   if (state.phase === 'countdown') return now < state.startAt ? null : { ...state, phase: 'play', at: now };
   if (state.phase !== 'play') return null;
   const g = decode(state);
@@ -153,7 +154,7 @@ export function hostTick(state, inputs, now) {
   // small steps, like the solo game runs, so collisions and speeds behave the same
   const total = Math.min(0.3, Math.max(0, (now - state.at) / 1000));
   const n = Math.max(1, Math.ceil(total / (1 / 60)));
-  for (let i = 0; i < n && !g.over; i++) stepMatch(g, ins, total / n);
+  for (let i = 0; i < n && !g.over; i++) stepMatch(g, ins, total / n, rnd);
   const next = { ...state, ...encode(g), at: now };
   if (g.over) {
     next.phase = 'done';

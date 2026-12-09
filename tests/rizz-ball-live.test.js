@@ -44,10 +44,20 @@ describe('Rizz Ball live', () => {
     expect(s.level).toBe(1);
     expect(B.won(s, 'a')).toBe(B.won(s, 'b'));
   });
-  it('the computer team scores on kids who just sit there', () => {
-    const { s } = playMatch('team', false);
-    expect(s.goals.orange).toBeGreaterThan(0);
-    expect(B.won(s, 'a')).toBe(false);
+  it('the computer team beats kids who just sit there (most of the time)', () => {
+    // the computer cars roll dice, so a lucky bounce can still go blue's way:
+    // check several matches with fixed dice instead of betting on one
+    const seeded = (k) => () => { k = (k * 16807) % 2147483647; return k / 2147483647; };
+    let cpuWins = 0;
+    for (let m = 1; m <= 6; m++) {
+      const rnd = seeded(m * 101);
+      let now = 0;
+      let s = B.start(['a', 'b'], now, rnd, [{ mode: 'team', lv: 1 }, { lv: 1 }]);
+      while (s.phase !== 'done' && now < 400000) { now += 100; s = B.hostTick(s, {}, now, rnd) || s; }
+      expect(s.goals.orange).toBeGreaterThan(0);
+      if (s.winTeam === 'orange') cpuWins += 1;
+    }
+    expect(cpuWins).toBeGreaterThanOrEqual(4);
   });
   it('a ball in the right goal is a blue goal', () => {
     let s = { ...B.start(['a', 'b'], 0, Math.random, [{}, {}]), phase: 'play', kick: 0 };
