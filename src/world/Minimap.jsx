@@ -46,11 +46,11 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null, 
           if (b.kind === 'house') {
             if (b.owner?.id === kidId) {
               // your house: white with a dark edge, so it never looks like your yellow dot
-              g.fillStyle = '#ffffff'; g.fillRect(bx - 2.5, bz - 2.5, 5, 5);
-              g.strokeStyle = '#1b0b3a'; g.lineWidth = 1; g.strokeRect(bx - 2.5, bz - 2.5, 5, 5);
+              g.fillStyle = '#ffffff'; g.fillRect(bx - 2, bz - 2, 4, 4);
+              g.strokeStyle = '#1b0b3a'; g.lineWidth = 1; g.strokeRect(bx - 2, bz - 2, 4, 4);
             } else {
               g.fillStyle = '#3cf0b4';
-              g.fillRect(bx - 1.75, bz - 1.75, 3.5, 3.5);
+              g.fillRect(bx - 1.25, bz - 1.25, 2.5, 2.5);
             }
             continue;
           }
@@ -59,12 +59,12 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null, 
           const open = b.state === 'open' || b.state === 'test';
           if (open) {
             g.fillStyle = color;
-            g.fillRect(bx - 3, bz - 3, 6, 6);
+            g.fillRect(bx - 2, bz - 2, 4, 4);
           } else {
-            g.setLineDash([1.5, 1.5]);
+            g.setLineDash([1, 1]);
             g.strokeStyle = 'rgba(255,255,255,.75)';
             g.lineWidth = 1;
-            g.strokeRect(bx - 2.5, bz - 2.5, 5, 5);
+            g.strokeRect(bx - 1.75, bz - 1.75, 3.5, 3.5);
             g.setLineDash([]);
           }
         }
@@ -78,7 +78,7 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null, 
         }
         // holiday hunt: twinkling gold stars for the ones still to find
         for (const h of hunt) {
-          const r = 5.5 + Math.sin(Date.now() / 200 + h.id) * 1.2;
+          const r = 4.5 + Math.sin(Date.now() / 200 + h.id) * 1;
           g.fillStyle = '#ffe14d'; g.strokeStyle = '#ffffff'; g.lineWidth = 1.5;
           g.beginPath();
           for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2 - Math.PI / 2; const rr = i % 2 ? r * 0.45 : r; g.lineTo(px(h.x) + Math.cos(a) * rr, pz(h.z) + Math.sin(a) * rr); }
@@ -86,7 +86,7 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null, 
         }
         // friends, then you on top
         g.fillStyle = '#ff5c8a';
-        for (const o of Object.values(others.current)) { g.beginPath(); g.arc(px(o.x), pz(o.z), 2.5, 0, Math.PI * 2); g.fill(); }
+        for (const o of Object.values(others.current)) { g.beginPath(); g.arc(px(o.x), pz(o.z), 2, 0, Math.PI * 2); g.fill(); }
         // you, with a wedge showing which way the camera looks
         const mx = px(me.current.x);
         const mz = pz(me.current.z);
@@ -101,7 +101,7 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null, 
         g.fillStyle = '#ffcc33';
         g.strokeStyle = '#1b0b3a';
         g.lineWidth = 1.5;
-        g.beginPath(); g.arc(mx, mz, 4, 0, Math.PI * 2); g.fill(); g.stroke();
+        g.beginPath(); g.arc(mx, mz, 3.5, 0, Math.PI * 2); g.fill(); g.stroke();
       }
       raf = requestAnimationFrame(draw);
     };
