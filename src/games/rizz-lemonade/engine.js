@@ -57,7 +57,8 @@ export function newGame(rnd = Math.random) {
   };
 }
 
-export const weatherToday = (g) => WEATHER[g.forecast[g.dayNum]];
+// After the last day there's no "tomorrow", so stay on the last day's weather.
+export const weatherToday = (g) => WEATHER[g.forecast[Math.min(g.dayNum, g.forecast.length - 1)]];
 export const has = (g, id) => g.upgrades.includes(id);
 export const drinkNow = (g) => DRINKS.find((d) => d.id === g.drink) || DRINKS[0];
 
