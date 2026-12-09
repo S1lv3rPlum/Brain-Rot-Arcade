@@ -8,7 +8,7 @@ import {
   fromSave, toSave, step, goTo, goToRoom, arrived, girlRoom, petCat, grant, findSneaky, adopt, adoptCost, moveCatTo, roomMid,
 } from './house.js';
 import { CatArt, GirlArt } from './Art.jsx';
-import { ACTIVITY_FOR } from './Activities.jsx';
+import { ACTIVITY_FOR } from './MoreActivities.jsx';
 
 const top = (f) => FLOOR_Y[f] - ROOM_H;
 const E = (props) => <text textAnchor="middle" fontSize={props.s || 34} x={props.x} y={props.y} style={{ pointerEvents: 'none' }}>{props.e}</text>;
