@@ -12,7 +12,7 @@ import { DUELS } from './registry.js';
 export const WAIT_LIMIT = 120; // seconds to wait for your friend
 export const LEFT_LIMIT = 5000; // ms a kid can drop out before the other one wins
 
-export default function DuelHost({ gameId, room: roomId, friend, kid, household, onExit, onSolo }) {
+export default function DuelHost({ gameId, room: roomId, friend, mode, kid, household, onExit, onSolo }) {
   const game = gameById(gameId);
   const mod = DUELS[gameId];
   const [room, setRoom] = useState({});
@@ -22,7 +22,7 @@ export default function DuelHost({ gameId, room: roomId, friend, kid, household,
   const [waited, setWaited] = useState(0);
 
   useEffect(() => {
-    ctl.current = joinRoom(roomId, { id: kid.id, name: kid.nickname, color: kid.character?.color || '#e0a043', household, lv: kid.levels?.[gameId] ?? 0 }, setRoom);
+    ctl.current = joinRoom(roomId, { id: kid.id, name: kid.nickname, color: kid.character?.color || '#e0a043', household, lv: kid.levels?.[gameId] ?? 0, mode: mode || null }, setRoom);
     const t = setInterval(() => setWaited((w) => w + 1), 1000);
     return () => {
       clearInterval(t);

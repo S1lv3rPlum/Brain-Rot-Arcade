@@ -10,7 +10,7 @@ const FONT = '"Lilita One", "Arial Black", sans-serif';
 const BLUE = '#3cb4ff';
 const ORANGE = '#ff8a3d';
 
-function drawCar(x, c, t) {
+export function drawCar(x, c, t) {
   x.save();
   x.translate(c.x, c.y);
   if (c.flipT > 0) x.rotate(c.flipDir * (1 - c.flipT / 0.45) * Math.PI * 2);
@@ -41,13 +41,12 @@ function drawCar(x, c, t) {
   x.restore();
 }
 
-function draw(x, g) {
-  // arena
+export function drawArena(x, t) {
   const bg = x.createLinearGradient(0, 0, 0, H);
   bg.addColorStop(0, '#120a3a'); bg.addColorStop(1, '#2a0f4e');
   x.fillStyle = bg; x.fillRect(0, 0, W, H);
   // crowd dots
-  for (let i = 0; i < 60; i++) { x.fillStyle = ['#ff7ad8', '#3cb4ff', '#ffd23d', '#ff8a3d'][i % 4]; x.globalAlpha = 0.35 + 0.25 * Math.sin(g.t * 4 + i); x.beginPath(); x.arc((i * 37) % W, 112 - ((i * 13) % 30), 4, 0, 7); x.fill(); }
+  for (let i = 0; i < 60; i++) { x.fillStyle = ['#ff7ad8', '#3cb4ff', '#ffd23d', '#ff8a3d'][i % 4]; x.globalAlpha = 0.35 + 0.25 * Math.sin(t * 4 + i); x.beginPath(); x.arc((i * 37) % W, 112 - ((i * 13) % 30), 4, 0, 7); x.fill(); }
   x.globalAlpha = 1;
   x.fillStyle = '#1d1460'; x.fillRect(0, CEIL, W, FLOOR - CEIL);
   x.strokeStyle = 'rgba(255,255,255,.08)'; x.lineWidth = 2;
@@ -66,19 +65,25 @@ function draw(x, g) {
   }
   x.fillStyle = '#3cbf8a'; x.fillRect(0, FLOOR, W, 8);
   x.fillStyle = '#0b0b1e'; x.fillRect(0, FLOOR + 8, W, H - FLOOR - 8);
-  // ball shadow, cars, ball
-  const b = g.ball;
+}
+
+export function drawBall(x, b) {
   x.fillStyle = 'rgba(0,0,0,.3)';
   x.beginPath(); x.ellipse(b.x, FLOOR - 2, BALL_R * Math.max(0.3, 1 - (FLOOR - b.y) / 500), 4, 0, 0, 7); x.fill();
-  drawCar(x, g.you, g.t);
-  drawCar(x, g.bot, g.t);
-  text(x, 'YOU', g.you.x, g.you.y - 30, { size: 13, color: BLUE, font: FONT });
   x.save(); x.translate(b.x, b.y); x.rotate(b.spin);
   x.fillStyle = '#f4f2f8'; x.strokeStyle = '#0b0b1e'; x.lineWidth = 3;
   x.beginPath(); x.arc(0, 0, BALL_R, 0, 7); x.fill(); x.stroke();
   x.fillStyle = '#ff7ad8'; x.beginPath(); x.arc(0, 0, 7, 0, 7); x.fill();
   for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; x.beginPath(); x.arc(Math.cos(a) * 15, Math.sin(a) * 15, 4, 0, 7); x.fill(); }
   x.restore();
+}
+
+function draw(x, g) {
+  drawArena(x, g.t);
+  drawCar(x, g.you, g.t);
+  drawCar(x, g.bot, g.t);
+  text(x, 'YOU', g.you.x, g.you.y - 30, { size: 13, color: BLUE, font: FONT });
+  drawBall(x, g.ball);
   // scoreboard
   x.fillStyle = 'rgba(11,11,30,.9)'; x.beginPath(); x.roundRect(W / 2 - 150, 14, 300, 70, 18); x.fill();
   x.fillStyle = BLUE; x.beginPath(); x.roundRect(W / 2 - 140, 22, 70, 54, 12); x.fill();

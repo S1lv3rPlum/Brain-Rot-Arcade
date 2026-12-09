@@ -27,7 +27,7 @@ const G_BALL = 1050;
 const MAX = 330;
 const MAX_BOOST = 560;
 
-function car(x, facing, color, me) {
+export function car(x, facing, color, me) {
   return { x, y: FLOOR - CAR_H / 2, vx: 0, vy: 0, facing, color, me, onGround: true, jumps: 0, boost: 100, boosting: false, flipT: 0, flipDir: 1 };
 }
 
@@ -64,9 +64,12 @@ export function jump(c) {
   return null;
 }
 
-function driveCar(c, dir, boost, dt, speedK = 1) {
+export function driveCar(c, dir, boost, dt, speedK = 1) {
   if (dir) { c.facing = dir; c.flipDir = dir; } else c.flipDir = c.facing;
   const max = MAX * speedK;
+  // extra speed from a boost or flip fades away, but the gas pedal alone can
+  // never push past top speed (measured before this frame's gas is added)
+  const carried = Math.abs(c.vx) * Math.pow(0.2, dt);
   if (c.onGround) {
     if (dir) c.vx += dir * 1900 * dt;
     else c.vx *= Math.pow(0.02, dt);
@@ -78,7 +81,7 @@ function driveCar(c, dir, boost, dt, speedK = 1) {
     c.boosting = true;
     if (!c.onGround) c.vy -= 500 * dt;
   }
-  const cap = c.boosting ? MAX_BOOST * speedK : Math.max(max, Math.abs(c.vx) * Math.pow(0.2, dt));
+  const cap = c.boosting ? MAX_BOOST * speedK : Math.max(max, carried);
   c.vx = Math.max(-cap, Math.min(cap, c.vx));
   if (c.onGround) c.boost = Math.min(100, c.boost + 14 * dt);
   c.vy += G_CAR * dt;
@@ -103,7 +106,7 @@ function bounceOffPoint(b, px, py, e) {
   return true;
 }
 
-function hitCar(g, c) {
+export function hitCar(g, c) {
   const b = g.ball;
   const cx = Math.max(c.x - CAR_W / 2, Math.min(b.x, c.x + CAR_W / 2));
   const cy = Math.max(c.y - CAR_H / 2, Math.min(b.y, c.y + CAR_H / 2));
@@ -123,7 +126,7 @@ function hitCar(g, c) {
   return true;
 }
 
-function stepBall(g, dt) {
+export function stepBall(g, dt) {
   const b = g.ball;
   b.vy += G_BALL * dt;
   b.vx *= Math.pow(0.9, dt);

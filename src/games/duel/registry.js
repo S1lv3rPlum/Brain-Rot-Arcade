@@ -1,7 +1,8 @@
 // Games you can play live, 1 vs 1, against a friend.
 import * as turf from './turf.js';
 import * as tower from './tower.js';
-import { TurfDuelView, TowerDuelView } from './views.jsx';
+import { TurfDuelView, TowerDuelView, BallDuelView } from './views.jsx';
+import * as ball from './ball.js';
 import { decode as turfDecode } from './turf.js';
 import { percent } from '../turf-rizz/engine.js';
 import { RACES, makeRace } from './race.jsx';
@@ -23,6 +24,16 @@ export const DUELS = {
     tie: (s) => s.phase === 'done' && !s.winnerKid,
     forfeit: (s, stay) => ({ ...s, phase: 'done', forfeit: true, winnerKid: stay }),
   },
+};
+
+DUELS['rizz-ball'] = {
+  ...ball,
+  View: BallDuelView,
+  // two ways to play: shown as separate buttons at the building
+  modes: [
+    { id: 'vs', label: 'Play a friend live', emoji: '🆚' },
+    { id: 'team', label: 'Team up vs the computer', emoji: '🤝' },
+  ],
 };
 
 // Race mode: same puzzle on both devices, live scores.

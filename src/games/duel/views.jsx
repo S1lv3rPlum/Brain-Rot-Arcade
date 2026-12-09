@@ -8,6 +8,9 @@ import { SPEED, COLORS as TURF_COLORS, percent } from '../turf-rizz/engine.js';
 import { W as TW, H as TH, DUEL_TIME, step as towerStep, towerAt, linked, lineBetween } from '../tower-takeover/engine.js';
 import * as turf from './turf.js';
 import * as tower from './tower.js';
+import * as ball from './ball.js';
+import { drawArena, drawCar, drawBall } from '../rizz-ball/RizzBall.jsx';
+import { FLOOR as BALL_FLOOR } from '../rizz-ball/engine.js';
 
 const FONT = '"Lilita One", "Arial Black", sans-serif';
 // Stable functions so the canvas loop starts once and keeps running.
@@ -162,5 +165,75 @@ export function TowerDuelView({ state, me, names, send }) {
           } else tapAt(d.x0, d.y0);
         },
       }} />
+  );
+}
+
+// ---------------- Rizz Ball ----------------
+const BW = 540;
+const BH = 760;
+export function BallDuelView({ state, me, names, send }) {
+  const hold = useRef({ keys: { left: false, right: false, boost: false }, jump: 0 });
+  hold.current.state = state;
+  const push = () => send({ keys: { ...hold.current.keys }, jump: hold.current.jump });
+  const draw = (x) => {
+    const s = hold.current.state;
+    if (!s) return;
+    const g = ball.decode(s);
+    // glide everything forward a little from the last update, so it looks smooth
+    if (s.phase === 'play' && !(g.kick > 0) && !(g.goalT > 0)) {
+      const dt = Math.min(0.12, Math.max(0, (Date.now() - s.at) / 1000));
+      for (const o of [g.ball, ...g.cars]) { o.x += o.vx * dt; o.y = Math.min(BALL_FLOOR, o.y + o.vy * dt); }
+    }
+    drawArena(x, g.t);
+    for (const c of g.cars) drawCar(x, c, g.t);
+    for (const c of g.cars) {
+      const isMe = c.who === me;
+      const label = isMe ? 'YOU' : c.who === 'chaser' || c.who === 'goalie' ? 'CPU' : names[s.seats.indexOf(c.who)] || 'Friend';
+      text(x, label, c.x, c.y - 30, { size: isMe ? 15 : 12, color: isMe ? '#ffd23d' : c.team === 'blue' ? ball.BLUE : ball.ORANGE, font: FONT });
+    }
+    drawBall(x, g.ball);
+    // scoreboard
+    const mine = ball.teamOf(s, me);
+    x.fillStyle = 'rgba(11,11,30,.9)'; x.beginPath(); x.roundRect(BW / 2 - 150, 14, 300, 70, 18); x.fill();
+    x.fillStyle = ball.BLUE; x.beginPath(); x.roundRect(BW / 2 - 140, 22, 70, 54, 12); x.fill();
+    x.fillStyle = ball.ORANGE; x.beginPath(); x.roundRect(BW / 2 + 70, 22, 70, 54, 12); x.fill();
+    text(x, String(g.goals.blue), BW / 2 - 105, 64, { size: 38, font: FONT });
+    text(x, String(g.goals.orange), BW / 2 + 105, 64, { size: 38, font: FONT });
+    text(x, g.ot ? `+${Math.floor(g.otT)}` : clock(g.clock), BW / 2, 56, { size: 26, color: g.ot ? '#ffd23d' : '#fff', font: FONT });
+    text(x, g.ot ? 'GOLDEN GOAL' : s.mode === 'team' ? 'TEAM vs CPU' : `You're ${mine === 'blue' ? 'BLUE' : 'ORANGE'}`, BW / 2, 76, { size: 12, color: 'rgba(255,255,255,.75)', font: FONT });
+    const myCar = g.cars.find((c) => c.who === me);
+    if (myCar) {
+      x.fillStyle = 'rgba(255,255,255,.15)'; x.beginPath(); x.roundRect(20, BALL_FLOOR + 22, BW - 40, 14, 7); x.fill();
+      x.fillStyle = '#ffb02e'; x.beginPath(); x.roundRect(20, BALL_FLOOR + 22, (BW - 40) * (myCar.boost / 100), 14, 7); x.fill();
+      text(x, 'BOOST', BW / 2, BALL_FLOOR + 33, { size: 11, color: '#1b1622', font: FONT });
+    }
+    for (const f of g.fx) {
+      if (f.type === 'goal') text(x, f.team === mine ? 'GOAAAL!' : 'THEY SCORED', BW / 2, 290, { size: 52, color: f.team === 'blue' ? ball.BLUE : ball.ORANGE, font: FONT });
+      if (f.type === 'banner') text(x, f.text, BW / 2, 300, { size: 46, color: '#ffd23d', font: FONT });
+    }
+    if (s.phase === 'play' && g.kick > 0.3) text(x, 'GO!', BW / 2, 300, { size: 64, color: '#ffd23d', font: FONT });
+    countdown(x, s, BW, BH);
+  };
+  const holdKey = (k) => ({
+    down: () => { hold.current.keys[k] = true; push(); },
+    up: () => { hold.current.keys[k] = false; push(); },
+  });
+  const doJump = () => { hold.current.jump += 1; push(); };
+  const KEY = { ArrowLeft: 'left', ArrowRight: 'right', ArrowDown: 'boost', KeyB: 'boost', ShiftLeft: 'boost' };
+  return (
+    <CanvasGame W={BW} H={BH} init={() => hold.current} step={NO_EVENTS} draw={draw} onEnd={NOOP} bg="#120a3a" label="Live Rizz Ball"
+      input={{
+        key: (_, code) => {
+          if (KEY[code] && !hold.current.keys[KEY[code]]) { hold.current.keys[KEY[code]] = true; push(); }
+          if (code === 'Space' || code === 'ArrowUp') doJump();
+        },
+        keyUp: (_, code) => { if (KEY[code]) { hold.current.keys[KEY[code]] = false; push(); } },
+      }}
+      buttons={[
+        { label: '◀', aria: 'Drive left', ...holdKey('left') },
+        { label: '▶', aria: 'Drive right', ...holdKey('right') },
+        { label: 'BOOST', aria: 'Boost', ...holdKey('boost') },
+        { label: 'JUMP', aria: 'Jump, tap again to flip', down: doJump },
+      ]} />
   );
 }
