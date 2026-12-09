@@ -22,7 +22,7 @@ export default function DuelHost({ gameId, room: roomId, friend, kid, household,
   const [waited, setWaited] = useState(0);
 
   useEffect(() => {
-    ctl.current = joinRoom(roomId, { id: kid.id, name: kid.nickname, color: kid.character?.color || '#e0a043', household }, setRoom);
+    ctl.current = joinRoom(roomId, { id: kid.id, name: kid.nickname, color: kid.character?.color || '#e0a043', household, lv: kid.levels?.[gameId] ?? 0 }, setRoom);
     const t = setInterval(() => setWaited((w) => w + 1), 1000);
     return () => {
       clearInterval(t);
@@ -50,13 +50,13 @@ export default function DuelHost({ gameId, room: roomId, friend, kid, household,
       const r = live.current;
       const ps = playerList(r);
       const now = Date.now();
-      if (!r.state && ps.length >= 2) { ctl.current.clearInputs(); ctl.current.setState(mod.start(ps.slice(0, 2).map((p) => p.id), now)); return; }
+      if (!r.state && ps.length >= 2) { ctl.current.clearInputs(); ctl.current.setState(mod.start(ps.slice(0, 2).map((p) => p.id), now, Math.random, ps.slice(0, 2))); return; }
       const s = r.state;
       if (!s) return;
       if (s.phase === 'done') {
         // rematch when both kids ask for one
         const want = s.seats.every((id) => r.inputs?.[id]?.rematch === s.game);
-        if (want && ps.filter((p) => s.seats.includes(p.id)).length === 2) { ctl.current.clearInputs(); ctl.current.setState(mod.start(s.seats, now)); }
+        if (want && ps.filter((p) => s.seats.includes(p.id)).length === 2) { ctl.current.clearInputs(); ctl.current.setState(mod.start(s.seats, now, Math.random, s.seats.map((id) => ps.find((p) => p.id === id)))); }
         return;
       }
       // a kid who left for good loses
@@ -125,7 +125,7 @@ export default function DuelHost({ gameId, room: roomId, friend, kid, household,
 
       {state && state.seats?.includes(kid.id) && (
         <div className="duel-stage">
-          <mod.View state={state} me={kid.id} names={names} send={send} />
+          <mod.View state={state} me={kid.id} names={names} send={send} kid={kid} />
         </div>
       )}
       {state && !state.seats?.includes(kid.id) && <div className="panel duel-card"><h2>This match is full</h2><button onClick={onExit}>Back</button></div>}

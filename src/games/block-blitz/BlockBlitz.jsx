@@ -1,6 +1,7 @@
 // Block Blitz (2023 block puzzle style): glossy jelly blocks, big combo
 // callouts, a bit of screen shake when lines blast.
 import { CanvasGame, drawStageBanner, text } from '../kit.jsx';
+import { seeded } from '../duel/seed.js';
 import {
   N, W, H, CELL, BX, BY, TRAY_Y, TRAY_CELL, STAGES, newGame, step, place, fits, dropCell, slotAt, slotCenter, pieceSize,
 } from './engine.js';
@@ -121,6 +122,12 @@ function stepWithEvents(g, dt) {
   return [...ev, ...step(g, dt)];
 }
 
-export default function BlockBlitz({ onEnd }) {
-  return <CanvasGame W={W} H={H} init={newGame} step={stepWithEvents} draw={draw} onEnd={onEnd} input={input} bg="#2a1a5e" label="Block Blitz board" endDelay={1600} />;
+// seed + onProgress: race mode (both kids get the same pieces; the score is shared live)
+export default function BlockBlitz({ onEnd, seed, onProgress }) {
+  const step = (g, dt) => {
+    const ev = stepWithEvents(g, dt);
+    if (onProgress && g.score !== g.sent) { g.sent = g.score; onProgress(g.score); }
+    return ev;
+  };
+  return <CanvasGame W={W} H={H} init={() => newGame(seed != null ? seeded(seed) : Math.random)} step={step} draw={draw} onEnd={onEnd} input={input} bg="#2a1a5e" label="Block Blitz board" endDelay={seed != null ? 300 : 1600} />;
 }
