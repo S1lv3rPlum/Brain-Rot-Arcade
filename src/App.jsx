@@ -32,7 +32,7 @@ export default function App() {
   const [houseId, setHouseId] = useState(null);
   const [config, setConfig] = useState(null);
   const [worldSpot, setWorldSpot] = useState('');
-  const [duel, setDuel] = useState(null); // { gameId, room, friend }
+  const [duel, setDuel] = useState(null); // { gameId, room, friend, mode }
 
   useEffect(() => watchSession(setSession), []);
   useEffect(() => {
@@ -73,7 +73,7 @@ export default function App() {
     return <ShopScreen shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} holiday={activeHoliday(config?.holiday || 'auto')} />;
   }
   if (duel) {
-    return <DuelHost key={duel.room} gameId={duel.gameId} room={duel.room} friend={duel.friend} kid={kid} household={session.household}
+    return <DuelHost key={duel.room} gameId={duel.gameId} room={duel.room} friend={duel.friend} mode={duel.mode} kid={kid} household={session.household}
       onExit={() => setDuel(null)} onSolo={() => { const g = duel.gameId; setDuel(null); setGameId(g); }} />;
   }
   if (gameId && gameById(gameId)?.multiplayer) {
@@ -81,7 +81,7 @@ export default function App() {
   }
   if (gameId) {
     return <GameHost gameId={gameId} kid={kid} household={session.household} onExit={() => setGameId(null)}
-      onDuel={(room, friend) => { setDuel({ gameId, room, friend }); setGameId(null); }} />;
+      onDuel={(room, friend, mode) => { setDuel({ gameId, room, friend, mode }); setGameId(null); }} />;
   }
   return (
     <World

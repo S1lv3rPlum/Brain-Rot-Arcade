@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { gameById } from '../config/games.js';
 import { submitScore, topScores, updateKid } from '../lib/api.js';
-import { canDuel } from './duel/registry.js';
+import { canDuel, DUELS } from './duel/registry.js';
 import FriendPicker from './duel/FriendPicker.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 
@@ -155,13 +155,14 @@ function LevelPicker({ game, unlocked, onPick, onExit }) {
 
 // Games with a live mode ask first: the computer, or a friend live?
 function ModePicker({ game, onSolo, onLive, onExit }) {
+  const modes = DUELS[game.id]?.modes || [{ id: 'vs', label: 'Play a friend live', emoji: '🆚' }];
   return (
     <div className="screen">
       <PlaceIcon id={game.id} size={72} />
       <h2>{game.name}</h2>
       <div className="duel-modes">
         <button onClick={onSolo}><span style={{ fontSize: 40 }}>🤖</span>Play the computer</button>
-        <button onClick={onLive}><span style={{ fontSize: 40 }}>🆚</span>Play a friend live</button>
+        {modes.map((m) => <button key={m.id} onClick={() => onLive(m.id)}><span style={{ fontSize: 40 }}>{m.emoji}</span>{m.label}</button>)}
       </div>
       <button className="secondary" onClick={onExit}>Back to world</button>
     </div>
@@ -196,8 +197,8 @@ export default function GameHost({ gameId, kid, household, onExit, onDuel }) {
       </div>
     );
   }
-  if (mode === null) return <ModePicker game={game} onSolo={() => setMode('solo')} onLive={() => setMode('pick')} onExit={onExit} />;
-  if (mode === 'pick') return <FriendPicker gameId={gameId} kid={kid} household={household} onPick={(room, friend) => onDuel(room, friend)} onBack={() => setMode(null)} />;
+  if (mode === null) return <ModePicker game={game} onSolo={() => setMode('solo')} onLive={(m) => setMode(`pick:${m}`)} onExit={onExit} />;
+  if (mode?.startsWith('pick:')) return <FriendPicker gameId={gameId} kid={kid} household={household} onPick={(room, friend) => onDuel(room, friend, mode.slice(5))} onBack={() => setMode(null)} />;
   if (game.levels && level == null) {
     return <LevelPicker game={game} unlocked={unlocked} onPick={(l) => { setLevel(l); setBeat(null); setRound((r) => r + 1); }} onExit={onExit} />;
   }

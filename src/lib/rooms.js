@@ -34,7 +34,7 @@ function demoRoom(gameId) {
 
 // me = { id, name, color, household }. Returns controls for this room.
 export function joinRoom(gameId, me, onRoom) {
-  const player = { name: me.name, color: me.color, household: me.household, look: me.look || null, outfit: me.outfit || null, lv: me.lv ?? null, joinedAt: Date.now() };
+  const player = { name: me.name, color: me.color, household: me.household, look: me.look || null, outfit: me.outfit || null, lv: me.lv ?? null, mode: me.mode || null, joinedAt: Date.now() };
   let seq = 0;
 
   if (DEMO || !rtdb) {
