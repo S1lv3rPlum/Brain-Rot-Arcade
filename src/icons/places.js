@@ -153,6 +153,13 @@ export const PLACE_ICONS = {
     <rect x="12" y="28" width="40" height="30" fill="#ff9fc8" ${OUT}/>
     <path d="M32 28v30M12 43h40" ${OUT}/>
     <circle cx="22" cy="51" r="4" fill="#c98a4a" ${OUT}/><circle cx="42" cy="36" r="4" fill="#fff6ea" ${OUT}/>`,
+  'fanum-farm': `
+    <path d="M6 58h52" stroke="#3a8a3a" stroke-width="4"/>
+    <path d="M10 30 L26 18 L42 30 V58 H10 Z" fill="#e8402f" ${OUT}/>
+    <path d="M20 58V42h12v16M20 42l12 16M32 42L20 58" fill="#fff6ea" ${OUT}/>
+    <rect x="44" y="20" width="12" height="38" rx="2" fill="#ffd23d" ${OUT}/>
+    <path d="M45 20v-8M49 20v-10M53 20v-7" stroke="#ffd23d" stroke-width="3" stroke-linecap="round"/>
+    <path d="M44 24c4 3 8 3 12 0" fill="#e8402f" ${OUT}/>`,
   'garden-rot': `
     <path d="M6 50h52v8H6z" fill="#6cc24a" ${OUT}/>
     <path d="M30 50V30" stroke="#3a8a3a" stroke-width="4"/>
