@@ -41,6 +41,9 @@ describe('Rizz Lemonade', () => {
       if (g.phase === 'evening') L.nextMorning(g);
     }
     expect(g.history).toHaveLength(L.DAYS);
+    // the week ends on the score screen, and the street can still be drawn (no day 8 weather)
+    expect(g.phase).toBe('done');
+    expect(L.weatherToday(g)).toBeTruthy();
     expect(g.money).toBeGreaterThan(L.START_MONEY);
     expect(g.score).toBeGreaterThan(100);
   });

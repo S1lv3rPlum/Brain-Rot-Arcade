@@ -166,9 +166,10 @@ function Day({ g, onDone }) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       for (const e of stepDay(g, dt)) { if (e === 'coin') sfx.point(); if (e === 'bonk') sfx.bonk(); }
+      // day over: move on before drawing, so nothing can get stuck on the street
+      if (g.phase !== 'day') { done.current(); return; }
       const c = canvas.current;
       if (c && g.day) drawDay(c.getContext('2d'), g);
-      if (g.phase !== 'day') { done.current(); return; }
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
