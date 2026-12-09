@@ -65,14 +65,14 @@ export function fromSave(save, rnd = Math.random) {
     .filter((c) => BREEDS[c.b]).slice(0, MAX_CATS)
     .map((c, i) => makeCat(i, c.b, c.n, rnd));
   return {
-    rnd, t: 0, hearts: Math.min(MAX_HEARTS, Math.max(0, save?.hearts || 0)), earned: 0, found: save?.found || 0,
+    rnd, t: 0, hearts: Math.min(MAX_HEARTS, Math.max(0, save?.hearts || 0)), earned: 0, found: save?.found || 0, seenHelp: !!save?.help,
     girl: { floor: 0, x: 130, y: FLOOR_Y[0], path: [], facing: 1, riding: false },
     elev: { y: FLOOR_Y[0], target: null },
     cats, nextId: cats.length,
     nextWish: 4, sneaky: pickSneaky(rnd), floaters: [], dirty: false,
   };
 }
-export const toSave = (m) => ({ hearts: m.hearts, cats: m.cats.map((c) => ({ b: c.breed, n: c.name })), found: m.found });
+export const toSave = (m) => ({ hearts: m.hearts, cats: m.cats.map((c) => ({ b: c.breed, n: c.name })), found: m.found, help: !!m.seenHelp });
 
 function makeCat(id, breed, name, rnd) {
   const rooms = Object.keys(ROOMS);
@@ -91,7 +91,9 @@ function pickSneaky(rnd, not) {
 export function goTo(m, floor, x) {
   const gl = m.girl;
   const path = [];
-  if (floor !== gl.floor) path.push({ walk: ELEV_X, floor: gl.floor }, { ride: floor }, { walk: x, floor });
+  // already in the elevator: just ride on to the new floor (even if it's the one she started from)
+  if (gl.riding) path.push({ ride: floor }, { walk: x, floor });
+  else if (floor !== gl.floor) path.push({ walk: ELEV_X, floor: gl.floor }, { ride: floor }, { walk: x, floor });
   else path.push({ walk: x, floor });
   gl.path = path;
 }
@@ -104,8 +106,12 @@ function moveGirl(m, dt, ev) {
   const leg = gl.path[0];
   if (!leg) { gl.walking = false; return; }
   if (leg.walk != null) {
-    // you have to be standing on the right floor to walk
-    if (Math.abs(gl.y - FLOOR_Y[leg.floor]) > 1) { el.target = gl.floor; return; }
+    // only walk when standing on a floor; if she's somehow between floors, finish the ride first
+    if (Math.abs(gl.y - FLOOR_Y[gl.floor]) > 1) {
+      if (gl.riding) { gl.path.unshift({ ride: leg.floor }); return; }
+      gl.y = FLOOR_Y[gl.floor];
+    }
+    if (leg.floor !== gl.floor) { gl.path.unshift({ walk: ELEV_X, floor: gl.floor }, { ride: leg.floor }); return; }
     const d = leg.walk - gl.x;
     gl.walking = Math.abs(d) > 1;
     if (Math.abs(d) <= WALK * dt) { gl.x = leg.walk; gl.path.shift(); } else { gl.x += Math.sign(d) * WALK * dt; gl.facing = Math.sign(d); }

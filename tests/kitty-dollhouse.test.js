@@ -77,3 +77,45 @@ describe('Kitty Dollhouse', () => {
     for (const [room, x] of K.SNEAKY_SPOTS) { const r = K.ROOMS[room]; expect(x).toBeGreaterThanOrEqual(r.x0); expect(x).toBeLessThanOrEqual(r.x1); }
   });
 });
+
+describe('Kitty Dollhouse: the girl never gets stuck', () => {
+  it('tapping somewhere new while riding the elevator still gets her there', () => {
+    const m = K.fromSave(null, seeded(3));
+    K.goToRoom(m, 'bedroom');
+    let n = 0; while (!m.girl.riding && n++ < 400) K.step(m, 0.05);
+    run(m, 0.3);
+    expect(m.girl.riding).toBe(true);
+    K.goToRoom(m, 'kitchen'); // back to the floor she started on
+    run(m, 15);
+    expect(K.girlRoom(m)).toBe('kitchen');
+    expect(m.girl.y).toBe(K.FLOOR_Y[0]);
+  });
+  it('a kid tapping all over the house for 5 minutes never strands her', () => {
+    const rnd = seeded(11);
+    const m = K.fromSave(null, seeded(12));
+    const rooms = Object.keys(K.ROOMS);
+    let next = 0;
+    for (let t = 0; t < 300; t += 0.05) {
+      if (t >= next) {
+        next = t + rnd() * 2.5;
+        const room = rooms[Math.floor(rnd() * rooms.length)];
+        if (rnd() < 0.2) K.goTo(m, Math.floor(rnd() * 4), K.ELEV_X); else K.goToRoom(m, room);
+      }
+      K.step(m, 0.05);
+      // she's always either standing on her floor or in the elevator
+      if (!m.girl.riding) expect(Math.abs(m.girl.y - K.FLOOR_Y[m.girl.floor])).toBeLessThanOrEqual(1);
+    }
+    for (const room of rooms) {
+      K.goToRoom(m, room);
+      run(m, 15);
+      expect(K.girlRoom(m)).toBe(room);
+    }
+  });
+});
+
+it('remembers that the help was seen', () => {
+  const m = K.fromSave(null, seeded(1));
+  expect(m.seenHelp).toBe(false);
+  m.seenHelp = true;
+  expect(K.fromSave(K.toSave(m), seeded(1)).seenHelp).toBe(true);
+});
