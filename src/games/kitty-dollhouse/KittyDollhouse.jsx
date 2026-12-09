@@ -45,7 +45,7 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
   const m = model.current;
   const [, force] = useState(0);
   const [act, setAct] = useState(null); // { catId, room }
-  const [panel, setPanel] = useState(null); // 'adopt' | { breed, names }
+  const [panel, setPanel] = useState(m.seenHelp ? null : 'help'); // 'help' | 'adopt' | { breed, names }
   const [toast, setToast] = useState('');
   const pending = useRef(null);
   const toastT = useRef(null);
@@ -126,11 +126,14 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
       <div className="kd-top">
         <span className="pill">❤️ {m.hearts}</span>
         <span className="pill">🐱 {m.cats.length}</span>
+        <button className="small secondary" aria-label="How to play" onClick={() => setPanel('help')}>❓</button>
         <button className="small" onClick={() => setPanel('adopt')}>🐾 Adopt</button>
         <button className="small secondary" onClick={leave}>Done</button>
       </div>
       <div className="kd-wishes">
-        {wishing.length ? wishing.map((c) => <span key={c.id}>{WISHES[c.wish].emoji} {c.name}</span>) : <span>Tap a cat to pet it. Find the Sneaky Kitty! 👀</span>}
+        {wishing.length
+          ? wishing.map((c) => <button key={c.id} className="kd-wish-chip" onClick={(e) => tapCat(c, e)}>{WISHES[c.wish].emoji} {c.name} ▶</button>)
+          : <span>Tap a cat to pet it. Find the Sneaky Kitty! 👀</span>}
       </div>
       <svg ref={svg} className="kd-house" viewBox={`0 0 ${W} ${H}`} onPointerDown={tapHouse} role="img" aria-label="The dollhouse">
         <defs>
@@ -193,6 +196,19 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
 
       {Activity && actCat && <Activity cat={actCat} onDone={finishAct} onCancel={() => setAct(null)} />}
 
+      {panel === 'help' && (
+        <div className="kd-panel">
+          <div className="kd-panel-top"><b>How to play</b><span /></div>
+          <div className="kd-help">
+            <p><i>💭</i><span>When a cat has a <b>thought bubble</b>, it wants something. Tap the cat (or its name at the top)!</span></p>
+            <p><i>🚶‍♀️</i><span>You both walk to the right room, and a little game opens. Follow the words at the top.</span></p>
+            <p><i>❤️</i><span>Happy cats give you <b>hearts</b>. Tap a cat with no bubble to pet it.</span></p>
+            <p><i>👀</i><span>The <b>Sneaky Kitty</b> hides somewhere in the house. Look for little gray ears peeking out!</span></p>
+            <p><i>🐾</i><span>Use hearts to <b>adopt</b> more cats. Tap a room or the elevator to go anywhere.</span></p>
+          </div>
+          <button onClick={() => { if (!m.seenHelp) { m.seenHelp = true; m.dirty = true; } setPanel(null); }}>Let&apos;s play! 🐱</button>
+        </div>
+      )}
       {panel === 'adopt' && (
         <div className="kd-panel">
           <div className="kd-panel-top"><b>Adopt a kitty</b><span className="pill">❤️ {m.hearts}</span><button className="small secondary" onClick={() => setPanel(null)}>✕</button></div>
@@ -217,7 +233,7 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
           <p className="small" style={{ margin: 0, opacity: 0.8 }}>Earn hearts by making cats happy and finding the Sneaky Kitty.</p>
         </div>
       )}
-      {panel && panel !== 'adopt' && (
+      {panel?.breed && (
         <div className="kd-panel">
           <div className="kd-panel-top"><b>Name your {BREEDS[panel.breed].name}!</b><button className="small secondary" onClick={() => setPanel('adopt')}>←</button></div>
           <CatArt breed={panel.breed} mood="happy" size={140} />

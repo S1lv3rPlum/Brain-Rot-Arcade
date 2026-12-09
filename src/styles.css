@@ -447,3 +447,10 @@ td, th { padding: 8px 6px; border-bottom: 1px solid rgba(255,255,255,.12); text-
 /* Exit / Leave in games: dark see-through backing so it shows on light and dark screens alike */
 button.game-exit { position: fixed; top: 12px; left: 12px; }
 button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); color: #fff; border: 2px solid rgba(255,255,255,.85); box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+
+.kd-wish-chip { min-height: 34px; padding: 4px 12px; border-radius: 999px; background: #fff; color: #4a2440; font-weight: 800; font-size: 15px; box-shadow: 0 3px 0 #f0b8d4; animation: kd-nudge 1.4s ease-in-out infinite; }
+@keyframes kd-nudge { 50% { transform: translateY(-2px); } }
+.kd-help { display: flex; flex-direction: column; gap: 10px; width: min(460px, 100%); }
+.kd-help p { margin: 0; display: flex; gap: 10px; align-items: flex-start; background: #fff; border-radius: 14px; padding: 10px 12px; font-size: 17px; }
+.kd-help i { font-style: normal; font-size: 26px; line-height: 1; flex: none; }
+.kd-help span { flex: 1; }
