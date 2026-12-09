@@ -122,7 +122,10 @@ export async function updateKid(household, kidId, fields) {
 const PUBLIC_FIELDS = ['character', 'outfit', 'house', 'doorLocked', 'trophyCase'];
 
 // ---------- Scores ----------
-export async function submitScore(household, kid, gameId, score) {
+export async function submitScore(household, kid, gameId, rawScore) {
+  // a score above the game's limit counts as the limit (full tickets), never an error
+  const max = gameById(gameId)?.maxScore;
+  const score = Math.max(0, max != null ? Math.min(Number(rawScore) || 0, max) : Number(rawScore) || 0);
   if (DEMO) {
     const game = gameById(gameId);
     const tickets = ticketsForScore(game, score);
