@@ -1,5 +1,7 @@
 name: Preview
-on: pull_request
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
 
 permissions:
   contents: read
@@ -8,7 +10,7 @@ permissions:
 jobs:
   preview:
     # Forks don't get secrets, so only preview pull requests from this repo.
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,6 +41,12 @@ jobs:
               print('Google sign-in failed:', e)
               raise SystemExit(1)
           PY
+      # Firebase only allows a few preview links at once. Clear out the ones
+      # left over from pull requests that are already closed or merged.
+      - name: Free up preview slots
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/clean_previews.py "${{ github.repository }}"
       - name: Deploy preview (link expires after 7 days)
         id: deploy
         run: |
@@ -52,3 +60,16 @@ jobs:
         run: |
           gh api --silent "repos/${{ github.repository }}/issues/${{ github.event.number }}/comments" \
             -f body="Preview is ready: ${{ steps.deploy.outputs.url }} (expires in 7 days)"
+
+  # When a pull request is closed or merged, its preview isn't needed any more.
+  remove-preview:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Firebase sign-in
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: python3 .github/scripts/clean_service_account.py
+      - name: Remove this pull request's preview
+        run: npx --yes firebase-tools@13 hosting:channel:delete "pr${{ github.event.number }}" --force --project brain-rot-59f0f || echo "No preview to remove"
