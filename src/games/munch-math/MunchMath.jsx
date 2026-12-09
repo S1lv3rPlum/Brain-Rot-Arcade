@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../../lib/sound.js';
 import { LEVELS, PER_LEVEL, TO_PASS, newGame, answer, advance, finish } from './engine.js';
+import { seeded } from '../duel/seed.js';
 
 const SAY = { '+': 'plus', '−': 'minus', '×': 'times', '÷': 'divided by' };
 function speak(p) {
@@ -61,9 +62,12 @@ function Dots({ p }) {
   return null;
 }
 
-export default function MunchMath({ onEnd, level = 0, onBeat }) {
+// seed + onProgress: race mode. Each kid's numbers still adapt to them, so
+// siblings of different ages can race fairly.
+export default function MunchMath({ onEnd, level = 0, onBeat, seed, onProgress }) {
+  const race = seed != null;
   const game = useRef(null);
-  if (!game.current) game.current = newGame(level);
+  if (!game.current) game.current = newGame(level, race ? seeded(seed) : Math.random);
   const g = game.current;
   const [, force] = useState(0);
   const redraw = () => force((n) => n + 1);
@@ -76,6 +80,7 @@ export default function MunchMath({ onEnd, level = 0, onBeat }) {
     if (!r) return;
     if (r === 'yum') sfx.point(); else sfx.tap();
     redraw();
+    onProgress?.(g.score, { done: g.n + 1, of: PER_LEVEL, right: g.correct });
     timer.current = setTimeout(() => { advance(g); if (g.over) { sfx.win(); } redraw(); }, r === 'yum' ? 1100 : 2600);
   };
   const stop = () => { clearTimeout(timer.current); finish(g); redraw(); };
@@ -86,6 +91,7 @@ export default function MunchMath({ onEnd, level = 0, onBeat }) {
     onEnd(g.score);
   };
 
+  if (g.phase === 'done' && race) { if (!ended.current) { ended.current = true; setTimeout(() => onEnd(g.score), 0); } return <div className="screen mm"><h2>Done! 😋</h2></div>; }
   if (g.phase === 'done') {
     return (
       <div className="screen mm">

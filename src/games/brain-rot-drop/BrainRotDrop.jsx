@@ -1,6 +1,7 @@
 // Brain Rot Drop (2023 merge-puzzle style): soft gradients, glossy round
 // buddies, a big friendly jar.
 import { CanvasGame, text, SOUNDS } from '../kit.jsx';
+import { seeded } from '../duel/seed.js';
 import { W, H, JAR, LINE_Y, DROP_Y, TIERS, newGame, step, drop, aim, buddies } from './engine.js';
 
 const FONT = '"Lilita One", "Arial Black", sans-serif';
@@ -92,11 +93,12 @@ function draw(x, g) {
   }
 }
 
-export default function BrainRotDrop({ onEnd }) {
+// seed + onProgress: race mode (same drops for both kids, score shared live)
+export default function BrainRotDrop({ onEnd, seed, onProgress }) {
   return (
-    <CanvasGame W={W} H={H} label="Brain Rot Drop" bg="#ffd6ec" endDelay={2000}
-      init={() => newGame()}
-      step={(g, dt) => step(g, dt)}
+    <CanvasGame W={W} H={H} label="Brain Rot Drop" bg="#ffd6ec" endDelay={seed != null ? 300 : 2000}
+      init={() => newGame(seed != null ? seeded(seed) : Math.random)}
+      step={(g, dt) => { const ev = step(g, dt); if (onProgress && g.score !== g.sent) { g.sent = g.score; onProgress(g.score); } return ev; }}
       draw={draw}
       onEnd={onEnd}
       input={{

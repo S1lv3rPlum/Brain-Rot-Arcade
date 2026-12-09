@@ -454,3 +454,18 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .kd-help p { margin: 0; display: flex; gap: 10px; align-items: flex-start; background: #fff; border-radius: 14px; padding: 10px 12px; font-size: 17px; }
 .kd-help i { font-style: normal; font-size: 26px; line-height: 1; flex: none; }
 .kd-help span { flex: 1; }
+
+/* Race mode */
+.race { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.race-bar { display: flex; align-items: stretch; gap: 6px; padding: 6px 8px; background: #2a1650; color: #fff; }
+.race-side { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; background: rgba(255,255,255,.08); border-radius: 12px; padding: 4px 6px; min-width: 0; }
+.race-side.me { background: rgba(255,210,61,.18); outline: 2px solid #ffd23d; }
+.race-side b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.race-score { font: 900 22px "Lilita One", sans-serif; }
+.race-prog { width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+.race-prog div { height: 100%; background: #3cd8a0; }
+.race-mid { display: grid; place-items: center; font: 900 20px "Lilita One", sans-serif; min-width: 56px; }
+.race-game { position: relative; flex: 1; min-height: 0; }
+.race-game > .screen, .race-game .screen, .race-game .ispy, .race-game .kd { position: absolute; inset: 0; }
+.race-count { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px; gap: 8px; }
+.race-num { font: 900 96px "Lilita One", sans-serif; color: #ffd23d; }

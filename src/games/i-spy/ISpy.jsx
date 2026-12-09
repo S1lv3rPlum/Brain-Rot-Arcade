@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../../lib/sound.js';
 import { LEVELS, PEEK_COST, SPARKLE_COST, newGame, tap, peek, sparkle, stop } from './engine.js';
+import { seeded } from '../duel/seed.js';
 
 const EMOJI_FONT = '"Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
 
@@ -66,10 +67,12 @@ function renderScene(scene, level) {
   return c;
 }
 
-export default function ISpy({ onEnd, level = 0, onBeat }) {
+// seed + onProgress: race mode (the same picture for both kids; first to find everything)
+export default function ISpy({ onEnd, level = 0, onBeat, seed, onProgress }) {
   const L = LEVELS[level];
+  const race = seed != null;
   const game = useRef(null);
-  if (!game.current) game.current = newGame(level);
+  if (!game.current) game.current = newGame(level, race ? seeded(seed) : Math.random);
   const g = game.current;
   const [, force] = useState(0);
   const redraw = () => force((n) => n + 1);
@@ -209,6 +212,8 @@ export default function ISpy({ onEnd, level = 0, onBeat }) {
     if (!r) return;
     const now = performance.now() / 1000;
     if (r.found) {
+      onProgress?.(g.score, { done: g.found, of: g.scene.targets.length });
+      if (race && g.over) setTimeout(() => finishUp(), 900);
       fx.current.push({ x: r.thing.x, y: r.thing.y, r: r.thing.s, t0: now, life: 0.8, good: true });
       sfx.win();
       show(`You found the ${r.found.e} ${r.found.name}!`, true);

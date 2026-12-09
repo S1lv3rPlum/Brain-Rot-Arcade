@@ -6,14 +6,17 @@ import { load, save } from '../../lib/storage.js';
 import {
   LEN, TRIES, HINT_COST, CATEGORIES, newGame, current, type, submit, hint, next, keyColors, dayNumber,
 } from './engine.js';
+import { seeded } from '../duel/seed.js';
 
 const ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
-export default function DailyRot({ onEnd, kidId = 'me' }) {
+// seed + onProgress: race mode (the same 3 bonus words for both kids; today's word is left alone)
+export default function DailyRot({ onEnd, kidId = 'me', seed, onProgress }) {
+  const race = seed != null;
   const day = dayNumber();
   const key = `bra.dailyRot.${kidId}`;
   const game = useRef(null);
-  if (!game.current) game.current = newGame({ day, playedDaily: load(key, 0) === day });
+  if (!game.current) game.current = newGame(race ? { day, playedDaily: true, rnd: seeded(seed) } : { day, playedDaily: load(key, 0) === day });
   const g = game.current;
   const [, force] = useState(0);
   const [shake, setShake] = useState(false);
@@ -23,6 +26,7 @@ export default function DailyRot({ onEnd, kidId = 'me' }) {
   const press = (ch) => {
     if (ch === 'ENTER') {
       const r = submit(g);
+      if (race && r !== 'short') onProgress?.(g.score, { done: g.results.length, of: g.picks.length, guesses: g.rows.length });
       if (r === 'short') { setShake(true); setTimeout(() => setShake(false), 400); sfx.bonk(); } else if (r === 'solved') { sfx.win(); if (g.results.at(-1).daily) save(key, day); } else if (r === 'missed') { sfx.bonk(); if (g.results.at(-1).daily) save(key, day); } else sfx.tap();
     } else { type(g, ch); sfx.tap(); }
     redraw();
@@ -39,6 +43,7 @@ export default function DailyRot({ onEnd, kidId = 'me' }) {
     return () => window.removeEventListener('keydown', k);
   }, []);
 
+  if (g.phase === 'done' && race) { if (!ended.current) { ended.current = true; setTimeout(() => onEnd(g.score), 0); } return <div className="screen drot"><h2>Done! 🧠</h2></div>; }
   if (g.phase === 'done') {
     return (
       <div className="screen drot">

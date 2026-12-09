@@ -4,6 +4,7 @@ import * as tower from './tower.js';
 import { TurfDuelView, TowerDuelView } from './views.jsx';
 import { decode as turfDecode } from './turf.js';
 import { percent } from '../turf-rizz/engine.js';
+import { RACES, makeRace } from './race.jsx';
 
 export const DUELS = {
   'turf-rizz': {
@@ -23,5 +24,8 @@ export const DUELS = {
     forfeit: (s, stay) => ({ ...s, phase: 'done', forfeit: true, winnerKid: stay }),
   },
 };
+
+// Race mode: same puzzle on both devices, live scores.
+for (const id of Object.keys(RACES)) DUELS[id] = makeRace(id);
 
 export const canDuel = (gameId) => !!DUELS[gameId];
