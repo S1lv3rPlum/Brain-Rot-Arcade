@@ -178,3 +178,41 @@ describe('Ohio Survivors co-op host', () => {
     expect(d.points({ score: 99999 })).toBe(3000);
   });
 });
+
+// What Firebase's live database does: drops nulls and empty lists, and a
+// list with a gap comes back as an object.
+function likeRtdb(v) {
+  if (Array.isArray(v)) {
+    const kept = v.map(likeRtdb);
+    if (kept.every((x) => x === undefined)) return undefined;
+    if (kept.some((x) => x === undefined)) return Object.fromEntries(kept.map((x, i) => [i, x]).filter(([, x]) => x !== undefined));
+    return kept;
+  }
+  if (v && typeof v === 'object') {
+    const o = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, likeRtdb(x)]).filter(([, x]) => x !== undefined));
+    return Object.keys(o).length ? o : undefined;
+  }
+  return v === null ? undefined : v;
+}
+
+describe('Ohio Survivors co-op over the live database', () => {
+  it('draws the first update even with the empty lists gone', async () => {
+    const { world } = await import('../src/games/duel/OhioCoopView.jsx');
+    let now = 0;
+    const raw = coop.start(['a', 'b'], now, Math.random, [{ id: 'b', color: '#3cb4ff' }]);
+    const sent = likeRtdb(raw);
+    expect(sent.pls[0].orbit).toBeUndefined(); // the thing that broke it
+    const s = coop.tidy(sent);
+    expect(s.pls[0].orbit).toEqual([]);
+    expect(s.colors).toEqual([null, '#3cb4ff']);
+    const w = world({ s, me: 'a', at: 0, pos: { x: -40, y: 0 }, face: 1 });
+    expect(w.kids).toHaveLength(2);
+    // and mid-game, with critters, picks and someone knocked down
+    now += 3100;
+    let st = coop.hostTick(raw, {}, now);
+    for (let i = 0; i < 300; i++) { now += 100; st = coop.hostTick(st, {}, now) || st; }
+    const mid = coop.tidy(likeRtdb(st));
+    expect(mid.en.length).toBeGreaterThan(0);
+    expect(() => world({ s: mid, me: 'b', at: 0, pos: { x: 0, y: 0 }, face: 1 })).not.toThrow();
+  });
+});

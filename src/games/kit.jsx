@@ -54,9 +54,14 @@ export function CanvasGame({ W, H, init, step, draw, onEnd, input = {}, buttons 
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       const g = game.current;
-      for (const e of step(g, dt) || []) sounds[e]?.();
-      ctx.imageSmoothingEnabled = !pixel;
-      draw(ctx, g);
+      // one bad frame shouldn't freeze the whole game
+      try {
+        for (const e of step(g, dt) || []) sounds[e]?.();
+        ctx.imageSmoothingEnabled = !pixel;
+        draw(ctx, g);
+      } catch (err) {
+        if (!loop.warned) { loop.warned = true; console.error(err); }
+      }
       if (g.over && !ended) { ended = true; setTimeout(() => onEnd(Math.max(0, Math.round(g.score))), endDelay); }
       raf = requestAnimationFrame(loop);
     };

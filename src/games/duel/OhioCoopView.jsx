@@ -4,6 +4,7 @@
 import { useRef } from 'react';
 import { CanvasGame, text, drawStageBanner } from '../kit.jsx';
 import { W, H, STAGES, ENEMIES, REVIVE_TIME, PICK_WAIT } from '../ohio-survivors/engine.js';
+import { tidy } from './ohio.js';
 import { drawField, drawHud, drawWeapons, drawStick, drawCards, cardAt, STICK, FONT } from '../ohio-survivors/OhioSurvivors.jsx';
 
 const TYPES = Object.keys(ENEMIES);
@@ -67,7 +68,7 @@ function step(h, dt) {
   return ev;
 }
 
-function world(h) {
+export function world(h) {
   const s = h.s;
   const now = performance.now();
   const k = Math.min(1, (now - h.at) / GLIDE_MS);
@@ -181,7 +182,9 @@ export default function OhioCoopView({ state, me, names, send: sendInput, kid })
   h.send = sendInput;
   h.color = kid?.look?.color;
   h.friendName = names[(state?.seats || []).findIndex((id) => id !== me)] || 'Friend';
-  if (state !== h.s) {
+  if (state !== h.raw) {
+    h.raw = state;
+    state = tidy(state);
     // a new match (rematch): start fresh
     if (h.s && state?.game !== h.s.game) { h.pos = null; h.pick = null; h.prevEn = null; h.prevFriend = null; h.friendShown = null; h.kills = undefined; h.level = undefined; h.wasDown = undefined; }
     arrive(h, state);
