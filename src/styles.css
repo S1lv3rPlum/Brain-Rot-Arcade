@@ -584,3 +584,7 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .ff-ready { background: #fff3c4; border-radius: 12px; padding: 8px; text-align: center; }
 .ff-top .pill { background: #2d3a1a; color: #fff; }
 .ff .muted { color: #4a5a30; opacity: 1; }
+.ff-visit-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fffbe8; border-radius: 14px; padding: 8px 10px; margin-bottom: 6px; }
+.ff-visit-tip { text-align: center; margin: 4px 0 8px; font-weight: 700; }
+.ff-friend { display: flex; align-items: center; gap: 10px; background: #fff; color: #2d3a1a; box-shadow: 0 4px 0 #d8c890; text-align: left; }
+.ff-friend b { flex: 1; }

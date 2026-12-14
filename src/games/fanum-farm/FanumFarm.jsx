@@ -1,13 +1,15 @@
 // Fanum Farm: the screen. Tabs for the farm, the stand, the kitchen, the
 // shop and the barn. The farm is saved to the kid, and keeps going while away.
 import { useEffect, useRef, useState } from 'react';
-import { updateKid } from '../../lib/api.js';
+import { updateKid, watchPlayers } from '../../lib/api.js';
+import { sendWater, watchWater, clearWater } from '../../lib/farmLink.js';
 import { sfx } from '../../lib/sound.js';
 import {
   CROPS, ANIMALS, GOODS, RECIPES, HELPERS, DECOR, CHORES, HELPER_MAX, MAX_PLOTS, MAX_ANIMALS, KEEP,
   fromSave, toSave, tick, plant, water, harvest, collect, cook, canCook, sell, fill, canFill, skipOrder,
   buyPlot, buyAnimal, hire, buyDecor, plotCost, animalCost, helperEvery, helperUpgradeCost, levelNeed,
   isReady, growth, itemInfo, chorePoints, unpaidPoints, payChores, CHORE_POINTS, CHORE_BONUS,
+  publicView, friendPlots, helpsLeft, helped, friendWatered, FRIEND_WATERS, FRIEND_PAY,
 } from './farm.js';
 
 const left = (ms) => {
@@ -78,11 +80,43 @@ export default function FanumFarm({ kid, household, onEnd }) {
     const mm = model.current;
     if (!mm.dirty || !kid) return;
     mm.dirty = false;
-    updateKid(household, kid.id, { farm: toSave(mm) }).catch(() => { mm.dirty = true; });
+    const fields = { farm: toSave(mm) };
+    const view = publicView(mm);
+    const viewJson = JSON.stringify(view);
+    if (viewJson !== lastView.current) { fields.farmView = view; lastView.current = viewJson; }
+    updateKid(household, kid.id, fields).catch(() => { mm.dirty = true; lastView.current = ''; });
   };
+  const lastView = useRef(JSON.stringify(kid?.farmView || null));
   const saveRef = useRef(save);
   saveRef.current = save;
   useEffect(() => { const t = setInterval(() => saveRef.current(), 2000); return () => { clearInterval(t); saveRef.current(); clearTimeout(toastT.current); }; }, []);
+
+  // friends: who has a farm, and waterings they sent while you were away
+  const [players, setPlayers] = useState(null);
+  useEffect(() => watchPlayers(setPlayers), []);
+  const names = Object.fromEntries((players || []).map((p) => [p.id, p.nickname]));
+  const namesRef = useRef(names);
+  namesRef.current = names;
+  const [waters, setWaters] = useState([]);
+  const kidId = kid?.id;
+  useEffect(() => (kidId ? watchWater(kidId, household, setWaters) : undefined), [kidId, household]);
+  const seenWater = useRef(new Set());
+  useEffect(() => {
+    if (!players || !kidId) return;
+    const thanks = new Set();
+    for (const w of waters) {
+      if (seenWater.current.has(w.id)) continue;
+      seenWater.current.add(w.id);
+      const who = namesRef.current[w.from] || 'A friend';
+      if (friendWatered(model.current, Number(w.plot), Number(w.t), who)) thanks.add(who);
+      clearWater(kidId, household, w.id);
+    }
+    if (thanks.size) { sfx.win(); say(`💧 ${[...thanks].join(' & ')} watered your crops!`); force((n) => n + 1); }
+  }, [waters, players, kidId, household]);
+  const [visit, setVisit] = useState(null); // friend id
+  const hidden = new Set(kid?.hidden || []);
+  const farmers = (players || []).filter((p) => p.id !== kid?.id && !hidden.has(p.id) && p.farmView);
+  const [sent, setSent] = useState({}); // `${friend}:${plot}` watered just now
 
   const act = (ok, good, bad) => {
     if (ok) { if (good) say(good); sfx.point(); } else if (bad) { say(bad); sfx.bonk(); }
@@ -115,12 +149,54 @@ export default function FanumFarm({ kid, household, onEnd }) {
         <span className="pill">🪙 {coinsFmt(m.coins)}</span>
         <span className="pill ff-lv">⭐ {m.level}<i style={{ width: `${(m.xp / levelNeed(m.level)) * 100}%` }} /></span>
         <button className="small secondary" onClick={() => setPanel('chores')}>📋 {doneChores}/3</button>
+        <button className="small secondary" aria-label="Visit friends" onClick={() => setPanel('friends')}>👫</button>
         <button className="small secondary" aria-label="How to play" onClick={() => setPanel('help')}>❓</button>
         <button className="small" onClick={leave}>Done</button>
       </div>
 
       <div className="ff-body">
-        {tab === 'farm' && (
+        {visit && (() => {
+          const f = (players || []).find((p) => p.id === visit);
+          const plots = friendPlots(f?.farmView, now);
+          const left5 = helpsLeft(m, visit, now);
+          const waterIt = (i) => {
+            const k = `${visit}:${i}`;
+            const pl = plots[i];
+            if (!pl) { say('Nothing planted here'); return; }
+            if (pl.ready) { say(`${CROPS[pl.c].emoji} Ready! ${f.nickname} can pick it`); return; }
+            if (!pl.thirsty || sent[k]) { say('💧 Already watered'); return; }
+            if (left5 <= 0) { say(`You helped ${f.nickname} ${FRIEND_WATERS} times today. Thanks!`); return; }
+            sendWater(visit, f.household || '', kid.id, household, i).catch(() => {});
+            setSent((x) => ({ ...x, [k]: true }));
+            act(helped(m, visit, Date.now()), `💧 Watered! +${FRIEND_PAY} 🪙`);
+          };
+          return (
+            <div className="ff-farm">
+              <div className="ff-visit-top">
+                <b>🚜 {f?.nickname || 'Friend'}'s farm · ⭐ {f?.farmView?.lv || 1}</b>
+                <button className="small" onClick={() => setVisit(null)}>Back home</button>
+              </div>
+              <p className="ff-visit-tip">Tap 💧 crops to water them for {f?.nickname}! ({left5} left today, +{FRIEND_PAY} 🪙 each)</p>
+              {(f?.farmView?.decor || []).length > 0 && <div className="ff-decor">{f.farmView.decor.filter((d) => DECOR[d]).map((d) => <span key={d}>{DECOR[d].emoji}</span>)}</div>}
+              <div className="ff-plots">
+                {plots.map((pl, i) => {
+                  const done = sent[`${visit}:${i}`] || pl?.w;
+                  return (
+                    <button key={i} className={`ff-plot ${pl?.ready ? 'ready' : ''} ${done ? 'wet' : ''}`} onClick={() => waterIt(i)} aria-label={pl ? CROPS[pl.c].name : 'Empty plot'}>
+                      {!pl && <span className="ff-plus" style={{ opacity: 0.25 }}>·</span>}
+                      {pl && !pl.ready && <><span style={{ fontSize: 14 + pl.growth * 18 }}>{pl.growth < 0.35 ? '🌱' : CROPS[pl.c].emoji}</span>{!done && <b className="ff-drop">💧</b>}</>}
+                      {pl?.ready && <span className="ff-ripe">{CROPS[pl.c].emoji}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="ff-pen" style={{ marginTop: 12 }}>
+                {(f?.farmView?.an || []).filter((a) => ANIMALS[a]).map((a, i) => <div key={i} className="ff-animal"><span className="ff-a-emoji">{ANIMALS[a].emoji}</span></div>)}
+              </div>
+            </div>
+          );
+        })()}
+        {!visit && tab === 'farm' && (
           <div className="ff-farm">
             {m.decor.length > 0 && <div className="ff-decor">{m.decor.map((d) => <span key={d} title={DECOR[d].name}>{DECOR[d].emoji}</span>)}</div>}
             <div className="ff-plots">
@@ -178,7 +254,7 @@ export default function FanumFarm({ kid, household, onEnd }) {
           </div>
         )}
 
-        {tab === 'stand' && (
+        {!visit && tab === 'stand' && (
           <div className="ff-list">
             {m.orders.map((o) => (
               <div key={o.id} className="ff-card">
@@ -198,7 +274,7 @@ export default function FanumFarm({ kid, household, onEnd }) {
           </div>
         )}
 
-        {tab === 'kitchen' && (
+        {!visit && tab === 'kitchen' && (
           <div className="ff-list">
             {Object.entries(RECIPES).map(([id, r]) => (
               <div key={id} className={`ff-card ${r.lv > m.level ? 'locked' : ''}`}>
@@ -214,7 +290,7 @@ export default function FanumFarm({ kid, household, onEnd }) {
           </div>
         )}
 
-        {tab === 'shop' && (
+        {!visit && tab === 'shop' && (
           <div className="ff-list">
             <h3 className="ff-h">Land</h3>
             <div className="ff-card">
@@ -262,7 +338,7 @@ export default function FanumFarm({ kid, household, onEnd }) {
           </div>
         )}
 
-        {tab === 'barn' && (
+        {!visit && tab === 'barn' && (
           <div className="ff-list">
             {Object.keys(m.barn).length === 0 && <p className="muted ff-center">The barn is empty. Go harvest something!</p>}
             <div className="ff-barn">
@@ -322,6 +398,7 @@ export default function FanumFarm({ kid, household, onEnd }) {
                   <li><b>🏪 Stand:</b> customers pay extra for what they want.</li>
                   <li><b>🍳 Kitchen:</b> cook crops into fries, pancakes and more. They sell for lots!</li>
                   <li><b>🛒 Shop:</b> hire helpers who do the work for you, buy animals, land and decorations.</li>
+                  <li><b>👫 Friends:</b> visit a friend's farm and water their crops for coins.</li>
                   <li><b>📋 Chores:</b> do 3 chores a day for arcade tickets. Tap Done to get them.</li>
                 </ul>
                 <button onClick={() => { m.help = true; m.dirty = true; setPanel(null); }}>Let's farm! 🚜</button>
@@ -336,6 +413,25 @@ export default function FanumFarm({ kid, household, onEnd }) {
                 {away.current.ready > 0 && <p>🌾 <b>{away.current.ready}</b> crops are ready to pick</p>}
                 {m.animals.some((a) => a.have > 0) && <p>🥚 The animals have goodies for you</p>}
                 <button onClick={() => setPanel(null)}>Let's go!</button>
+              </>
+            )}
+            {panel === 'friends' && (
+              <>
+                <h2>👫 Visit a friend's farm</h2>
+                {!players && <p className="ff-center">Looking for farms…</p>}
+                {players && farmers.length === 0 && <p className="ff-center">No friends have a farm yet. Tell them about Fanum Farm!</p>}
+                <div className="ff-chores">
+                  {farmers.map((f) => {
+                    const thirsty = friendPlots(f.farmView, now).filter((pl) => pl?.thirsty).length;
+                    return (
+                      <button key={f.id} className="ff-friend" onClick={() => { setVisit(f.id); setTab('farm'); setPanel(null); sfx.point(); }}>
+                        <b>{f.nickname}</b><small>⭐ {f.farmView.lv || 1}</small>
+                        <small>{thirsty ? `💧 ${thirsty} thirsty crop${thirsty > 1 ? 's' : ''}` : '🌿 All good'}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button className="secondary" onClick={() => setPanel(null)}>Close</button>
               </>
             )}
             {panel === 'chores' && (

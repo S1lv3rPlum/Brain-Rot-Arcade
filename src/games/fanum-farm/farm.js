@@ -176,6 +176,7 @@ export function fromSave(save, now = Date.now(), rnd = Math.random) {
     nextOrderAt: num(s.nextOrderAt, 0, now + HOUR, now),
     chores: s.chores?.list ? { day: s.chores.day, list: s.chores.list.filter((c) => CHORES[c.id]), paid: num(s.chores.paid, 0, 1000) } : f.chores,
     last: num(s.last, 0, now, now), nextId: num(s.nextId, 1, 1e9, 1), help: !!s.help,
+    visits: s.visits?.day ? { day: s.visits.day, n: Object.fromEntries(Object.entries(s.visits.n || {}).map(([k, v]) => [k, num(v, 0, FRIEND_WATERS)])) } : { day: '', n: {} },
   };
   // the farm kept going while you were away
   tick(m, now);
@@ -189,8 +190,52 @@ export const toSave = (m) => ({
   animals: m.animals.map((a) => ({ kind: a.kind, have: a.have, acc: Math.round(a.acc) })),
   barn: m.barn, helpers: m.helpers, decor: m.decor,
   orders: m.orders.map(({ id, name, face, want, pay, xp, at }) => ({ id, name, face, want, pay, xp, at })),
-  nextOrderAt: m.nextOrderAt, chores: m.chores, last: m.last, nextId: m.nextId, help: m.help,
+  nextOrderAt: m.nextOrderAt, chores: m.chores, last: m.last, nextId: m.nextId, help: m.help, visits: m.visits,
 });
+
+// ---------------- friends ----------------
+// What friends can see of your farm (kept small; no coins or barn).
+export const publicView = (m) => ({
+  lv: m.level,
+  plots: m.plots.map((p) => (p ? [p.c, p.at, p.w ? 1 : 0] : 0)),
+  an: m.animals.map((a) => a.kind),
+  decor: m.decor,
+});
+// A friend's plots right now: what's growing and whether it could use water
+export function friendPlots(view, now) {
+  return (Array.isArray(view?.plots) ? view.plots : []).slice(0, MAX_PLOTS).map((p) => {
+    if (!Array.isArray(p) || !CROPS[p[0]]) return null;
+    const [c, at, w] = p;
+    const ready = now >= at;
+    return { c, at, w: !!w, ready, growth: Math.min(1, 1 - (at - now) / CROPS[c].grow), thirsty: !w && !ready };
+  });
+}
+export const FRIEND_WATERS = 5; // per friend, per day
+export const FRIEND_PAY = 3; // coins for helping
+export function helpsLeft(m, friendId, now) {
+  if (m.visits.day !== dayKey(now)) return FRIEND_WATERS;
+  return Math.max(0, FRIEND_WATERS - (m.visits.n[friendId] || 0));
+}
+// You watered a friend's crop: count it, and a little thank-you
+export function helped(m, friendId, now) {
+  if (helpsLeft(m, friendId, now) <= 0) return false;
+  const day = dayKey(now);
+  if (m.visits.day !== day) m.visits = { day, n: {} };
+  m.visits.n[friendId] = (m.visits.n[friendId] || 0) + 1;
+  addCoins(m, FRIEND_PAY);
+  addXp(m, 2);
+  bump(m, 'water');
+  return true;
+}
+// A friend watered one of your crops (it arrives as a ping, maybe much later).
+// Only counts if that same crop was already growing then and not yet watered.
+export function friendWatered(m, i, t, by) {
+  const p = m.plots[i];
+  if (!p || p.w || !Number.isFinite(t)) return false;
+  const planted = p.at - CROPS[p.c].grow;
+  if (t < planted || t >= p.at) return false;
+  return water(m, i, t, by || 'a friend');
+}
 
 // ---------------- helpers for the rules ----------------
 function addXp(m, n) {

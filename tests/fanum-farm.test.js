@@ -154,3 +154,59 @@ describe('Fanum Farm', () => {
     expect(new Set(F.choresFor('2026-12-9').map((c) => c.id)).size).toBe(3);
   });
 });
+
+describe('Fanum Farm friends', () => {
+  it('shares a small view of the farm, without coins or the barn', () => {
+    const m = fresh({ coins: 500, barn: { egg: 3 }, decor: ['pond'] });
+    F.plant(m, 0, 'potato', T0);
+    const v = F.publicView(m);
+    expect(v).toEqual({ lv: 1, plots: [['potato', T0 + 2 * MIN, 0], 0, 0, 0, 0, 0], an: ['chicken'], decor: ['pond'] });
+    expect(JSON.stringify(v)).not.toMatch(/coins|barn|egg/);
+  });
+
+  it('shows which of a friend\'s crops are thirsty', () => {
+    const v = { plots: [['potato', T0 + 2 * MIN, 0], ['wheat', T0 - 1, 0], ['carrot', T0 + MIN, 1], 0, ['dragonfruit', 1, 0]] };
+    const p = F.friendPlots(v, T0);
+    expect(p[0].thirsty).toBe(true);
+    expect(p[1].ready).toBe(true);
+    expect(p[1].thirsty).toBe(false);
+    expect(p[2].thirsty).toBe(false);
+    expect(p[3]).toBe(null);
+    expect(p[4]).toBe(null);
+    expect(F.friendPlots(null, T0)).toEqual([]);
+  });
+
+  it('helping a friend pays a few coins, up to 5 times a day per friend', () => {
+    const m = fresh(null);
+    const coins = m.coins;
+    for (let i = 0; i < 7; i++) F.helped(m, 'mia', T0);
+    expect(m.coins).toBe(coins + 5 * F.FRIEND_PAY);
+    expect(F.helpsLeft(m, 'mia', T0)).toBe(0);
+    expect(F.helpsLeft(m, 'leo', T0)).toBe(5);
+    expect(F.helpsLeft(m, 'mia', T0 + 24 * 60 * MIN)).toBe(5);
+    // remembered after saving
+    expect(F.helpsLeft(fresh(F.toSave(m), T0 + MIN), 'mia', T0 + MIN)).toBe(0);
+  });
+
+  it("a friend's watering makes your crop grow faster, even if you open the farm later", () => {
+    const m = fresh({ level: 5 });
+    expect(F.plant(m, 0, 'corn', T0)).toBe(true);
+    const back = fresh(F.toSave(m), T0 + 30 * MIN);
+    expect(F.friendWatered(back, 0, T0 + 10 * MIN, 'Mia')).toBe(true);
+    // 35 minutes were left when Mia watered; now 30% less
+    expect(back.plots[0].at).toBe(T0 + 10 * MIN + 35 * MIN * 0.7);
+    expect(back.plots[0].by).toBe('Mia');
+    // only once
+    expect(F.friendWatered(back, 0, T0 + 11 * MIN, 'Leo')).toBe(false);
+  });
+
+  it("doesn't water a different crop than the one the friend saw", () => {
+    const m = fresh(null);
+    F.plant(m, 0, 'wheat', T0);
+    F.harvest(m, 0, T0 + 2 * MIN);
+    F.plant(m, 0, 'wheat', T0 + 5 * MIN);
+    // watering sent back when the old wheat was growing
+    expect(F.friendWatered(m, 0, T0 + 30000, 'Mia')).toBe(false);
+    expect(F.friendWatered(m, 5, T0, 'Mia')).toBe(false);
+  });
+});
