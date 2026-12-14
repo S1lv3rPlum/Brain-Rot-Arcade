@@ -67,6 +67,7 @@ export const GAMES = [
   { id: 'ohio-survivors', year: 2022, name: 'Ohio Survivors', era: '2022 survivor roguelite', building: 'Spooky Ohio farmhouse', color: '#4be07a', status: 'in-test', maxScore: 3000, ticketsPerPoint: 0.1, scoreOrder: 'high' },
   { id: 'i-spy', year: 2022, name: 'I Spy Rot', era: '2020s hidden-object app', building: 'Giant magnifying glass', color: '#ffb02e', status: 'in-test', maxScore: 240, ticketsPerPoint: 1, scoreOrder: 'high', levels: 9, levelNames: ['Toy Pile', 'Beach Day', 'Snack Pile', 'Space Trip', 'Kitchen Chaos', 'Brain Rot Pile', 'Arcade Park', 'Mega Pile', 'Night Park'] },
   { id: 'kitty-dollhouse', year: 2025, name: 'Kitty Dollhouse', era: '2020s cozy dollhouse app', building: 'Pink dollhouse with a cat-ear roof', color: '#ff9fc8', status: 'in-test', maxScore: 100, ticketsPerPoint: 1, scoreOrder: 'high' },
+  { id: 'fanum-farm', year: 2009, name: 'Fanum Farm', era: '2009 social farm + idle tycoon', building: 'Red barn with a giant fry silo', color: '#e8402f', status: 'in-test', maxScore: 80, ticketsPerPoint: 1, scoreOrder: 'high' },
   // Multiplayer, 2 players.
   { id: 'rizz-four', slot: 0, year: 1974, name: 'Rizz Four', era: '1970s board game', building: 'Giant game board', color: '#2f4bff', status: 'released', maxScore: 25, ticketsPerPoint: 1, scoreOrder: 'high', multiplayer: true, boards: false },
   // Multiplayer on the Event Stage (no building of its own).
