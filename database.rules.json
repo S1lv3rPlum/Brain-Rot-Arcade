@@ -114,6 +114,35 @@
           }
         }
       }
+    },
+    "farmWater": {
+      "$hh": {
+        ".read": "auth != null && auth.token.household === $hh",
+        "$kid": {
+          ".indexOn": [
+            "t"
+          ],
+          "$id": {
+            ".write": "auth != null && auth.token.household != null && ((!data.exists() && newData.child('fromHh').val() === auth.token.household) || (!newData.exists() && auth.token.household === $hh))",
+            ".validate": "!newData.exists() || newData.hasChildren(['from', 'fromHh', 'plot', 't'])",
+            "from": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "fromHh": {
+              ".validate": "newData.isString()"
+            },
+            "plot": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 15"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }

@@ -119,7 +119,7 @@ export async function updateKid(household, kidId, fields) {
   if (Object.keys(shared).length) await updateDoc(doc(db, 'players', kidId), shared);
 }
 
-const PUBLIC_FIELDS = ['character', 'outfit', 'house', 'doorLocked', 'trophyCase'];
+const PUBLIC_FIELDS = ['character', 'outfit', 'house', 'doorLocked', 'trophyCase', 'farmView'];
 
 // ---------- Scores ----------
 export async function submitScore(household, kid, gameId, rawScore) {
@@ -291,6 +291,7 @@ const demoPlayer = (k, i) => ({
   id: k.id, nickname: k.nickname, character: k.character, outfit: k.outfit || {}, lot: i,
   doorLocked: !!k.doorLocked, house: k.house || null, trophyCase: k.trophyCase || [],
   gear: k.gear || {}, petNames: k.petNames || {}, pets: petsOwned(k.inventory).map((p) => p.id),
+  farmView: k.farmView || null,
 });
 
 // One player's public profile, kept live (for visiting their house).
