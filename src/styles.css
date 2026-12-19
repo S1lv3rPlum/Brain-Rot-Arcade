@@ -607,3 +607,9 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .gt-btn.jump { background: #3cb4ff; }
 .gt-btn.run { background: rgba(27,22,34,.6); }
 .gt-btn.run.on { background: #3cbf6a; }
+.gt-launch { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); font-family: 'Lilita One', sans-serif; font-size: 64px; color: #fff; text-shadow: 0 4px 0 #1b1622; pointer-events: none; }
+.gt-fuel { position: absolute; left: 50%; bottom: 190px; transform: translateX(-50%); width: 120px; height: 10px; border-radius: 5px; background: rgba(0,0,0,.4); overflow: hidden; }
+.gt-fuel i { display: block; height: 100%; background: #ffb02e; }
+.gt-tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.gt-tabs button { padding: 6px 10px; min-height: 36px; font-size: 14px; }
+.ff-seeds button.gt-on { outline: 4px solid #3cbf6a; }

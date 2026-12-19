@@ -133,3 +133,107 @@ describe('Goat Town', () => {
     expect(G.points(g)).toBeLessThanOrEqual(G.MAX_POINTS);
   });
 });
+
+describe('Goat Town in space, and the Goat Closet', () => {
+  it('standing on the rocket pad blasts off to space, and back', () => {
+    const g = G.newGame(seeded(1));
+    g.goat.x = G.PADS.town.x; g.goat.z = G.PADS.town.z;
+    run(g, idle, 2.5);
+    expect(g.zone).toBe('space');
+    expect(g.stats.spaceTrips).toBe(1);
+    expect(g.people.every((p) => p.alien)).toBe(true);
+    expect(g.newDone).toContain('space');
+    g.goat.x = G.PADS.space.x; g.goat.z = G.PADS.space.z;
+    run(g, idle, 2.5);
+    expect(g.zone).toBe('town');
+  });
+
+  it('space has low gravity: jumps go way higher', () => {
+    const top = (zone) => {
+      const g = G.newGame(seeded(1));
+      if (zone === 'space') G.enterZone(g, 'space');
+      g.goat.x = 10; g.goat.z = -2;
+      run(g, idle, 0.5);
+      let hi = 0;
+      for (let i = 0; i < 120; i++) { G.step(g, { jump: i < 2 }, 1 / 30); hi = Math.max(hi, g.goat.y); }
+      return hi;
+    };
+    expect(top('space')).toBeGreaterThan(top('town') * 2.5);
+  });
+
+  it('things float in the zero-gravity room', () => {
+    const g = G.newGame(seeded(1));
+    G.enterZone(g, 'space');
+    g.goat.x = G.ZERO_G.x; g.goat.z = G.ZERO_G.z; g.goat.y = 4; g.goat.vy = 0;
+    run(g, idle, 1);
+    expect(g.goat.y).toBeGreaterThan(3);
+    expect(g.stats.floats).toBe(1);
+  });
+
+  it('licking the space fridge and flopping aliens count', () => {
+    const g = G.newGame(seeded(1));
+    G.enterZone(g, 'space');
+    g.goat.x = -10; g.goat.z = 13.5; g.goat.yaw = 0;
+    G.step(g, { lick: true }, 1 / 30);
+    expect(g.stats.fridgeLicks).toBe(1);
+    const a = g.people[0];
+    a.x = 5; a.z = 2; a.tx = 5; a.tz = 2;
+    g.goat.x = 5; g.goat.z = 0.5; g.goat.yaw = 0;
+    G.step(g, { butt: true }, 1 / 30);
+    expect(g.stats.alienFlops).toBe(1);
+  });
+
+  it('buy with chaos points, then wear it', () => {
+    const g = G.newGame(seeded(1), { bank: 1000 });
+    expect(G.bank(g)).toBe(1000);
+    expect(G.buy(g, 'animal', 'llama')).toBe(false); // 1500
+    g.score = 600;
+    expect(G.buy(g, 'animal', 'llama')).toBe(true);
+    expect(G.bank(g)).toBe(100);
+    expect(G.buy(g, 'animal', 'llama')).toBe(false); // already have it
+    expect(G.wear(g, 'animal', 'cow')).toBe(false); // don't own it
+    expect(G.wear(g, 'animal', 'llama')).toBe(true);
+    const s = G.toSave(g);
+    expect(s.bank).toBe(100);
+    expect(s.wear.animal).toBe('llama');
+    // comes back next time
+    const again = G.newGame(seeded(1), s);
+    expect(again.wear.animal).toBe('llama');
+    // can't wear what you don't own, even if the save says so
+    expect(G.wearFrom({ wear: { animal: 'cow', hat: 'crown' } })).toEqual({ animal: 'goat', power: 'none', hat: 'none', glasses: 'none', cape: 'none' });
+  });
+
+  it('the jetpack flies, the balloon floats down', () => {
+    const fly = (power) => {
+      const g = G.newGame(seeded(1), { owned: [`power:${power}`], wear: { power } });
+      g.goat.x = 10; g.goat.z = -2;
+      run(g, idle, 0.3);
+      let hi = 0; let fallSpeed = 0;
+      for (let i = 0; i < 90; i++) { G.step(g, { jump: true }, 1 / 30); hi = Math.max(hi, g.goat.y); fallSpeed = Math.min(fallSpeed, g.goat.vy); }
+      return { hi, fallSpeed };
+    };
+    const plain = fly('none');
+    expect(fly('jetpack').hi).toBeGreaterThan(plain.hi * 2);
+    expect(fly('balloon').fallSpeed).toBeGreaterThan(-3);
+    expect(plain.fallSpeed).toBeLessThan(-6);
+  });
+
+  it('cows bonk harder, cats triple jump, pigs roll through things', () => {
+    const push = (animal) => {
+      const g = G.newGame(seeded(1), { owned: [`animal:${animal}`], wear: { animal } });
+      const s = g.stuff.find((x) => x.kind === 'barrel');
+      g.goat.x = s.x; g.goat.z = s.z + 1.3; g.goat.yaw = Math.PI;
+      G.step(g, { butt: true }, 1 / 30);
+      return Math.hypot(s.vx, s.vz);
+    };
+    expect(push('cow')).toBeGreaterThan(push('goat') * 1.4);
+    const cat = G.newGame(seeded(1), { owned: ['animal:cat'], wear: { animal: 'cat' } });
+    run(cat, idle, 0.3);
+    run(cat, (i) => ({ jump: i % 8 < 2 }), 1.2);
+    expect(cat.stats.flips).toBe(2);
+    const pig = G.newGame(seeded(1), { owned: ['animal:pig'], wear: { animal: 'pig' } });
+    pig.goat.x = 0; pig.goat.z = 12; // roll toward the ball at (6, 6)
+    run(pig, toward(pig, 6.5, 5.5, { sprint: true }), 2);
+    expect(pig.stats.knocks).toBeGreaterThan(0);
+  });
+});
