@@ -183,10 +183,13 @@ export function wearFrom(save = {}) {
   return { animal: pick('animal', 'goat'), power: pick('power', 'none'), hat: pick('hat', 'none'), glasses: pick('glasses', 'none'), cape: pick('cape', 'none') };
 }
 
+export const makeGoat = (id = 'me') => ({ id, x: 0, y: 0.6, z: 10, vx: 0, vy: 0, vz: 0, r: 0.6, m: 2, yaw: Math.PI, onGround: true, jumps: 0, flip: 0, buttT: 0, butting: 0, tongue: null, groundT: 0, fuel: JET_FUEL, jetting: false, gliding: false, rolling: false, skating: false });
+
 export function newGame(rnd = Math.random, save = {}) {
   const g = {
     rnd, t: 0, score: 0, combo: 0, comboT: 0, mult: 1, pops: [],
-    goat: { x: 0, y: 0.6, z: 10, vx: 0, vy: 0, vz: 0, r: 0.6, m: 2, yaw: Math.PI, onGround: true, jumps: 0, flip: 0, buttT: 0, butting: 0, tongue: null, groundT: 0, fuel: JET_FUEL, jetting: false, gliding: false, rolling: false },
+    goats: [makeGoat()],
+    get goat() { return this.goats[0]; },
     stuff: [], people: [], nextId: 1,
     stats: { knocks: 0, flops: 0, bestCombo: 1, bounces: 0, truckLicks: 0, splashes: 0, flips: 0, drags: 0, towerTop: 0, mayorBonks: 0, ballInFountain: 0, roofs: 0, spaceTrips: 0, floats: 0, alienFlops: 0, fridgeLicks: 0 },
     roofsSeen: new Set(),
@@ -210,6 +213,8 @@ function applyAnimal(g) {
   g.goat.r = A.r; g.goat.y += Math.max(0, dr);
 }
 
+export const startOffset = (i, n) => (n > 1 ? (i - (n - 1) / 2) * 3 : 0);
+
 // set up a place: its stuff and its people (or aliens)
 export function enterZone(g, id) {
   const Z = ZONES[id];
@@ -228,8 +233,9 @@ export function enterZone(g, id) {
     };
   });
   for (const p of g.people) pickTarget(g, p);
-  const gt = g.goat;
-  gt.x = Z.start.x; gt.z = Z.start.z; gt.y = gt.r + 0.1; gt.vx = gt.vy = gt.vz = 0; gt.yaw = Z.start.yaw; gt.tongue = null;
+  g.goats.forEach((gt, i) => {
+    gt.x = Z.start.x + startOffset(i, g.goats.length); gt.z = Z.start.z; gt.y = gt.r + 0.1; gt.vx = gt.vy = gt.vz = 0; gt.yaw = Z.start.yaw; gt.tongue = null;
+  });
   g.inFountain = false; g.launch = 0;
 }
 
@@ -356,11 +362,11 @@ const gravityAt = (g, o) => (inZeroG(g, o) ? -0.6 : g.Z.gravity);
 export const BUTT_RANGE = 2.1;
 export const LICK_RANGE = 2.6;
 
-function headbutt(g) {
-  const gt = g.goat;
-  const sup = g.wear.power === 'superbonk';
-  const power = ANIMALS[g.wear.animal].bonk * (sup ? 1.9 : 1);
-  const range = BUTT_RANGE * (sup ? 1.8 : 1) * (ANIMALS[g.wear.animal].r / 0.6);
+function headbutt(g, gt = g.goat) {
+  const W = gt.wear || g.wear;
+  const sup = W.power === 'superbonk';
+  const power = ANIMALS[W.animal].bonk * (sup ? 1.9 : 1);
+  const range = BUTT_RANGE * (sup ? 1.8 : 1) * (ANIMALS[W.animal].r / 0.6);
   gt.buttT = sup ? 0.8 : 0.55; gt.butting = 0.25;
   if (sup) g.pops.push({ text: '💫', x: gt.x, y: gt.y + 0.5, z: gt.z, t: 0.6 });
   const fx = Math.sin(gt.yaw); const fz = Math.cos(gt.yaw);
@@ -380,8 +386,7 @@ function headbutt(g) {
   for (const p of g.people) if (!p.held && hit(p)) flop(g, p, fx * 11 * power, 8 * Math.min(1.5, power), fz * 11 * power);
 }
 
-function grab(g) {
-  const gt = g.goat;
+function grab(g, gt = g.goat) {
   const fx = Math.sin(gt.yaw); const fz = Math.cos(gt.yaw);
   const mx = gt.x + fx * 1; const mz = gt.z + fz * 1;
   // the ice cream truck tastes great
@@ -390,7 +395,7 @@ function grab(g) {
       gt.lickedTruck = true; g.stats[tasty.lickable] += 1; chaos(g, 30, 'YUM', tasty.x, tasty.h, tasty.z);
     }
   }
-  let best = null; let bd = ANIMALS[g.wear.animal].lick;
+  let best = null; let bd = ANIMALS[(gt.wear || g.wear).animal].lick;
   for (const o of [...g.stuff, ...g.people]) {
     const d = Math.hypot(o.x - mx, o.y - (gt.y + 0.3), o.z - mz);
     if (d < bd) { bd = d; best = o; }
@@ -405,8 +410,7 @@ function grab(g) {
   } else knock(g, best);
 }
 
-function release(g) {
-  const gt = g.goat;
+function release(g, gt = g.goat) {
   const o = [...g.stuff, ...g.people].find((x) => x.id === gt.tongue);
   gt.tongue = null;
   if (!o) return;
@@ -505,7 +509,7 @@ function sub(g, inp, dt) {
   if (inZeroG(g, gt)) { const f = 1 - 0.8 * dt; gt.vy *= f; }
   // the rocket pad: stand on it to blast off
   const pad = PADS[g.zone];
-  if (Math.hypot(gt.x - pad.x, gt.z - pad.z) < pad.r && gt.y < 1.5) {
+  if (g.local) { /* in a live game the host decides when the rocket goes */ } else if (Math.hypot(gt.x - pad.x, gt.z - pad.z) < pad.r && gt.y < 1.5) {
     g.launch += dt;
     if (g.launch >= LAUNCH_TIME) {
       enterZone(g, pad.to);
@@ -516,15 +520,20 @@ function sub(g, inp, dt) {
     }
   } else g.launch = 0;
   if (nowIn) { gt.vx *= 1 - 2 * dt; gt.vz *= 1 - 2 * dt; }
+  worldStep(g, dt);
+}
 
-  // the tongue holds something
-  const held = gt.tongue && [...g.stuff, ...g.people].find((o) => o.id === gt.tongue);
-  if (held) {
+// Everything but the goats' own walking: stuff, people, tongues, bumps.
+function worldStep(g, dt) {
+  // tongues hold things
+  for (const gt of g.goats) {
+    const held = gt.tongue && [...g.stuff, ...g.people].find((o) => o.id === gt.tongue);
+    if (!held) continue;
     const hx = gt.x + Math.sin(gt.yaw) * 1.6; const hz = gt.z + Math.cos(gt.yaw) * 1.6; const hy = gt.y + 0.6;
     held.vx += ((hx - held.x) * 60 - held.vx * 10) * dt;
     held.vy += ((hy - held.y) * 60 - held.vy * 10) * dt - gravityAt(g, held) * dt;
     held.vz += ((hz - held.z) * 60 - held.vz * 10) * dt;
-    if (Math.hypot(hx - held.x, hy - held.y, hz - held.z) > 6) release(g);
+    if (Math.hypot(hx - held.x, hy - held.y, hz - held.z) > 6) release(g, gt);
   }
 
   // stuff
@@ -569,11 +578,13 @@ function sub(g, inp, dt) {
   }
 
   // bumping into each other: fast stuff flops people
-  const plow = gt.rolling || gt.skating;
-  for (const s of g.stuff) {
-    const sp = bump(gt, s);
-    if (plow && sp > 1) { s.vy += 5; s.spin = 12; }
-    if ((sp > 6 || (plow && sp > 1)) && !s.held) knock(g, s);
+  for (const gt of g.goats) {
+    const plow = gt.rolling || gt.skating;
+    for (const s of g.stuff) {
+      const sp = bump(gt, s);
+      if (plow && sp > 1) { s.vy += 5; s.spin = 12; }
+      if ((sp > 6 || (plow && sp > 1)) && !s.held) knock(g, s);
+    }
   }
   for (let i = 0; i < g.stuff.length; i++) for (let j = i + 1; j < g.stuff.length; j++) {
     const a = g.stuff[i]; const b = g.stuff[j];
@@ -582,8 +593,11 @@ function sub(g, inp, dt) {
     if (sp > 5) { if (!a.held) knock(g, a); if (!b.held) knock(g, b); }
   }
   for (const p of g.people) {
-    const r = bump(gt, p);
-    if ((r > 8 || (plow && r > 1)) && p.state === 'walk') flop(g, p, gt.vx * 0.8, 6, gt.vz * 0.8);
+    for (const gt of g.goats) {
+      const plow = gt.rolling || gt.skating;
+      const r = bump(gt, p);
+      if ((r > 8 || (plow && r > 1)) && p.state === 'walk') flop(g, p, gt.vx * 0.8, 6, gt.vz * 0.8);
+    }
     for (const s of g.stuff) {
       if (Math.abs(p.x - s.x) > 1.5 || Math.abs(p.z - s.z) > 1.5 || s.held) continue;
       const hit = bump(p, s);
@@ -594,6 +608,72 @@ function sub(g, inp, dt) {
   // combo runs out
   g.comboT -= dt;
   if (g.comboT <= 0) { g.combo = 0; g.mult = 1; }
+}
+
+// ---------------- live: two goats ----------------
+// The host's device runs the town; each kid's goat moves on their own device
+// and sends where it is plus what it did (bonk count, lick held, flip count).
+export function newLiveGame(ids, rnd = Math.random) {
+  const g = newGame(rnd, {});
+  g.live = true;
+  g.goats = ids.map((id) => ({ ...makeGoat(id), wear: wearFrom({}), acts: { butt: 0, flips: 0 } }));
+  enterZone(g, 'town');
+  return g;
+}
+const finite = (v, d = 0) => (Number.isFinite(v) ? v : d);
+export function hostStep(g, inputs, dt) {
+  g.t += dt;
+  for (const gt of g.goats) {
+    const inp = inputs[gt.id];
+    if (!inp || inp.zone !== g.zoneChanged) continue; // still arriving from the last trip
+    // where the goat is (no teleporting), and how it's dressed
+    const nx = finite(inp.x, gt.x); const ny = finite(inp.y, gt.y); const nz = finite(inp.z, gt.z);
+    const d = Math.hypot(nx - gt.x, ny - gt.y, nz - gt.z);
+    const k = d > 15 ? 15 / d : 1; // catch up, but no teleporting
+    gt.x += (nx - gt.x) * k; gt.y = Math.max(0.3, gt.y + (ny - gt.y) * k); gt.z += (nz - gt.z) * k;
+    gt.vx = finite(inp.vx); gt.vy = finite(inp.vy); gt.vz = finite(inp.vz); gt.yaw = finite(inp.yaw, gt.yaw);
+    gt.flip = finite(inp.flip); gt.rolling = !!inp.rolling; gt.skating = !!inp.skating; gt.jetting = !!inp.jetting; gt.onGround = !!inp.onGround;
+    if (inp.wear) gt.wear = wearFrom({ wear: inp.wear, owned: Object.entries(inp.wear).map(([kk, v]) => `${kk}:${v}`) });
+    if (ANIMALS[gt.wear.animal]) { gt.r = ANIMALS[gt.wear.animal].r; gt.m = ANIMALS[gt.wear.animal].m; }
+    // what it did
+    const butts = finite(inp.butt);
+    if (butts > gt.acts.butt) headbutt(g, gt);
+    gt.acts.butt = butts;
+    const flips = finite(inp.flips);
+    if (flips > gt.acts.flips) chaos(g, 25, 'FLIP', gt.x, gt.y, gt.z);
+    gt.acts.flips = flips;
+    if (inp.lick && !gt.tongue && !gt.lickHeld) grab(g, gt);
+    if (!inp.lick && gt.tongue) release(g, gt);
+    if (!inp.lick) gt.lickedTruck = false;
+    gt.lickHeld = !!inp.lick;
+    gt.butting = Math.max(0, gt.butting - dt);
+  }
+  // the rocket takes everyone
+  const pad = PADS[g.zone];
+  if (g.goats.some((gt) => Math.hypot(gt.x - pad.x, gt.z - pad.z) < pad.r && gt.y < 1.5)) {
+    g.launch += dt;
+    if (g.launch >= LAUNCH_TIME) {
+      enterZone(g, pad.to);
+      g.zoneChanged += 1;
+      bonus(g, 50, pad.to === 'space' ? '🚀 TO SPACE' : '🌎 BACK HOME');
+    }
+  } else g.launch = 0;
+  const n = Math.max(1, Math.ceil(dt / STEP));
+  for (let i = 0; i < n; i++) worldStep(g, dt / n);
+  for (const p of g.pops) { p.t -= dt; p.y += dt * 1.2; }
+  g.pops = g.pops.filter((p) => p.t > 0);
+}
+// On a kid's own device: just their goat, walking around (no stuff or people).
+export function newLocalGoat(save, rnd = Math.random) {
+  const g = newGame(rnd, save);
+  g.local = true;
+  g.stuff = []; g.people = [];
+  return g;
+}
+export function localZone(g, zone, seat, seats) {
+  enterZone(g, zone);
+  g.stuff = []; g.people = [];
+  g.goat.x += startOffset(seat, seats);
 }
 
 // What gets saved for the kid
