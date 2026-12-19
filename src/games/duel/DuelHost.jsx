@@ -125,7 +125,7 @@ export default function DuelHost({ gameId, room: roomId, friend, mode, kid, hous
 
       {state && state.seats?.includes(kid.id) && (
         <div className="duel-stage">
-          <mod.View state={state} me={kid.id} names={names} send={send} kid={kid} />
+          <mod.View state={state} me={kid.id} names={names} send={send} kid={kid} household={household} />
         </div>
       )}
       {state && !state.seats?.includes(kid.id) && <div className="panel duel-card"><h2>This match is full</h2><button onClick={onExit}>Back</button></div>}

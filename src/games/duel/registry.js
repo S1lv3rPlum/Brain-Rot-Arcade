@@ -7,6 +7,8 @@ import { decode as turfDecode } from './turf.js';
 import { percent } from '../turf-rizz/engine.js';
 import { RACES, makeRace } from './race.jsx';
 import * as ohio from './ohio.js';
+import * as goat from './goat.js';
+import GoatLiveView from './GoatLiveView.jsx';
 import OhioCoopView from './OhioCoopView.jsx';
 
 export const DUELS = {
@@ -43,6 +45,13 @@ DUELS['ohio-survivors'] = {
   ...ohio,
   View: OhioCoopView,
   modes: [{ id: 'team', label: 'Team up with a friend', emoji: '🤝' }],
+};
+
+// Goat Town: two goats, one town
+DUELS['goat-town'] = {
+  ...goat,
+  View: GoatLiveView,
+  modes: [{ id: 'team', label: 'Goat around with a friend', emoji: '🐐' }],
 };
 
 // Race mode: same puzzle on both devices, live scores.
