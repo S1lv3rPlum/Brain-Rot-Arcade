@@ -42,6 +42,7 @@ const ISpy = lazy(() => import('./i-spy/ISpy.jsx'));
 const OhioSurvivors = lazy(() => import('./ohio-survivors/OhioSurvivors.jsx'));
 const KittyDollhouse = lazy(() => import('./kitty-dollhouse/KittyDollhouse.jsx'));
 const FanumFarm = lazy(() => import('./fanum-farm/FanumFarm.jsx'));
+const GoatTown = lazy(() => import('./goat-town/GoatTown.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -81,6 +82,7 @@ const GAME_COMPONENTS = {
   'ohio-survivors': OhioSurvivors,
   'kitty-dollhouse': KittyDollhouse,
   'fanum-farm': FanumFarm,
+  'goat-town': GoatTown,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];

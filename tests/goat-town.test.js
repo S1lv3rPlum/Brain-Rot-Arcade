@@ -1,0 +1,135 @@
+import { describe, it, expect } from 'vitest';
+import * as G from '../src/games/goat-town/engine.js';
+
+const seeded = (s) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+const run = (g, inp, secs) => { for (let i = 0; i < secs * 30; i++) G.step(g, typeof inp === 'function' ? inp(i) : inp, 1 / 30); };
+const idle = {};
+// walk the goat toward a spot
+const toward = (g, x, z, extra = {}) => () => { const dx = x - g.goat.x; const dz = z - g.goat.z; const d = Math.hypot(dx, dz) || 1; return d < 0.3 ? { ...extra } : { mx: dx / d, mz: dz / d, ...extra }; };
+
+describe('Goat Town', () => {
+  it('the goat stands on the ground and walks', () => {
+    const g = G.newGame(seeded(1));
+    run(g, idle, 1);
+    expect(g.goat.y).toBeCloseTo(0.6, 1);
+    expect(g.goat.onGround).toBe(true);
+    const z0 = g.goat.z;
+    run(g, { mz: 1 }, 1);
+    expect(g.goat.z - z0).toBeGreaterThan(4);
+  });
+
+  it("can't walk through buildings, but can stand on them", () => {
+    const g = G.newGame(seeded(1));
+    g.goat.x = -24; g.goat.z = -10;
+    run(g, { mz: -1 }, 4);
+    expect(g.goat.z).toBeGreaterThan(-19 - 0.1); // house1 front wall is at z=-19
+    g.goat.x = -24; g.goat.z = -24; g.goat.y = 9; g.goat.vy = 0;
+    run(g, idle, 1);
+    expect(g.goat.y).toBeCloseTo(6.6, 1);
+    expect(g.stats.roofs).toBe(1);
+  });
+
+  it('jumping twice does a flip for points', () => {
+    const g = G.newGame(seeded(1));
+    run(g, idle, 0.5);
+    run(g, (i) => ({ jump: i < 3 || (i > 12 && i < 15) }), 2);
+    expect(g.stats.flips).toBe(1);
+    expect(g.score).toBeGreaterThan(0);
+  });
+
+  it('headbutting sends stuff flying and builds a combo', () => {
+    const g = G.newGame(seeded(1));
+    // stand by the barrels and butt them
+    g.goat.x = 20.6; g.goat.z = -8.5; g.goat.yaw = Math.PI;
+    run(g, idle, 0.5);
+    run(g, (i) => ({ butt: i % 20 === 0 }), 2);
+    expect(g.stats.knocks).toBeGreaterThanOrEqual(2);
+    const barrels = g.stuff.filter((s) => s.kind === 'barrel' && Math.hypot(s.x - 20.6, s.z + 10.5) < 3 || s.restT < 9);
+    expect(barrels.some((b) => Math.hypot(b.x - 20.6, b.z + 10.5) > 1.5)).toBe(true);
+  });
+
+  it('people flop like noodles, then get back up', () => {
+    const g = G.newGame(seeded(2));
+    const p = g.people[1];
+    p.x = 0; p.z = 3; p.tx = 0; p.tz = 3;
+    g.goat.x = 0; g.goat.z = 1.5; g.goat.yaw = 0;
+    G.step(g, { butt: true }, 1 / 30);
+    expect(p.state).toBe('flop');
+    expect(p.say).toBeTruthy();
+    expect(g.stats.flops).toBe(1);
+    run(g, idle, 4);
+    expect(p.state).toBe('walk');
+  });
+
+  it('the tongue grabs and drags a person, then lets go', () => {
+    const g = G.newGame(seeded(3));
+    const p = g.people[2];
+    p.x = 0; p.z = 12; p.tx = 0; p.tz = 12;
+    g.goat.x = 0; g.goat.z = 10.5; g.goat.yaw = 0;
+    G.step(g, { lick: true }, 1 / 30);
+    expect(g.goat.tongue).toBe(p.id);
+    run(g, { lick: true, mx: 1 }, 1.5);
+    expect(p.x).toBeGreaterThan(4);
+    expect(g.stats.drags).toBe(1);
+    G.step(g, {}, 1 / 30);
+    expect(g.goat.tongue).toBe(null);
+    expect(p.held).toBe(false);
+  });
+
+  it('trampolines launch the goat high enough for the water tower', () => {
+    const g = G.newGame(seeded(1));
+    const t = G.TRAMPOLINES[0];
+    g.goat.x = t.x; g.goat.z = t.z; g.goat.y = 2; g.goat.vy = -1;
+    let top = 0;
+    for (let i = 0; i < 60; i++) { G.step(g, { jump: i > 30 && i < 33 }, 1 / 30); top = Math.max(top, g.goat.y); }
+    expect(g.stats.bounces).toBeGreaterThan(0);
+    expect(top).toBeGreaterThan(14.6);
+  });
+
+  it('can climb the crate stairs to the shop roof', () => {
+    const g = G.newGame(seeded(1));
+    g.goat.x = 18; g.goat.z = 34; g.goat.yaw = Math.PI;
+    run(g, idle, 0.3);
+    const steps = [[18, 31], [18, 29], [18, 27], [18.6, 25], [24, 24]];
+    for (const [x, z] of steps) {
+      run(g, (i) => ({ ...toward(g, x, z)(), jump: i % 20 < 2 }), 1.6);
+    }
+    expect(g.goat.y).toBeGreaterThan(7);
+    expect(g.roofsSeen.has('shop')).toBe(true);
+  });
+
+  it('licking the ice cream truck, splashing, and golden goats', () => {
+    const g = G.newGame(seeded(1));
+    g.goat.x = 10; g.goat.z = 7.5; g.goat.yaw = 0;
+    G.step(g, { lick: true }, 1 / 30);
+    expect(g.stats.truckLicks).toBe(1);
+    g.goat.x = 0.5; g.goat.z = 0.5; g.goat.y = 0.6;
+    run(g, idle, 0.3);
+    expect(g.stats.splashes).toBe(1);
+    expect(g.newFound).toContain('g-fountain');
+    expect(g.newDone).toEqual(expect.arrayContaining(['truck', 'splash']));
+  });
+
+  it('missions and golden goats only pay once, ever', () => {
+    const g = G.newGame(seeded(1), { found: ['g-fountain'], missions: ['splash'] });
+    g.goat.x = 0.5; g.goat.z = 0.5;
+    run(g, idle, 0.3);
+    expect(g.newFound).toEqual([]);
+    expect(g.newDone).toEqual([]);
+    const s = G.toSave(g, { best: 50 });
+    expect(s.found).toContain('g-fountain');
+    expect(s.best).toBe(50);
+  });
+
+  it('a long wild session stays sane', () => {
+    const g = G.newGame(seeded(7));
+    const r = seeded(9);
+    run(g, () => ({ mx: r() * 2 - 1, mz: r() * 2 - 1, jump: r() < 0.05, butt: r() < 0.05, lick: r() < 0.5, sprint: r() < 0.3 }), 120);
+    for (const o of [g.goat, ...g.stuff, ...g.people]) {
+      expect(Number.isFinite(o.x + o.y + o.z)).toBe(true);
+      expect(Math.abs(o.x)).toBeLessThan(G.HALF + 3);
+      expect(o.y).toBeGreaterThan(0);
+    }
+    expect(G.points(g)).toBeLessThanOrEqual(G.MAX_POINTS);
+  });
+});

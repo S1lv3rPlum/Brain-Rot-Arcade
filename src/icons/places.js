@@ -153,6 +153,15 @@ export const PLACE_ICONS = {
     <rect x="12" y="28" width="40" height="30" fill="#ff9fc8" ${OUT}/>
     <path d="M32 28v30M12 43h40" ${OUT}/>
     <circle cx="22" cy="51" r="4" fill="#c98a4a" ${OUT}/><circle cx="42" cy="36" r="4" fill="#fff6ea" ${OUT}/>`,
+  'goat-town': `
+    <path d="M6 58h52" stroke="#3a8a3a" stroke-width="4"/>
+    <rect x="14" y="26" width="30" height="20" rx="6" fill="#f4f0e6" ${OUT}/>
+    <path d="M18 46v12M26 46v12M34 46v12M40 46v12" stroke="#1b1622" stroke-width="4" stroke-linecap="round"/>
+    <rect x="38" y="16" width="16" height="16" rx="4" fill="#f4f0e6" ${OUT}/>
+    <path d="M42 16l-4-8M50 16l4-8" stroke="#8a7a60" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="44" cy="22" r="2.4" fill="#1b1622"/><circle cx="50" cy="22" r="2.4" fill="#1b1622"/>
+    <path d="M46 32l-1 6 3-3z" fill="#d8d0c0" ${OUT}/>
+    <path d="M14 22c6-6 24-6 30 0" fill="#f0d060" ${OUT}/>`,
   'fanum-farm': `
     <path d="M6 58h52" stroke="#3a8a3a" stroke-width="4"/>
     <path d="M10 30 L26 18 L42 30 V58 H10 Z" fill="#e8402f" ${OUT}/>
