@@ -588,3 +588,22 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .ff-visit-tip { text-align: center; margin: 4px 0 8px; font-weight: 700; }
 .ff-friend { display: flex; align-items: center; gap: 10px; background: #fff; color: #2d3a1a; box-shadow: 0 4px 0 #d8c890; text-align: left; }
 .ff-friend b { flex: 1; }
+/* Goat Town */
+.gt { position: relative; width: 100%; height: 100%; min-height: 100dvh; overflow: hidden; touch-action: none; user-select: none; }
+.gt canvas { display: block; }
+.gt-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.gt-say, .gt-pop { position: absolute; left: 0; top: 0; display: none; white-space: nowrap; font-family: 'Lilita One', sans-serif; }
+.gt-say { background: #fff; color: #1b1622; padding: 4px 10px; border-radius: 14px; font-size: 15px; box-shadow: 0 2px 0 rgba(0,0,0,.2); }
+.gt-pop { color: #fff; font-size: 18px; text-shadow: 0 2px 0 #1b1622, 0 0 6px #1b1622; }
+.gt-pop.big { color: #ffd23d; font-size: 24px; }
+.gt-hud { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 80px; right: 10px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.gt-hud .pill { background: rgba(27,22,34,.75); color: #fff; }
+.gt-combo { background: #ff5c8a !important; animation: ff-bounce .3s ease-in-out infinite alternate; }
+.gt-btns { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, 78px); gap: 10px; }
+.gt-btn { width: 78px; height: 78px; min-height: 0; padding: 0; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 28px; line-height: 1; touch-action: none; }
+.gt-btn small { font-size: 12px; margin-top: 2px; }
+.gt-btn.butt { background: #ff5c5c; }
+.gt-btn.lick { background: #ff7ad8; }
+.gt-btn.jump { background: #3cb4ff; }
+.gt-btn.run { background: rgba(27,22,34,.6); }
+.gt-btn.run.on { background: #3cbf6a; }
