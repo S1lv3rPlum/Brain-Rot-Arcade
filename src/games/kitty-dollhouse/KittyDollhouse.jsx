@@ -8,6 +8,10 @@ import {
   fromSave, toSave, step, goTo, goToRoom, arrived, girlRoom, petCat, grant, findSneaky, adopt, adoptCost, moveCatTo, roomMid,
 } from './house.js';
 import { CatArt, GirlArt } from './Art.jsx';
+import {
+  WALLPAPERS, FLOORS, FURNITURE, CAT_STUFF, ITEMS, HAIR, DRESSES, SHOES, GIRL_ACC, CAT_ACC, MAX_ITEMS,
+  owns, setWall, setFloor, addItem, moveItem, removeItem, dressGirl, dressCat,
+} from './decor.js';
 import { ACTIVITY_FOR } from './MoreActivities.jsx';
 
 const top = (f) => FLOOR_Y[f] - ROOM_H;
@@ -35,6 +39,51 @@ function Furniture({ id }) {
     case 'garden': return (<g><E e="🌳" x={r.x0 + 30} y={fy - 10} s={70} /><E e="🌷" x={r.x0 + 110} y={fy - 8} s={28} /><E e="🌻" x={r.x0 + 150} y={fy - 8} s={34} /><E e="🌼" x={r.x1 - 140} y={fy - 8} s={26} /><E e="🪴" x={r.x1 - 90} y={fy - 8} s={30} /><E e="🦋" x={r.x1 - 40} y={top(r.floor) + 60} s={24} /><E e="☀️" x={r.x1 - 30} y={top(r.floor) + 30} s={30} /></g>);
     default: return null;
   }
+}
+
+// wallpaper patterns (one <pattern> each) and floors
+function WallPatterns() {
+  return Object.entries(WALLPAPERS).map(([id, w]) => (
+    <pattern key={id} id={`kd-wp-${id}`} width="24" height="24" patternUnits="userSpaceOnUse">
+      <rect width="24" height="24" fill={w.base} />
+      {w.pattern === 'dots' && <circle cx="12" cy="12" r="3.5" fill={w.ink} />}
+      {w.pattern === 'stripes' && <rect width="10" height="24" fill={w.ink} opacity="0.7" />}
+      {w.pattern === 'checks' && <><rect width="12" height="12" fill={w.ink} /><rect x="12" y="12" width="12" height="12" fill={w.ink} /></>}
+      {w.pattern === 'hearts' && <path d="M12 17 L6 11 Q4 7 8 6 Q11 6 12 9 Q13 6 16 6 Q20 7 18 11 Z" fill={w.ink} />}
+      {w.pattern === 'stars' && <path d="M12 5 l2 4.5 5 .5 -3.8 3.3 1.2 4.9 -4.4 -2.6 -4.4 2.6 1.2 -4.9 -3.8 -3.3 5 -.5 Z" fill={w.ink} />}
+      {w.pattern === 'flowers' && <g transform="translate(12 12)">{[0, 72, 144, 216, 288].map((a) => <circle key={a} cx={Math.cos((a * Math.PI) / 180) * 4} cy={Math.sin((a * Math.PI) / 180) * 4} r="3" fill={w.ink} />)}<circle r="2.2" fill="#ffd23d" /></g>}
+    </pattern>
+  ));
+}
+function FloorStrip({ r, floorId }) {
+  const F = FLOORS[floorId];
+  const y = FLOOR_Y[r.floor] - 10;
+  if (!F) return <rect x={r.x0} y={y} width={r.x1 - r.x0} height={12} fill={r.floorC} />;
+  const n = Math.ceil((r.x1 - r.x0) / 16);
+  return (
+    <g>
+      <rect x={r.x0} y={y} width={r.x1 - r.x0} height={12} fill={F.color} />
+      {floorId === 'checker' && Array.from({ length: n }, (_, i) => i % 2 === 0 && <rect key={i} x={r.x0 + i * 16} y={y} width={16} height={12} fill={F.line} />)}
+      {floorId === 'rainbow' && ['#ff5c5c', '#ffb02e', '#ffd23d', '#3cbf6a', '#3cb4ff', '#8a4fe0'].map((c, i) => <rect key={c} x={r.x0} y={y + i * 2} width={r.x1 - r.x0} height={2} fill={c} />)}
+      {['wood', 'darkwood', 'tiles', 'grass'].includes(floorId) && Array.from({ length: n }, (_, i) => <line key={i} x1={r.x0 + i * 16} y1={y} x2={r.x0 + i * 16} y2={y + 12} stroke={F.line} strokeWidth="1.5" />)}
+    </g>
+  );
+}
+// one placed thing
+export function DecorItem({ it, selected, onDown }) {
+  const I = ITEMS[it.k];
+  const h = I.size;
+  let art;
+  if (I.draw === 'cushion') art = <ellipse cx={it.x} cy={it.y - 7} rx={h / 2} ry={8} fill="#b08aff" stroke="#6a4ab0" strokeWidth="2" />;
+  else if (I.draw === 'post') art = <g><rect x={it.x - 6} y={it.y - h} width={12} height={h} fill="#e8c48a" stroke="#a0622e" strokeWidth="2" />{[0.2, 0.45, 0.7].map((f) => <line key={f} x1={it.x - 6} x2={it.x + 6} y1={it.y - h * f} y2={it.y - h * f + 4} stroke="#a0622e" strokeWidth="2" />)}<rect x={it.x - 14} y={it.y - 4} width={28} height={6} rx="2" fill="#a0622e" /></g>;
+  else if (I.draw === 'tree') art = <g><rect x={it.x - 4} y={it.y - h} width={8} height={h} fill="#e8c48a" stroke="#a0622e" strokeWidth="2" /><rect x={it.x - 22} y={it.y - h * 0.55} width={30} height={6} rx="3" fill="#c98fb5" stroke="#8a4a7a" strokeWidth="2" /><rect x={it.x - 8} y={it.y - h - 4} width={32} height={7} rx="3" fill="#c98fb5" stroke="#8a4a7a" strokeWidth="2" /><rect x={it.x - 18} y={it.y - 5} width={36} height={6} rx="2" fill="#a0622e" /></g>;
+  else art = <text x={it.x} y={it.y} textAnchor="middle" fontSize={h}>{I.emoji}</text>;
+  return (
+    <g onPointerDown={onDown} style={onDown ? { cursor: 'grab' } : { pointerEvents: 'none' }}>
+      {selected && <rect x={it.x - h / 2 - 4} y={it.y - h - 6} width={h + 8} height={h + 10} rx="6" fill="none" stroke="#8a4fe0" strokeWidth="2.5" strokeDasharray="5 4" />}
+      {art}
+    </g>
+  );
 }
 
 const SNEAKY_HIDE = { cupboard: '🗄️', pot: '🍲', box: '📦', tire: '🛞', basket: '🧺', easel: '🖼️', drum: '🥁', speaker: '🔊', tub: '🛁', towels: '🧺', pillow: '🛏️', closet: '🚪', bush: '🌳', flowerpot: '🪴', 'watering can': '🪣' };
@@ -128,6 +177,8 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
         <span className="pill">🐱 {m.cats.length}</span>
         <button className="small secondary" aria-label="How to play" onClick={() => setPanel('help')}>❓</button>
         <button className="small" onClick={() => setPanel('adopt')}>🐾 Adopt</button>
+        <button className="small" onClick={() => setPanel('decorate')}>🎨 Decorate</button>
+        <button className="small" onClick={() => setPanel('dress')}>👗 Dress up</button>
         <button className="small secondary" onClick={leave}>Done</button>
       </div>
       <div className="kd-wishes">
@@ -138,6 +189,7 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
       <svg ref={svg} className="kd-house" viewBox={`0 0 ${W} ${H}`} onPointerDown={tapHouse} role="img" aria-label="The dollhouse">
         <defs>
           <linearGradient id="kd-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#bfe9ff" /><stop offset="1" stopColor="#ffe3f4" /></linearGradient>
+          <WallPatterns />
         </defs>
         <rect width={W} height={H} fill="url(#kd-sky)" />
         <rect x="0" y={FLOOR_Y[0] + 8} width={W} height={H} fill="#7ccf4a" />
@@ -146,10 +198,11 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
         <path d={`M4 ${top(3) + 2} Q240 ${top(3) - 30} 476 ${top(3) + 2}`} fill="none" stroke="#c0507a" strokeWidth="6" />
         {Object.entries(ROOMS).map(([id, r]) => (
           <g key={id}>
-            <rect x={r.x0} y={top(r.floor)} width={r.x1 - r.x0} height={ROOM_H} fill={r.wall} />
-            {id !== 'garden' && Array.from({ length: 5 }, (_, i) => <circle key={i} cx={r.x0 + 20 + i * 40} cy={top(r.floor) + 16} r="4" fill="#fff" opacity="0.6" />)}
-            <rect x={r.x0} y={FLOOR_Y[r.floor] - 10} width={r.x1 - r.x0} height={12} fill={r.floorC} />
+            <rect x={r.x0} y={top(r.floor)} width={r.x1 - r.x0} height={ROOM_H} fill={m.decor.rooms[id].wall ? `url(#kd-wp-${m.decor.rooms[id].wall})` : r.wall} />
+            {id !== 'garden' && !m.decor.rooms[id].wall && Array.from({ length: 5 }, (_, i) => <circle key={i} cx={r.x0 + 20 + i * 40} cy={top(r.floor) + 16} r="4" fill="#fff" opacity="0.6" />)}
+            <FloorStrip r={r} floorId={m.decor.rooms[id].floor} />
             <Furniture id={id} />
+            {m.decor.rooms[id].items.map((it, i) => <DecorItem key={i} it={it} />)}
             <text x={r.x0 + 8} y={top(r.floor) + 34} fontSize="13" fontWeight="800" fill="#6a3a5a" style={{ pointerEvents: 'none' }}>{r.name}</text>
           </g>
         ))}
@@ -172,11 +225,16 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
         </g>
         {/* cats */}
         {m.cats.map((c) => {
-          const fy = FLOOR_Y[ROOMS[c.room].floor];
-          const bob = c.happy > 0 ? Math.abs(Math.sin(m.t * 8 + c.id)) * -5 : 0;
+          const there = c.use && Math.abs(c.tx - c.x) <= 1;
+          const perch = there && c.use.kind === 'perch' ? -48 : 0;
+          const fy = FLOOR_Y[ROOMS[c.room].floor] + perch;
+          const playing = there && c.use.kind === 'toy';
+          const napping = there && c.use.kind === 'bed';
+          const bob = c.happy > 0 || playing ? Math.abs(Math.sin(m.t * (playing ? 10 : 8) + c.id)) * -5 : 0;
           return (
             <g key={c.id} onPointerDown={(e) => tapCat(c, e)} style={{ cursor: 'pointer', opacity: c.poof > 0 ? 1 - c.poof * 2 : 1 }}>
-              <CatArt breed={c.breed} mood={c.happy > 0 ? 'happy' : 'idle'} size={52} flip={c.facing < 0} x={c.x - 26} y={fy - 60 + bob} />
+              <CatArt breed={c.breed} acc={c.acc} mood={napping ? 'sleepy' : c.happy > 0 || playing ? 'happy' : 'idle'} size={52} flip={c.facing < 0} x={c.x - 26} y={fy - 60 + bob} />
+              {napping && !c.wish && <text x={c.x + 18} y={fy - 58 - (m.t * 10) % 12} fontSize="14" fontWeight="900" fill="#8a4fe0">z</text>}
               {c.wish && (
                 <g transform={`translate(${c.x + 16} ${fy - 84 + Math.sin(m.t * 4 + c.id) * 3})`}>
                   <ellipse rx="19" ry="16" fill="#fff" stroke="#8a4fe0" strokeWidth="2.5" />
@@ -189,7 +247,7 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
           );
         })}
         {/* the girl */}
-        <GirlArt size={44} walking={gl.walking} facing={gl.facing} t={m.t} x={gl.x - 22} y={gl.y - 82} />
+        <GirlArt size={44} walking={gl.walking} facing={gl.facing} t={m.t} x={gl.x - 22} y={gl.y - 82} outfit={m.decor.girl} />
         {m.floaters.map((f, i) => <text key={i} x={f.x} y={f.y - (1.2 - f.t) * 40} textAnchor="middle" fontSize="18" fontWeight="900" fill="#e0306a" opacity={Math.min(1, f.t * 2)}>{f.text}</text>)}
       </svg>
       {toast && <div className="kd-toast">{toast}</div>}
@@ -205,10 +263,14 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
             <p><i>❤️</i><span>Happy cats give you <b>hearts</b>. Tap a cat with no bubble to pet it.</span></p>
             <p><i>👀</i><span>The <b>Sneaky Kitty</b> hides somewhere in the house. Look for little gray ears peeking out!</span></p>
             <p><i>🐾</i><span>Use hearts to <b>adopt</b> more cats. Tap a room or the elevator to go anywhere.</span></p>
+            <p><i>🎨</i><span><b>Decorate</b> rooms with wallpaper, floors and furniture. Cats nap in their beds and play with toys!</span></p>
+            <p><i>👗</i><span><b>Dress up</b> the girl and your cats.</span></p>
           </div>
           <button onClick={() => { if (!m.seenHelp) { m.seenHelp = true; m.dirty = true; } setPanel(null); }}>Let&apos;s play! 🐱</button>
         </div>
       )}
+      {panel === 'decorate' && <Decorate m={m} onClose={() => setPanel(null)} say={say} />}
+      {panel === 'dress' && <DressUp m={m} onClose={() => setPanel(null)} say={say} />}
       {panel === 'adopt' && (
         <div className="kd-panel">
           <div className="kd-panel-top"><b>Adopt a kitty</b><span className="pill">❤️ {m.hearts}</span><button className="small secondary" onClick={() => setPanel(null)}>✕</button></div>
@@ -248,6 +310,123 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+// ---------------- decorating ----------------
+const ROOM_TABS = [['wall', '🖌️ Walls'], ['floor', '🟫 Floors'], ['furn', '🛋️ Furniture'], ['cat', '🐾 Cat stuff']];
+function Price({ have, cost }) {
+  return <small>{have ? '✓ Yours' : `❤️ ${cost}`}</small>;
+}
+function Decorate({ m, onClose, say }) {
+  const [room, setRoom] = useState(null);
+  const [tab, setTab] = useState('wall');
+  const [sel, setSel] = useState(null);
+  const [, force] = useState(0);
+  const d = m.decor;
+  const svg = useRef();
+  const drag = useRef(null);
+  const redraw = () => force((n) => n + 1);
+  const pay = (ok, cost) => { if (!ok) say(`You need ❤️ ${cost} for that. Make cats happy to earn hearts!`); else sfx.point(); redraw(); };
+  if (!room) {
+    return (
+      <div className="kd-panel">
+        <div className="kd-panel-top"><b>🎨 Pick a room to decorate</b><span className="pill">❤️ {m.hearts}</span><button className="small secondary" onClick={onClose}>✕</button></div>
+        <div className="kd-breeds">
+          {Object.entries(ROOMS).map(([id, r]) => (
+            <button key={id} className="kd-breed" onClick={() => setRoom(id)}>
+              <span style={{ fontSize: 40 }}>{r.emoji}</span><b>{r.name}</b><small>{d.rooms[id].items.length}/{MAX_ITEMS} things</small>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  const r = ROOMS[room];
+  const R = d.rooms[room];
+  const t0 = top(r.floor);
+  const toRoom = (e) => { const pt = svg.current.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.current.getScreenCTM().inverse()); };
+  const list = tab === 'wall' ? WALLPAPERS : tab === 'floor' ? FLOORS : tab === 'furn' ? FURNITURE : CAT_STUFF;
+  return (
+    <div className="kd-panel kd-deco">
+      <div className="kd-panel-top"><button className="small secondary" onClick={() => { setRoom(null); setSel(null); }}>←</button><b>{r.emoji} {r.name}</b><span className="pill">❤️ {m.hearts}</span><button className="small secondary" onClick={onClose}>✕</button></div>
+      <svg ref={svg} className="kd-deco-room" viewBox={`${r.x0} ${t0} ${r.x1 - r.x0} ${ROOM_H + 4}`}
+        onPointerMove={(e) => { if (drag.current == null) return; const p = toRoom(e); moveItem(m, d, room, drag.current, p.x, p.y + ITEMS[R.items[drag.current].k].size / 2); redraw(); }}
+        onPointerUp={() => { drag.current = null; }} onPointerDown={() => setSel(null)}>
+        <defs><WallPatterns /></defs>
+        <rect x={r.x0} y={t0} width={r.x1 - r.x0} height={ROOM_H} fill={R.wall ? `url(#kd-wp-${R.wall})` : r.wall} />
+        <FloorStrip r={r} floorId={R.floor} />
+        <Furniture id={room} />
+        {R.items.map((it, i) => (
+          <DecorItem key={i} it={it} selected={sel === i} onDown={(e) => { e.stopPropagation(); e.currentTarget.ownerSVGElement?.setPointerCapture?.(e.pointerId); setSel(i); drag.current = i; }} />
+        ))}
+      </svg>
+      <div className="kd-deco-bar">
+        {sel != null && R.items[sel]
+          ? <><span>Drag it around! </span><button className="small secondary" onClick={() => { removeItem(m, d, room, sel); setSel(null); redraw(); }}>🗑️ Put away</button></>
+          : <span>{tab === 'furn' || tab === 'cat' ? `Tap a thing to add it (${R.items.length}/${MAX_ITEMS})` : 'Tap one to try it'}</span>}
+      </div>
+      <div className="kd-tabs">{ROOM_TABS.map(([id, name]) => <button key={id} className={tab === id ? '' : 'secondary'} onClick={() => setTab(id)}>{name}</button>)}</div>
+      <div className="kd-shelf">
+        {Object.entries(list).map(([id, it]) => {
+          const shop = tab === 'wall' ? 'wall' : tab === 'floor' ? 'floor' : 'item';
+          const have = owns(d, shop, id);
+          const on = (tab === 'wall' && R.wall === id) || (tab === 'floor' && R.floor === id);
+          return (
+            <button key={id} className={`kd-shelf-item ${on ? 'on' : ''}`} onClick={() => {
+              if (tab === 'wall') pay(setWall(m, d, room, id), it.cost);
+              else if (tab === 'floor') pay(setFloor(m, d, room, id), it.cost);
+              else if (R.items.length >= MAX_ITEMS) say('This room is full! Put something away first.');
+              else { const added = addItem(m, d, room, id); pay(!!added, it.cost); if (added) setSel(R.items.length - 1); }
+            }}>
+              {tab === 'wall' && <svg width="40" height="30"><defs><WallPatterns /></defs><rect width="40" height="30" rx="5" fill={`url(#kd-wp-${id})`} stroke="#c0507a" /></svg>}
+              {tab === 'floor' && <span className="kd-swatch" style={{ background: it.color, borderColor: it.line }} />}
+              {(tab === 'furn' || tab === 'cat') && <span style={{ fontSize: 30 }}>{it.emoji}</span>}
+              <b>{it.name}</b><Price have={have} cost={it.cost} />
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---------------- dressing up ----------------
+const GIRL_PARTS = [['dress', '👗 Clothes', DRESSES], ['hair', '💇‍♀️ Hair', HAIR], ['shoes', '👟 Shoes', SHOES], ['acc', '🎀 Extras', GIRL_ACC]];
+function DressUp({ m, onClose, say }) {
+  const [who, setWho] = useState('girl');
+  const [part, setPart] = useState('dress');
+  const [, force] = useState(0);
+  const d = m.decor;
+  const cat = who !== 'girl' && m.cats.find((c) => c.id === who);
+  const pay = (ok, cost) => { if (!ok) say(`You need ❤️ ${cost} for that. Make cats happy to earn hearts!`); else sfx.point(); force((n) => n + 1); };
+  const shopOf = { dress: 'dress', hair: 'hair', shoes: 'shoes', acc: 'girlAcc' };
+  const [, , list] = GIRL_PARTS.find((p) => p[0] === part);
+  return (
+    <div className="kd-panel kd-deco">
+      <div className="kd-panel-top"><b>👗 Dress up</b><span className="pill">❤️ {m.hearts}</span><button className="small secondary" onClick={onClose}>✕</button></div>
+      <div className="kd-who">
+        <button className={who === 'girl' ? 'on' : ''} onClick={() => setWho('girl')}><svg width="40" height="60" viewBox="0 0 60 110"><GirlArt size={60} outfit={d.girl} /></svg></button>
+        {m.cats.map((c) => <button key={c.id} className={who === c.id ? 'on' : ''} onClick={() => setWho(c.id)}><CatArt breed={c.breed} acc={c.acc} size={44} /><small>{c.name}</small></button>)}
+      </div>
+      <div className="kd-dress-preview">
+        {who === 'girl' ? <svg width="150" height="230" viewBox="-8 -12 76 128"><GirlArt size={60} outfit={d.girl} /></svg> : cat && <CatArt breed={cat.breed} acc={cat.acc} mood="happy" size={150} />}
+      </div>
+      {who === 'girl' && <div className="kd-tabs">{GIRL_PARTS.map(([id, name]) => <button key={id} className={part === id ? '' : 'secondary'} onClick={() => setPart(id)}>{name}</button>)}</div>}
+      <div className="kd-shelf">
+        {who === 'girl' && Object.entries(list).map(([id, it]) => (
+          <button key={id} className={`kd-shelf-item ${d.girl[part] === id ? 'on' : ''}`} onClick={() => pay(dressGirl(m, d, part, id), it.cost)}>
+            {part === 'dress' || part === 'shoes' ? <span className="kd-swatch" style={{ background: it.rainbow ? 'linear-gradient(#ff5c5c,#ffd23d,#3cbf6a,#3cb4ff,#8a4fe0)' : it.color }} /> : part === 'acc' ? <span style={{ fontSize: 28 }}>{it.emoji}</span> : <svg width="36" height="44" viewBox="0 0 60 70"><GirlArt size={60} outfit={{ ...d.girl, hair: id }} /></svg>}
+            <b>{it.name}</b><Price have={owns(d, shopOf[part], id)} cost={it.cost} />
+          </button>
+        ))}
+        {cat && Object.entries(CAT_ACC).map(([id, it]) => (
+          <button key={id} className={`kd-shelf-item ${(cat.acc || 'none') === id ? 'on' : ''}`} onClick={() => pay(dressCat(m, d, cat, id), it.cost)}>
+            <span style={{ fontSize: 28 }}>{it.emoji}</span><b>{it.name}</b><Price have={owns(d, 'catAcc', id)} cost={it.cost} />
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

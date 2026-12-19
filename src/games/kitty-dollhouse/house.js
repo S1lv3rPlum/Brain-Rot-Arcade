@@ -1,5 +1,6 @@
 // Kitty Dollhouse: the house, the girl, the cats, wishes, the Sneaky Kitty,
 // hearts, and adopting. Pure data and rules; the screen draws it.
+import { decorFromSave, decorToSave, catSpots, CAT_ACC } from './decor.js';
 export const W = 480;
 export const H = 800;
 export const ELEV_X = 240;
@@ -63,23 +64,27 @@ export const SNEAKY_SPOTS = [
 export function fromSave(save, rnd = Math.random) {
   const cats = (save?.cats || [{ b: 'tabby', n: 'Biscuit' }, { b: 'calico', n: 'Mochi' }])
     .filter((c) => BREEDS[c.b]).slice(0, MAX_CATS)
-    .map((c, i) => makeCat(i, c.b, c.n, rnd));
+    .map((c, i) => { const cat = makeCat(i, c.b, c.n, rnd); if (CAT_ACC[c.a]) cat.acc = c.a; return cat; });
   return {
     rnd, t: 0, hearts: Math.min(MAX_HEARTS, Math.max(0, save?.hearts || 0)), earned: 0, found: save?.found || 0, seenHelp: !!save?.help,
     girl: { floor: 0, x: 130, y: FLOOR_Y[0], path: [], facing: 1, riding: false },
     elev: { y: FLOOR_Y[0], target: null },
     cats, nextId: cats.length,
     nextWish: 4, sneaky: pickSneaky(rnd), floaters: [], dirty: false,
+    decor: decorFromSave(save),
   };
 }
-export const toSave = (m) => ({ hearts: m.hearts, cats: m.cats.map((c) => ({ b: c.breed, n: c.name })), found: m.found, help: !!m.seenHelp });
+export const toSave = (m) => ({
+  hearts: m.hearts, cats: m.cats.map((c) => ({ b: c.breed, n: c.name, ...(c.acc && c.acc !== 'none' ? { a: c.acc } : {}) })), found: m.found, help: !!m.seenHelp,
+  decor: decorToSave(m.decor),
+});
 
 function makeCat(id, breed, name, rnd) {
   const rooms = Object.keys(ROOMS);
   const room = rooms[Math.floor(rnd() * rooms.length)];
   const r = ROOMS[room];
   const x = r.x0 + 30 + rnd() * (r.x1 - r.x0 - 60);
-  return { id, breed, name, room, x, tx: x, wish: null, wishT: 0, happy: 0, petT: 0, idle: rnd() * 4, poof: 0 };
+  return { id, breed, name, room, x, tx: x, wish: null, wishT: 0, happy: 0, petT: 0, idle: rnd() * 4, poof: 0, acc: 'none', use: null };
 }
 function pickSneaky(rnd, not) {
   let s;
@@ -154,6 +159,7 @@ export function moveCatTo(c, room, x, rnd = Math.random) {
   c.x = x ?? r.x0 + 30 + rnd() * (r.x1 - r.x0 - 60);
   c.tx = c.x;
   c.poof = 0.4;
+  c.use = null;
 }
 
 function wanderCats(m, dt) {
@@ -164,11 +170,23 @@ function wanderCats(m, dt) {
     if (c.wish) c.wishT += dt;
     c.idle -= dt;
     const r = ROOMS[c.room];
+    if (c.use && Math.abs(c.tx - c.x) <= 1) c.use.t -= dt;
+    if (c.use && c.use.t <= 0) c.use = null;
     if (c.idle <= 0) {
       c.idle = 3 + m.rnd() * 5;
-      // now and then a cat moves to a different room
-      if (!c.wish && m.rnd() < 0.18) { const rooms = Object.keys(ROOMS); moveCatTo(c, rooms[Math.floor(m.rnd() * rooms.length)], null, m.rnd); }
-      else c.tx = Math.max(r.x0 + 24, Math.min(r.x1 - 24, c.x + (m.rnd() - 0.5) * 120));
+      const spots = m.decor ? catSpots(m.decor, c.room) : [];
+      const rooms = Object.keys(ROOMS);
+      // cats love their beds and toys
+      if (!c.wish && spots.length && m.rnd() < 0.5) {
+        const sp = spots[Math.floor(m.rnd() * spots.length)];
+        c.tx = sp.x; c.use = { kind: sp.use, t: sp.use === 'bed' ? 9 : 6 };
+        c.idle = c.use.t + 1;
+      } else if (!c.wish && m.rnd() < 0.18) {
+        // now and then a cat moves to a room with cat stuff (or anywhere)
+        const comfy = rooms.filter((id) => m.decor && catSpots(m.decor, id).length);
+        const pool = comfy.length && m.rnd() < 0.6 ? comfy : rooms;
+        moveCatTo(c, pool[Math.floor(m.rnd() * pool.length)], null, m.rnd);
+      } else { c.use = null; c.tx = Math.max(r.x0 + 24, Math.min(r.x1 - 24, c.x + (m.rnd() - 0.5) * 120)); }
     }
     const d = c.tx - c.x;
     if (Math.abs(d) > 1) { c.x += Math.sign(d) * Math.min(Math.abs(d), 40 * dt); c.facing = Math.sign(d); }
