@@ -44,6 +44,7 @@ const KittyDollhouse = lazy(() => import('./kitty-dollhouse/KittyDollhouse.jsx')
 const FanumFarm = lazy(() => import('./fanum-farm/FanumFarm.jsx'));
 const GoatTown = lazy(() => import('./goat-town/GoatTown.jsx'));
 const MechMayhem = lazy(() => import('./mech-mayhem/MechMayhem.jsx'));
+const MowTown = lazy(() => import('./mow-town/MowTown.jsx'));
 
 // Each game is a component with props { look, onEnd(score) }.
 const GAME_COMPONENTS = {
@@ -85,6 +86,7 @@ const GAME_COMPONENTS = {
   'fanum-farm': FanumFarm,
   'goat-town': GoatTown,
   'mech-mayhem': MechMayhem,
+  'mow-town': MowTown,
 };
 
 const PERIODS = [['week', 'This week'], ['month', 'This month'], ['all', 'All time']];
