@@ -16,7 +16,7 @@ import {
 const v3 = new THREE.Vector3();
 
 // ---------------- the battle scene ----------------
-function Arena() {
+export function Arena() {
   return (
     <>
       <mesh rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[HALF * 2 + 30, HALF * 2 + 30]} /><meshLambertMaterial color="#4a5260" /></mesh>
@@ -34,7 +34,7 @@ function Arena() {
   );
 }
 
-function Bots({ g }) {
+export function Bots({ g }) {
   const refs = useRef({});
   useFrame(() => {
     for (const b of g.bots) {
@@ -49,7 +49,7 @@ function Bots({ g }) {
 }
 
 const SHOT_COLOR = { bolt: '#5ad8ff', rocket: '#ff8a2a', plasma: '#b07aff', homing: '#ffffff', enemy: '#ff3c3c', bubble: '#bfe8ff', toast: '#e8b060' };
-function Effects({ g }) {
+export function Effects({ g }) {
   // a pool of meshes reused every frame for shots, booms and rings
   const shots = useRef([]); const booms = useRef([]); const rings = useRef([]); const beams = useRef([]); const drops = useRef([]);
   useFrame(() => {

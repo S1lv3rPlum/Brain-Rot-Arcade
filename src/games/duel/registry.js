@@ -8,6 +8,8 @@ import { percent } from '../turf-rizz/engine.js';
 import { RACES, makeRace } from './race.jsx';
 import * as ohio from './ohio.js';
 import * as goat from './goat.js';
+import * as mech from './mech.js';
+import MechLiveView from './MechLiveView.jsx';
 import GoatLiveView from './GoatLiveView.jsx';
 import OhioCoopView from './OhioCoopView.jsx';
 
@@ -52,6 +54,13 @@ DUELS['goat-town'] = {
   ...goat,
   View: GoatLiveView,
   modes: [{ id: 'team', label: 'Goat around with a friend', emoji: '🐐' }],
+};
+
+// Mech Mayhem: mech vs mech, or team up against the robots
+DUELS['mech-mayhem'] = {
+  ...mech,
+  View: MechLiveView,
+  modes: [{ id: 'vs', label: '1v1 mech battle', emoji: '⚔️' }, { id: 'team', label: 'Team up vs robots', emoji: '🤝' }],
 };
 
 // Race mode: same puzzle on both devices, live scores.

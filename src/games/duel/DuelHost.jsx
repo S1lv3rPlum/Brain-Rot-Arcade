@@ -85,6 +85,7 @@ export default function DuelHost({ gameId, room: roomId, friend, mode, kid, hous
     const pts = mod.points(state, kid.id);
     if (mod.won(state, kid.id)) sfx.win(); else sfx.tap();
     if (pts > 0) submitScore(household, kid, gameId, pts).then((r) => setReward(r.tickets)).catch(() => {});
+    mod.reward?.(state, kid, household); // a game's own prize (like coins for your mech)
   }, [state, kid, household, gameId, mod]);
 
   const send = (input) => ctl.current?.sendInput({ ...input, game: state?.game });
