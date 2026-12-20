@@ -633,3 +633,37 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .kd-deco .kd-shelf-item { width: auto; min-height: 84px; }
 .kd-top { flex-wrap: wrap; row-gap: 6px; }
 .kd-top .small { padding: 6px 10px; }
+/* Mech Mayhem */
+.mm-wrap { position: relative; min-height: 100dvh; background: linear-gradient(#1b1f2e, #2a3040); color: #fff; }
+.mm-garage { display: flex; flex-direction: column; gap: 8px; padding: 10px 10px 30px 80px; max-width: 640px; margin: 0 auto; }
+.mm-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.mm-top b { font-family: 'Lilita One', sans-serif; font-size: 20px; }
+.mm-preview { position: relative; height: 230px; border-radius: 18px; background: radial-gradient(#3a4560, #1b1f2e); overflow: hidden; }
+.mm-stats { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+.mm-stats span { background: rgba(0,0,0,.5); padding: 3px 8px; border-radius: 10px; font-weight: 800; font-size: 13px; }
+.mm-fight { font-size: 22px; background: #e8402f; }
+.mm-parts { display: flex; flex-direction: column; gap: 6px; }
+.mm-part { display: flex; align-items: center; gap: 8px; background: #2e3548; border-radius: 14px; padding: 8px; }
+.mm-part.on { outline: 3px solid #ffd23d; }
+.mm-part-emoji { font-size: 32px; width: 44px; text-align: center; }
+.mm-part-main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.mm-part-main small { opacity: .8; }
+.mm-part-btns { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+.mm-paint { display: flex; flex-direction: column; gap: 6px; }
+.mm-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+.mm-swatches button { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid #fff; }
+.mm-swatches button.on { outline: 4px solid #ffd23d; }
+.mm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.mm-chips button { padding: 6px 10px; min-height: 36px; font-size: 14px; }
+.mm-results { color: #2a1a24; text-align: center; z-index: 20; }
+.mm-earned { font-family: 'Lilita One', sans-serif; font-size: 40px; color: #d08a00; margin: 0; }
+.mm-hud { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 80px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: center; pointer-events: none; }
+.mm-hud .pill { background: rgba(0,0,0,.6); color: #fff; }
+.mm-hp { position: relative; width: 140px; height: 22px; border-radius: 11px; background: rgba(0,0,0,.6); overflow: hidden; }
+.mm-hp i { position: absolute; inset: 0 auto 0 0; background: #3cbf6a; }
+.mm-hp span { position: relative; display: block; text-align: center; font-weight: 800; font-size: 13px; line-height: 22px; color: #fff; }
+.mm-hp.boss { width: min(320px, 70vw); height: 14px; }
+.mm-hp.boss i { background: #ff3c5c; }
+.mm-boss { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); text-align: center; color: #fff; font-family: 'Lilita One', sans-serif; text-shadow: 0 2px 0 #000; pointer-events: none; }
+.mm-banner { font-size: 44px; top: 30%; }
+.mm-btns .gt-btn:disabled { opacity: .5; }

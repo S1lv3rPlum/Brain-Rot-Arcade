@@ -153,6 +153,13 @@ export const PLACE_ICONS = {
     <rect x="12" y="28" width="40" height="30" fill="#ff9fc8" ${OUT}/>
     <path d="M32 28v30M12 43h40" ${OUT}/>
     <circle cx="22" cy="51" r="4" fill="#c98a4a" ${OUT}/><circle cx="42" cy="36" r="4" fill="#fff6ea" ${OUT}/>`,
+  'mech-mayhem': `
+    <path d="M6 58h52" stroke="#3a8a3a" stroke-width="4"/>
+    <path d="M8 58V30q24-16 48 0v28z" fill="#8a96a0" ${OUT}/>
+    <rect x="22" y="34" width="20" height="16" rx="3" fill="#3c7ae0" ${OUT}/>
+    <rect x="27" y="38" width="10" height="4" fill="#9fe8ff"/>
+    <path d="M24 50v8M40 50v8" stroke="#2a2433" stroke-width="4"/>
+    <path d="M18 40h-6M46 40h6" stroke="#2a2433" stroke-width="4" stroke-linecap="round"/>`,
   'goat-town': `
     <path d="M6 58h52" stroke="#3a8a3a" stroke-width="4"/>
     <rect x="14" y="26" width="30" height="20" rx="6" fill="#f4f0e6" ${OUT}/>
