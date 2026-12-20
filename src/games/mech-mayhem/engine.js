@@ -132,7 +132,12 @@ function stepMech(g, m, inp, dt) {
   m.beamL = null; m.beamR = null;
   if (!m.alive) return;
   if (m.healT > 0) { const h = (m.max * m.st.gadget.heal * dt) / 3; m.hp = Math.min(m.max, m.hp + h); m.healT -= dt; }
-  // move
+  if (!m.remote) moveMech(g, m, inp, dt);
+  aimAndFire(g, m, inp, dt);
+}
+
+// walking, jump jets and walls (on the kid's own device in live games)
+function moveMech(g, m, inp, dt) {
   const mx = Number(inp.mx) || 0; const mz = Number(inp.mz) || 0;
   const len = Math.min(1, Math.hypot(mx, mz));
   if (len > 0.05) {
@@ -151,6 +156,11 @@ function stepMech(g, m, inp, dt) {
     }
   }
   pushOut(m);
+  // jets carry you forward while in the air
+  if (m.jet && m.y > 0) { m.x += Math.sin(m.yaw) * 9 * dt; m.z += Math.cos(m.yaw) * 9 * dt; }
+}
+
+function aimAndFire(g, m, inp, dt) {
   // aim at the closest foe in range of the longer weapon
   const range = Math.max(m.st.left.range, m.st.right.range);
   m.target = nearestFoe(g, m, range + 4);
@@ -169,13 +179,11 @@ function stepMech(g, m, inp, dt) {
   if (inp.gadget && m.cdG <= 0) {
     const G = m.st.gadget;
     if (G.id === 'shield') m.shieldT = G.time;
-    if (G.id === 'jets' && m.y === 0) { m.vy = 14; m.jet = 1; const a = m.yaw; m.x += Math.sin(a) * 0.5; m.z += Math.cos(a) * 0.5; }
+    if (G.id === 'jets' && m.y === 0 && !m.remote) { m.vy = 14; m.jet = 1; const a = m.yaw; m.x += Math.sin(a) * 0.5; m.z += Math.cos(a) * 0.5; }
     if (G.id === 'repair') m.healT = 3;
     m.cdG = G.cd;
     g.events.push({ type: 'gadget', id: m.id, gadget: G.id });
   }
-  // jets carry you forward while in the air
-  if (m.jet && m.y > 0) { m.x += Math.sin(m.yaw) * 9 * dt; m.z += Math.cos(m.yaw) * 9 * dt; }
   // health pickups
   for (const dp of g.drops) if (!dp.got && Math.hypot(dp.x - m.x, dp.z - m.z) < 1.8) { dp.got = true; m.hp = Math.min(m.max, m.hp + 30); pop(g, '+30 ❤️', m.x, m.z); }
 }
@@ -297,6 +305,10 @@ function sub(g, inputs, dt) {
     if (!g.mechs.some((m) => m.alive)) g.over = true;
   }
 }
+
+// a jump-jet landing reported by a kid's device
+export const slam = (g, m) => { splash(g, m.x, m.z, 4, 25, m.team, m); pop(g, 'SLAM!', m.x, m.z); };
+export const remakeMech = (g, i, p, n) => { const old = g.mechs[i]; g.mechs[i] = { ...makeMech(p, i, n), remote: old?.remote }; return g.mechs[i]; };
 
 export const MAX_POINTS = 3000;
 export const points = (g) => Math.min(MAX_POINTS, Math.round(g.score));
