@@ -9,6 +9,8 @@ import { RACES, makeRace } from './race.jsx';
 import * as ohio from './ohio.js';
 import * as goat from './goat.js';
 import * as mech from './mech.js';
+import * as mow from './mow.js';
+import MowLiveView from './MowLiveView.jsx';
 import MechLiveView from './MechLiveView.jsx';
 import GoatLiveView from './GoatLiveView.jsx';
 import OhioCoopView from './OhioCoopView.jsx';
@@ -62,6 +64,9 @@ DUELS['mech-mayhem'] = {
   View: MechLiveView,
   modes: [{ id: 'vs', label: '1v1 mech battle', emoji: '⚔️' }, { id: 'team', label: 'Team up vs robots', emoji: '🤝' }],
 };
+
+// Mow Town: two mowers, one lawn (pick which lawn)
+DUELS['mow-town'] = { ...mow, View: MowLiveView, modes: mow.MODES };
 
 // Race mode: same puzzle on both devices, live scores.
 for (const id of Object.keys(RACES)) DUELS[id] = makeRace(id);
