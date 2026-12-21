@@ -107,6 +107,12 @@ function stepMower(g, m, inp, dt) {
   m.x = Math.max(-g.bounds.x, Math.min(g.bounds.x, m.x)); m.z = Math.max(-g.bounds.z, Math.min(g.bounds.z, m.z));
   for (const t of g.trees) bumpCircle(m, t, 0.6);
   for (const s of g.sprinklers) bumpCircle(m, { ...s, r: 0.25 }, 0.5);
+  if (!m.noWork) workMower(g, m);
+  bumpRocks(g, m);
+}
+
+// mowing, the bag and bin, gnomes, sprinklers (the host does this for a friend's mower)
+export function workMower(g, m) {
   // the blade
   if (m.bag < m.st.bag && m.speed > 0.05) {
     const fx = m.x + Math.sin(m.yaw) * 0.25; const fz = m.z + Math.cos(m.yaw) * 0.25;
@@ -121,14 +127,6 @@ function stepMower(g, m, inp, dt) {
     pop(g, coins ? `Emptied! +${coins}🪙 compost` : 'Emptied!', g.bin.x, g.bin.z);
     m.bag = 0;
     g.events.push({ type: 'empty', who: m.id });
-  }
-  // rocks: CLANG
-  for (const r of g.rocks) {
-    if (Math.hypot(r.x - m.x, r.z - m.z) < r.r + 0.45 && g.t - r.t > 1.5) {
-      r.t = g.t; m.clang = 0.6; g.clangs += 1;
-      pop(g, 'CLANG!', r.x, r.z); g.events.push({ type: 'clang', who: m.id });
-      m.x -= Math.sin(m.yaw) * 0.6; m.z -= Math.cos(m.yaw) * 0.6;
-    }
   }
   // gnomes go flying
   for (const gn of g.gnomes) {
@@ -148,9 +146,20 @@ function stepMower(g, m, inp, dt) {
   }
 }
 
+function bumpRocks(g, m) {
+  // rocks: CLANG
+  for (const r of g.rocks) {
+    if (Math.hypot(r.x - m.x, r.z - m.z) < r.r + 0.45 && g.t - r.t > 1.5) {
+      r.t = g.t; m.clang = 0.6; g.clangs += 1;
+      pop(g, 'CLANG!', r.x, r.z); g.events.push({ type: 'clang', who: m.id });
+      m.x -= Math.sin(m.yaw) * 0.6; m.z -= Math.cos(m.yaw) * 0.6;
+    }
+  }
+}
+
 function stepDog(g, dt) {
   const dog = g.dog;
-  if (!dog) return;
+  if (!dog || g.noDog) return; // in a live game the host runs the dog
   dog.t -= dt;
   const nearest = g.mowers.reduce((a, m) => (!a || Math.hypot(m.x - dog.x, m.z - dog.z) < Math.hypot(a.x - dog.x, a.z - dog.z) ? m : a), null);
   if (dog.hat) {
@@ -217,7 +226,10 @@ export function step(g, inputs, dt) {
   for (let s = 0; s < n; s++) {
     const d = dt / n;
     g.t += d;
-    for (const m of g.mowers) if (!m.remote) stepMower(g, m, inputs[m.id] || {}, d);
+    for (const m of g.mowers) {
+      if (!m.remote) stepMower(g, m, inputs[m.id] || {}, d);
+      else { m.wet = Math.max(0, m.wet - d); workMower(g, m); }
+    }
     for (const r of g.robots) stepRobot(g, r, d);
     stepDog(g, d);
     for (const sp of g.sprinklers) sp.a += d * 1.3;
