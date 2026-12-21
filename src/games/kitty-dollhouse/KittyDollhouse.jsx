@@ -2,6 +2,7 @@
 // candy colors, an elevator up the middle, cats with wishes, a Sneaky Kitty.
 import { useEffect, useRef, useState } from 'react';
 import { sfx } from '../../lib/sound.js';
+import { useExitButton } from '../kit.jsx';
 import { updateKid } from '../../lib/api.js';
 import {
   W, H, ELEV_X, ELEV_W, FLOOR_Y, ROOM_H, ROOMS, WISHES, BREEDS, NAMES, MAX_CATS,
@@ -88,7 +89,7 @@ export function DecorItem({ it, selected, onDown }) {
 
 const SNEAKY_HIDE = { cupboard: '🗄️', pot: '🍲', box: '📦', tire: '🛞', basket: '🧺', easel: '🖼️', drum: '🥁', speaker: '🔊', tub: '🛁', towels: '🧺', pillow: '🛏️', closet: '🚪', bush: '🌳', flowerpot: '🪴', 'watering can': '🪣' };
 
-export default function KittyDollhouse({ kid, household, onEnd }) {
+export default function KittyDollhouse({ kid, household, onEnd, exitRef }) {
   const model = useRef(null);
   if (!model.current) model.current = fromSave(kid?.dollhouse);
   const m = model.current;
@@ -161,7 +162,8 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
     if (c) grant(m, c);
     setAct(null);
   };
-  const leave = () => { save(); onEnd(Math.min(100, m.earned)); };
+  const leave = (goBack) => { save(); const pts = Math.min(100, m.earned); if (pts > 0 || !goBack) onEnd(pts); else goBack(); };
+  useExitButton(exitRef, leave);
 
   const wishing = m.cats.filter((c) => c.wish);
   const actCat = act && m.cats.find((x) => x.id === act.catId);
@@ -179,7 +181,6 @@ export default function KittyDollhouse({ kid, household, onEnd }) {
         <button className="small" onClick={() => setPanel('adopt')}>🐾 Adopt</button>
         <button className="small" onClick={() => setPanel('decorate')}>🎨 Decorate</button>
         <button className="small" onClick={() => setPanel('dress')}>👗 Dress up</button>
-        <button className="small secondary" onClick={leave}>Done</button>
       </div>
       <div className="kd-wishes">
         {wishing.length

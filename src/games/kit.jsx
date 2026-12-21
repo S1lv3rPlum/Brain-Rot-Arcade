@@ -190,3 +190,16 @@ export function drawStageBanner(x, g, stages, W, y, font = '"Lilita One", "Arial
   if (s.note) text(x, s.note, W / 2, y + 32, { size: pixel ? Math.min(11, (W * 0.9) / s.note.length) : 18, color: '#fff', font });
   x.restore();
 }
+
+// One way out of every game: the Exit button in the corner. A game hands it
+// leave(goBack): save, then show the tickets screen with onEnd(points) if
+// anything was earned, or call goBack() to go straight back to the world.
+export function useExitButton(exitRef, leave) {
+  const latest = useRef(leave);
+  latest.current = leave;
+  useEffect(() => {
+    if (!exitRef) return undefined;
+    exitRef.current = (goBack) => latest.current(goBack);
+    return () => { exitRef.current = null; };
+  }, [exitRef]);
+}
