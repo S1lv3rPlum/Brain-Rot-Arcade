@@ -187,6 +187,7 @@ export default function GameHost({ gameId, kid, household, onExit, onDuel }) {
   const onEnd = useCallback((s) => setScore(s), []);
   const Comp = GAME_COMPONENTS[gameId];
   const best = useRef(kid.levels?.[gameId] || 0);
+  const exitRef = useRef(null);
   const unlocked = game?.levels ? Math.min(game.levels - 1, Math.max(best.current, kid.levels?.[gameId] || 0)) : 0;
   const onBeat = useCallback((l) => {
     setBeat(l);
@@ -228,9 +229,10 @@ export default function GameHost({ gameId, kid, household, onExit, onDuel }) {
   return (
     <>
       <Suspense fallback={<div className="screen"><PlaceIcon id={game.id} size={96} /><h2>Loading {game.name}…</h2></div>}>
-        <Comp key={round} look={kid.character} kidId={kid.id} kid={kid} household={household} onEnd={onEnd} level={level ?? 0} onBeat={onBeat} />
+        <Comp key={round} look={kid.character} kidId={kid.id} kid={kid} household={household} onEnd={onEnd} level={level ?? 0} onBeat={onBeat} exitRef={exitRef} />
       </Suspense>
-      <button className="ghost small game-exit" onClick={onExit}>Exit</button>
+      {/* a game can take over Exit (to save and pay out first) by setting exitRef */}
+      <button className="ghost small game-exit" onClick={() => (exitRef.current ? exitRef.current(onExit) : onExit())}>Exit</button>
     </>
   );
 }

@@ -195,17 +195,19 @@ export const toSave = (m) => ({
 
 // ---------------- friends ----------------
 // What friends can see of your farm (kept small; no coins or barn).
+// Each plot is a little object: Firestore doesn't allow lists inside lists.
 export const publicView = (m) => ({
   lv: m.level,
-  plots: m.plots.map((p) => (p ? [p.c, p.at, p.w ? 1 : 0] : 0)),
+  plots: m.plots.map((p) => (p ? { c: p.c, at: p.at, w: p.w ? 1 : 0 } : 0)),
   an: m.animals.map((a) => a.kind),
   decor: m.decor,
 });
 // A friend's plots right now: what's growing and whether it could use water
 export function friendPlots(view, now) {
   return (Array.isArray(view?.plots) ? view.plots : []).slice(0, MAX_PLOTS).map((p) => {
-    if (!Array.isArray(p) || !CROPS[p[0]]) return null;
-    const [c, at, w] = p;
+    // (older views stored [crop, at, watered])
+    const [c, at, w] = Array.isArray(p) ? p : p && typeof p === 'object' ? [p.c, p.at, p.w] : [];
+    if (!CROPS[c] || !Number.isFinite(at)) return null;
     const ready = now >= at;
     return { c, at, w: !!w, ready, growth: Math.min(1, 1 - (at - now) / CROPS[c].grow), thirsty: !w && !ready };
   });

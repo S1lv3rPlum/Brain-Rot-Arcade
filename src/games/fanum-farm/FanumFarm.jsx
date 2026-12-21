@@ -33,7 +33,7 @@ function Need({ m, needs }) {
   );
 }
 
-export default function FanumFarm({ kid, household, onEnd }) {
+export default function FanumFarm({ kid, household, onEnd, exitRef }) {
   const model = useRef(null);
   const before = useRef(null);
   if (!model.current) {
@@ -125,12 +125,20 @@ export default function FanumFarm({ kid, household, onEnd }) {
     m.log = [];
     force((n) => n + 1);
   };
-  const leave = () => {
+  // Exit (top corner): save the farm, and if chores earned tickets, show them
+  const leave = (leaveWorld) => {
     const pts = payChores(m);
     m.dirty = true;
     save();
-    onEnd(pts);
+    if (pts > 0 || !leaveWorld) onEnd(pts); else leaveWorld();
   };
+  const leaveRef = useRef(leave);
+  leaveRef.current = leave;
+  useEffect(() => {
+    if (!exitRef) return undefined;
+    exitRef.current = (leaveWorld) => leaveRef.current(leaveWorld);
+    return () => { exitRef.current = null; };
+  }, [exitRef]);
 
   const now = Date.now();
   const doneChores = m.chores.list.filter((c) => c.have >= c.need).length;
@@ -151,7 +159,6 @@ export default function FanumFarm({ kid, household, onEnd }) {
         <button className="small secondary" onClick={() => setPanel('chores')}>📋 {doneChores}/3</button>
         <button className="small secondary" aria-label="Visit friends" onClick={() => setPanel('friends')}>👫</button>
         <button className="small secondary" aria-label="How to play" onClick={() => setPanel('help')}>❓</button>
-        <button className="small" onClick={leave}>Done</button>
       </div>
 
       <div className="ff-body">
@@ -399,7 +406,7 @@ export default function FanumFarm({ kid, household, onEnd }) {
                   <li><b>🍳 Kitchen:</b> cook crops into fries, pancakes and more. They sell for lots!</li>
                   <li><b>🛒 Shop:</b> hire helpers who do the work for you, buy animals, land and decorations.</li>
                   <li><b>👫 Friends:</b> visit a friend's farm and water their crops for coins.</li>
-                  <li><b>📋 Chores:</b> do 3 chores a day for arcade tickets. Tap Done to get them.</li>
+                  <li><b>📋 Chores:</b> do 3 chores a day for arcade tickets. You get them when you tap Exit.</li>
                 </ul>
                 <button onClick={() => { m.help = true; m.dirty = true; setPanel(null); }}>Let's farm! 🚜</button>
               </>
@@ -447,7 +454,7 @@ export default function FanumFarm({ kid, household, onEnd }) {
                   ))}
                 </div>
                 <p>Each chore is worth <b>{CHORE_POINTS}</b> tickets, plus <b>{CHORE_BONUS}</b> more for all three. New chores every day!</p>
-                {unpaidPoints(m) > 0 && <p className="ff-ready">🎟️ {unpaidPoints(m)} tickets waiting. Tap <b>Done</b> to collect them!</p>}
+                {unpaidPoints(m) > 0 && <p className="ff-ready">🎟️ {unpaidPoints(m)} tickets waiting. You'll get them when you tap <b>Exit</b>!</p>}
                 {chorePoints(m) > 0 && unpaidPoints(m) === 0 && <p className="muted">You already got today's tickets. Come back tomorrow!</p>}
                 <button onClick={() => setPanel(null)}>OK</button>
               </>
