@@ -8,9 +8,9 @@ import { CELL } from './engine.js';
 
 const L = ({ c, ...p }) => <meshLambertMaterial color={c} {...p} />;
 const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const TALL = hex('#3f8f2e'); const TALL2 = hex('#4a9a34');
-const STRIPE_A = hex('#9be36f'); const STRIPE_B = hex('#6fc24a');
-const FLOWER = [hex('#ff7ad8'), hex('#ffd23d'), hex('#ffffff'), hex('#ff5c5c')];
+const TALL = hex('#2c6a20'); const TALL2 = hex('#33752a');
+const STRIPE_A = hex('#c8f7a0'); const STRIPE_B = hex('#74c94a');
+const FLOWER = [hex('#7a5030'), hex('#6a4428')]; // the soil under the flowers
 const MOWED_FLOWER = hex('#8a6a3a'); const DIRT = hex('#6a5030');
 
 // The lawn as a picture: tall, striped (by mowing direction), flowers.
@@ -26,7 +26,7 @@ export function Lawn({ g }) {
     for (let k = 0; k < g.h.length; k++) {
       const i = k % g.nx;
       let c;
-      if (g.kind[k] === 1) c = FLOWER[(k * 7 + i) % 4];
+      if (g.kind[k] === 1) c = FLOWER[(k + i) % 2];
       else if (g.kind[k] === 2) c = MOWED_FLOWER;
       else if (g.kind[k] === 3) c = DIRT;
       else if (g.h[k]) c = (k * 13 + i * 3) % 5 ? TALL : TALL2;
@@ -49,7 +49,7 @@ export function Lawn({ g }) {
       const i = k % g.nx; const j = Math.floor(k / g.nx);
       const x = -g.lawn.w + (i + 0.5) * CELL; const z = -g.lawn.d + (j + 0.5) * CELL;
       const s = g.h[k] && g.kind[k] === 0 ? 1 : 0;
-      m4.makeScale(s, s, s).setPosition(x, 0.12 * s, z);
+      m4.makeScale(s, s, s).setPosition(x, 0.16 * s, z);
       inst.current.setMatrixAt(n, m4);
     });
     inst.current.instanceMatrix.needsUpdate = true;
@@ -63,8 +63,48 @@ export function Lawn({ g }) {
         <meshLambertMaterial map={tex} />
       </mesh>
       <instancedMesh ref={inst} args={[null, null, tufts.length]} frustumCulled={false}>
-        <coneGeometry args={[0.16, 0.3, 4]} />
-        <meshLambertMaterial color="#2f7a22" />
+        <coneGeometry args={[0.18, 0.38, 4]} />
+        <meshLambertMaterial color="#245a1a" />
+      </instancedMesh>
+    </>
+  );
+}
+
+// real flowers in the flower beds (one per cell); mowed ones lie flat and turn brown
+const BLOOMS = ['#ff7ad8', '#ffd23d', '#ffffff', '#ff5c5c', '#b07aff'];
+export function Flowers({ g }) {
+  const cells = useMemo(() => { const out = []; for (let k = 0; k < g.kind.length; k++) if (g.kind[k] === 1 || g.kind[k] === 2) out.push(k); return out; }, [g]);
+  const stems = useRef(); const heads = useRef();
+  const m4 = useMemo(() => new THREE.Matrix4(), []);
+  const col = useMemo(() => new THREE.Color(), []);
+  const place = () => {
+    if (!stems.current || !heads.current) return;
+    cells.forEach((k, n) => {
+      const i = k % g.nx; const j = Math.floor(k / g.nx);
+      const x = -g.lawn.w + (i + 0.5) * CELL + ((k * 37) % 10) / 50 - 0.1; const z = -g.lawn.d + (j + 0.5) * CELL + ((k * 53) % 10) / 50 - 0.1;
+      const up = g.kind[k] === 1;
+      m4.makeScale(1, up ? 1 : 0.15, 1).setPosition(x, up ? 0.22 : 0.03, z);
+      stems.current.setMatrixAt(n, m4);
+      m4.makeScale(up ? 1 : 0.8, up ? 1 : 0.4, up ? 1 : 0.8).setPosition(x, up ? 0.46 : 0.06, z);
+      heads.current.setMatrixAt(n, m4);
+      heads.current.setColorAt(n, col.set(up ? BLOOMS[(k * 7 + i) % BLOOMS.length] : '#8a6a3a'));
+    });
+    stems.current.instanceMatrix.needsUpdate = true; heads.current.instanceMatrix.needsUpdate = true;
+    if (heads.current.instanceColor) heads.current.instanceColor.needsUpdate = true;
+  };
+  useEffect(place, [g]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seen = useRef(0);
+  useFrame(() => { if (g.flowersCut !== seen.current) { seen.current = g.flowersCut; place(); } });
+  if (!cells.length) return null;
+  return (
+    <>
+      <instancedMesh ref={stems} args={[null, null, cells.length]} frustumCulled={false}>
+        <cylinderGeometry args={[0.025, 0.025, 0.44, 4]} />
+        <meshLambertMaterial color="#3a8a2a" />
+      </instancedMesh>
+      <instancedMesh ref={heads} args={[null, null, cells.length]} frustumCulled={false}>
+        <sphereGeometry args={[0.13, 8, 6]} />
+        <meshLambertMaterial color="#ffffff" />
       </instancedMesh>
     </>
   );
@@ -115,7 +155,11 @@ export function Stuff({ g }) {
       ))}
       {g.rocks.map((r, i) => <mesh key={`r${i}`} ref={(el) => { rocks.current[i] = el; }} position={[r.x, 0.12, r.z]}><dodecahedronGeometry args={[r.r, 0]} /><L c="#9a9aa6" /></mesh>)}
       {g.beds.map((b, i) => (
-        <mesh key={`b${i}`} rotation={[-Math.PI / 2, 0, 0]} position={[b.x, 0.03, b.z]}><planeGeometry args={[b.w * 2 + 0.3, b.d * 2 + 0.3]} /><L c="#8a5a30" transparent opacity={0.35} /></mesh>
+        <group key={`b${i}`} position={[b.x, 0, b.z]}>
+          {[[0, b.d + 0.12, b.w * 2 + 0.4, 0.14], [0, -b.d - 0.12, b.w * 2 + 0.4, 0.14], [b.w + 0.12, 0, 0.14, b.d * 2 + 0.1], [-b.w - 0.12, 0, 0.14, b.d * 2 + 0.1]].map(([x, z, w, d], n) => (
+            <mesh key={n} position={[x, 0.08, z]}><boxGeometry args={[w, 0.16, d]} /><L c="#c8c0b0" /></mesh>
+          ))}
+        </group>
       ))}
       {g.gnomes.map((gn, i) => (
         <group key={`g${i}`} ref={(el) => { gnomes.current[i] = el; }} position={[gn.x, 0, gn.z]}>

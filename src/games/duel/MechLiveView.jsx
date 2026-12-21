@@ -5,7 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import Joystick from '../../world/Joystick.jsx';
 import { Mech } from '../mech-mayhem/MechArt.jsx';
-import { Arena, Bots, Effects } from '../mech-mayhem/MechMayhem.jsx';
+import { Arena, Bots, Effects, aimCamera, placeArrows } from '../mech-mayhem/MechMayhem.jsx';
 import { newBattle, step, BOTS } from '../mech-mayhem/engine.js';
 import { garageFromSave, WEAPONS, GADGETS } from '../mech-mayhem/parts.js';
 import { tidy, ROUND_TIME, WIN_ROUNDS } from './mech.js';
@@ -72,9 +72,9 @@ function Loop({ H, input, labels, onTick }) {
       });
     }
     // camera
-    v3.set(lm.x, 26, lm.z + (H.flip ? -19 : 19));
-    camera.position.lerp(v3, 0.12);
-    camera.lookAt(lm.x, 0, lm.z + (H.flip ? 2 : -2));
+    aimCamera(camera, size, lm.x, lm.z, H.flip);
+    // arrows to robots, or to the other mech in 1v1
+    placeArrows(H.arrows, H.s?.mode === 'vs' ? H.vg.mechs.filter((x, i) => i !== H.seat).map((x) => ({ ...x, kind: 'megabot' })) : H.vg.bots, camera, size);
     // floating words
     const pops = s?.pops || [];
     labels.current.forEach((el, i) => {
@@ -97,7 +97,7 @@ export default function MechLiveView({ state: raw, me, names, send, kid }) {
     R.current = {
       gs, local: newBattle([{ id: 'me', build: gs.build, levels: gs.levels }], Math.random, { waves: false }),
       raw: null, s: null, prev: null, at: 0, rc: -1, seat: 0, gadgets: 0, slams: 0, sentAt: 0,
-      vg: { t: 0, bots: [], shots: [], booms: [], rings: [], drops: [], mechs: [] }, poses: [{ current: null }, { current: null }],
+      vg: { t: 0, bots: [], shots: [], booms: [], rings: [], drops: [], mechs: [] }, poses: [{ current: null }, { current: null }], arrows: [],
     };
   }
   const H = R.current;
@@ -166,6 +166,7 @@ export default function MechLiveView({ state: raw, me, names, send, kid }) {
         <div className="gt-launch mm-banner">{s.lastWinner === -2 ? 'Tie round!' : s.lastWinner === H.seat ? 'You win the round! 🏆' : `${names[s.lastWinner] || 'Friend'} wins the round!`}<br /><small>First to {WIN_ROUNDS} wins</small></div>
       )}
       {mine && mine[8] === 0 && (s?.pause || 0) <= 0 && <div className="gt-launch mm-banner">{mode === 'team' ? '💥 Down! Back up next wave' : '💥 KO!'}</div>}
+      <div className="gt-labels">{Array.from({ length: 6 }, (_, i) => <div key={i} className="mm-arrow" ref={(el) => { H.arrows[i] = el; }}>➤</div>)}</div>
       <div><Joystick input={stick} /></div>
       <div className="gt-btns mm-btns">
         <button className="gt-btn butt" {...hold('fireL')}>{WEAPONS[build.left].emoji}<small>Left</small></button>

@@ -7,7 +7,7 @@ import Joystick from '../../world/Joystick.jsx';
 import { updateKid } from '../../lib/api.js';
 import { sfx } from '../../lib/sound.js';
 import { useExitButton } from '../kit.jsx';
-import { Lawn, Yard, Stuff, Mower, Robots, Dog, Clippings } from './MowArt.jsx';
+import { Lawn, Flowers, Yard, Stuff, Mower, Robots, Dog, Clippings } from './MowArt.jsx';
 import { newJob, step, progress, grade, FINISH_AT } from './engine.js';
 import {
   MOWERS, UPGRADES, COLORS, PATTERNS, HATS, LAWNS, MAX_UP, MAX_ROBOTS, ROBOT_COST, ROBOT_PAY,
@@ -87,6 +87,7 @@ function Job({ shop, lawn, onDone, onQuit }) {
         <directionalLight position={[10, 20, 10]} intensity={1.1} />
         <Yard g={g} />
         <Lawn g={g} />
+        <Flowers g={g} />
         <Stuff g={g} />
         <Robots g={g} />
         <Dog g={g} hats={{ me: shop.hat }} />
