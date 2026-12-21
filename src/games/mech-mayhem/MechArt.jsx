@@ -39,12 +39,22 @@ function Weapon({ id, accent }) {
   }
 }
 
-function Legs({ id, main, t, moving }) {
-  const sw = moving ? Math.sin(t * 9) * 0.5 : 0;
-  if (id === 'treads') return <group>{[-0.9, 0.9].map((x) => <group key={x} position={[x, 0.45, 0]}><mesh><boxGeometry args={[0.6, 0.9, 2.4]} /><M c="#2a2433" /></mesh>{[-0.8, 0, 0.8].map((z) => <mesh key={z} position={[x > 0 ? 0.31 : -0.31, 0, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.32, 0.32, 0.05, 10]} /><M c="#8a96a0" /></mesh>)}</group>)}<mesh position={[0, 1, 0]}><boxGeometry args={[1.4, 0.4, 1.6]} /><M c={main} /></mesh></group>;
-  if (id === 'hover') return <group position={[0, 0.6 + Math.sin(t * 4) * 0.12, 0]}><mesh><cylinderGeometry args={[1.3, 0.9, 0.5, 16]} /><M c={main} /></mesh><mesh position={[0, -0.3, 0]}><cylinderGeometry args={[0.9, 0.6, 0.15, 16]} /><meshBasicMaterial color="#5ad8ff" /></mesh></group>;
-  if (id === 'spider') return <group position={[0, 0.9, 0]}>{[0, 1, 2, 3].map((i) => { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; return <group key={i} rotation={[0, a, 0]}><mesh position={[0, 0.05, 0.9]} rotation={[0.5 + (i % 2 ? sw : -sw) * 0.4, 0, 0]}><boxGeometry args={[0.22, 0.22, 1.4]} /><M c="#3a3a4a" /></mesh><mesh position={[0, -0.5, 1.55]}><boxGeometry args={[0.2, 1, 0.2]} /><M c="#3a3a4a" /></mesh></group>; })}<mesh><sphereGeometry args={[0.6, 12, 10]} /><M c={main} /></mesh></group>;
-  return <group>{[-0.5, 0.5].map((x, i) => <group key={x} position={[x, 1.6, 0]} rotation={[(i ? sw : -sw), 0, 0]}><mesh position={[0, -0.6, 0]}><boxGeometry args={[0.4, 1.2, 0.5]} /><M c="#3a3a4a" /></mesh><mesh position={[0, -1.3, 0.15]}><boxGeometry args={[0.6, 0.25, 0.9]} /><M c={main} /></mesh></group>)}</group>;
+// Legs that actually step (walker, spider), roll (treads) or bob (hover).
+// anim.current = { t, moving }
+function Legs({ id, main, anim }) {
+  const legs = useRef([]); const wheels = useRef([]); const hover = useRef(); const hip = useRef();
+  useFrame((_, dt) => {
+    const { t, moving } = anim.current;
+    const sw = moving ? Math.sin(t * 9) * 0.55 : 0;
+    legs.current.forEach((l, i) => { if (l) l.rotation.x = (id === 'spider' ? 0.5 : 0) + (i % 2 ? sw : -sw) * (id === 'spider' ? 0.5 : 1); });
+    if (hip.current) hip.current.position.y = moving ? Math.abs(Math.sin(t * 9)) * 0.12 : 0;
+    wheels.current.forEach((w) => { if (w && moving) w.rotation.x += dt * 8; });
+    if (hover.current) hover.current.position.y = 0.6 + Math.sin(t * 4) * 0.12;
+  });
+  if (id === 'treads') return <group>{[-0.9, 0.9].map((x) => <group key={x} position={[x, 0.45, 0]}><mesh><boxGeometry args={[0.6, 0.9, 2.4]} /><M c="#2a2433" /></mesh>{[-0.8, 0, 0.8].map((z, i) => <mesh key={z} ref={(el) => { wheels.current[(x > 0 ? 3 : 0) + i] = el; }} position={[x > 0 ? 0.31 : -0.31, 0, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.32, 0.32, 0.05, 6]} /><M c="#8a96a0" /></mesh>)}</group>)}<mesh position={[0, 1, 0]}><boxGeometry args={[1.4, 0.4, 1.6]} /><M c={main} /></mesh></group>;
+  if (id === 'hover') return <group ref={hover} position={[0, 0.6, 0]}><mesh><cylinderGeometry args={[1.3, 0.9, 0.5, 16]} /><M c={main} /></mesh><mesh position={[0, -0.3, 0]}><cylinderGeometry args={[0.9, 0.6, 0.15, 16]} /><meshBasicMaterial color="#5ad8ff" /></mesh></group>;
+  if (id === 'spider') return <group position={[0, 0.9, 0]}><group ref={hip}>{[0, 1, 2, 3].map((i) => { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; return <group key={i} rotation={[0, a, 0]}><group ref={(el) => { legs.current[i] = el; }} rotation={[0.5, 0, 0]}><mesh position={[0, 0.05, 0.9]}><boxGeometry args={[0.22, 0.22, 1.4]} /><M c="#3a3a4a" /></mesh><mesh position={[0, -0.5, 1.55]}><boxGeometry args={[0.2, 1, 0.2]} /><M c="#3a3a4a" /></mesh></group></group>; })}<mesh><sphereGeometry args={[0.6, 12, 10]} /><M c={main} /></mesh></group></group>;
+  return <group ref={hip}>{[-0.5, 0.5].map((x, i) => <group key={x} ref={(el) => { legs.current[i] = el; }} position={[x, 1.6, 0]}><mesh position={[0, -0.6, 0]}><boxGeometry args={[0.4, 1.2, 0.5]} /><M c="#3a3a4a" /></mesh><mesh position={[0, -1.3, 0.15]}><boxGeometry args={[0.6, 0.25, 0.9]} /><M c={main} /></mesh></group>)}</group>;
 }
 
 // A mech. pose: { yaw, aim, t, moving, shield, hurt } (read each frame from a ref when live)
@@ -57,10 +67,15 @@ export function Mech({ build, poseRef, scale = 1 }) {
   const bw = build.body === 'titan' ? 2.1 : build.body === 'scout' ? 1.4 : 1.75;
   const bh = build.body === 'titan' ? 1.5 : build.body === 'scout' ? 1 : 1.25;
   const tRef = useRef(0);
+  const anim = useRef({ t: 0, moving: false, x: 0, z: 0 });
   useFrame((_, dt) => {
     tRef.current += dt;
     const ps = poseRef?.current;
-    if (!ps) { root.current.rotation.y = tRef.current * 0.6; return; }
+    const a = anim.current;
+    a.t = tRef.current;
+    if (!ps) { root.current.rotation.y = tRef.current * 0.6; a.moving = true; return; }
+    // walking if it moved since last frame
+    a.moving = Math.hypot(ps.x - a.x, ps.z - a.z) > dt * 0.8; a.x = ps.x; a.z = ps.z;
     root.current.position.set(ps.x, ps.y || 0, ps.z);
     root.current.rotation.y = ps.yaw;
     top.current.rotation.y = (ps.aim ?? ps.yaw) - ps.yaw;
@@ -70,7 +85,7 @@ export function Mech({ build, poseRef, scale = 1 }) {
   });
   return (
     <group ref={root} scale={scale}>
-      <Legs id={build.legs} main={p.main} t={tRef.current} moving />
+      <Legs id={build.legs} main={p.main} anim={anim} />
       <group ref={top} position={[0, legsY, 0]}>
         <mesh position={[0, bh / 2 + 0.1, 0]}><boxGeometry args={[bw, bh, bw * 0.9]} /><meshLambertMaterial map={skin} /></mesh>
         <mesh position={[0, bh + 0.35, 0.25]}><boxGeometry args={[bw * 0.55, 0.5, bw * 0.45]} /><M c={p.accent} /></mesh>

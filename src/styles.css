@@ -683,3 +683,12 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .mt-bar span { position: relative; display: block; text-align: center; color: #fff; font-weight: 800; font-size: 13px; line-height: 24px; }
 .mt-receipt { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; text-align: left; margin: 0 auto; max-width: 280px; }
 .mt-wrap .mm-top .pill { background: #2d5a1a; color: #fff; }
+/* the page itself never scrolls, so these menus scroll on their own */
+.mm-wrap { height: 100dvh; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+.mm-garage { padding-bottom: 60px; }
+/* Mech Mayhem: easy-to-see stick, a hint, and arrows to robots off screen */
+.mm .joystick { background: rgba(255,255,255,.22); border: 4px solid rgba(255,255,255,.75); box-shadow: 0 0 0 4px rgba(0,0,0,.25); }
+.mm .joystick .knob { background: #ffd23d; }
+.mm-walk-hint { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 160px); background: #ffd23d; color: #1b1622; font-weight: 900; padding: 6px 12px; border-radius: 14px; pointer-events: none; animation: ff-bounce .6s ease-in-out infinite alternate; }
+.mm-arrow { position: absolute; left: 0; top: 0; display: none; font-size: 26px; color: #ff5c5c; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; }
+.mm-arrow.boss { font-size: 40px; color: #ffd23d; }

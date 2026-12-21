@@ -119,7 +119,41 @@ export function Effects({ g }) {
   );
 }
 
-function Loop({ g, input, me, onTick, labels }) {
+// Camera above and behind; on a tall phone screen it zooms out and widens so
+// you can see the robots around you.
+export function aimCamera(camera, size, x, z, flip = false) {
+  const tall = size.width < size.height;
+  const fov = tall ? 68 : 50;
+  if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+  const k = tall ? 1.3 : 1;
+  v3.set(x, 26 * k, z + (flip ? -19 : 19) * k);
+  camera.position.lerp(v3, 0.12);
+  camera.lookAt(x, 0, z + (flip ? 2 : -2));
+}
+// arrows at the screen edge pointing to robots you can't see yet
+export function placeArrows(els, bots, camera, size) {
+  const off = [];
+  for (const b of bots) {
+    v3.set(b.x, (b.y || 0) + 1, b.z).project(camera);
+    if (Math.abs(v3.x) < 0.95 && Math.abs(v3.y) < 0.95 && v3.z < 1) continue;
+    let px = v3.x; let py = v3.y;
+    if (v3.z > 1) { px = -px; py = -py; } // behind the camera
+    off.push({ px, py, d: Math.hypot(px, py), boss: BOTS[b.kind]?.boss });
+  }
+  off.sort((a, b) => a.d - b.d);
+  els.forEach((el, i) => {
+    if (!el) return;
+    const o = off[i];
+    if (!o) { el.style.display = 'none'; return; }
+    const m = Math.max(Math.abs(o.px), Math.abs(o.py)) || 1;
+    const ex = (o.px / m) * 0.9; const ey = (o.py / m) * 0.86;
+    el.style.display = 'block';
+    el.className = `mm-arrow ${o.boss ? 'boss' : ''}`;
+    el.style.transform = `translate(${(ex * 0.5 + 0.5) * size.width}px, ${(-ey * 0.5 + 0.5) * size.height}px) translate(-50%, -50%) rotate(${Math.atan2(-o.py, o.px)}rad)`;
+  });
+}
+
+function Loop({ g, input, me, onTick, labels, arrows }) {
   const { camera, size } = useThree();
   useFrame((_, raw) => {
     const dt = Math.min(0.05, raw);
@@ -129,10 +163,8 @@ function Loop({ g, input, me, onTick, labels }) {
     step(g, { [me]: { mx: jx, mz: jy, fireL: ip.fireL || auto, fireR: ip.fireR || auto, gadget: ip.gadget } }, dt);
     ip.gadget = false;
     const m = g.mechs[0];
-    // camera: up high behind, north is up
-    v3.set(m.x, 26, m.z + 19);
-    camera.position.lerp(v3, 0.12);
-    camera.lookAt(m.x, 0, m.z - 2);
+    aimCamera(camera, size, m.x, m.z);
+    placeArrows(arrows.current, g.bots, camera, size);
     const L = labels.current;
     if (L) {
       for (let i = 0; i < L.length; i++) {
@@ -163,6 +195,8 @@ function Battle({ gs, onOver, gameRef }) {
   const input = useRef({ stick: { x: 0, y: 0 }, keyX: 0, keyY: 0, fireL: false, fireR: false, gadget: false, auto: true });
   const stick = useRef({ x: 0, y: 0 });
   const labels = useRef([]);
+  const arrows = useRef([]);
+  const [walked, setWalked] = useState(false);
   const [hud, setHud] = useState({});
   const [banner, setBanner] = useState('');
   const last = useRef(0);
@@ -186,6 +220,7 @@ function Battle({ gs, onOver, gameRef }) {
   }, []);
   const onTick = () => {
     input.current.stick = stick.current;
+    if (!walked && (Math.hypot(stick.current.x, stick.current.y) > 0.3 || input.current.keyX || input.current.keyY)) setWalked(true);
     for (const ev of g.events) {
       if (ev.type === 'wave') { setBanner(ev.boss ? `⚠️ BOSS WAVE ${ev.wave}!` : `Wave ${ev.wave}`); sfx[ev.boss ? 'boom' : 'point']?.(); setTimeout(() => setBanner(''), 2200); }
       if (ev.type === 'down') sfx.boom?.();
@@ -215,7 +250,7 @@ function Battle({ gs, onOver, gameRef }) {
         <Mech build={gs.build} poseRef={pose} />
         <Bots g={g} />
         <Effects g={g} />
-        <Loop g={g} input={input} me="me" onTick={onTick} labels={labels} />
+        <Loop g={g} input={input} me="me" onTick={onTick} labels={labels} arrows={arrows} />
       </Canvas>
       <div className="gt-labels">{Array.from({ length: 14 }, (_, i) => <div key={i} className="gt-pop" ref={(el) => { labels.current[i] = el; }} />)}</div>
       <div className="mm-hud">
@@ -226,6 +261,8 @@ function Battle({ gs, onOver, gameRef }) {
       </div>
       {hud.boss && <div className="mm-boss"><b>{hud.boss.name}</b><div className="mm-hp boss"><i style={{ width: `${(hud.boss.hp / hud.boss.max) * 100}%` }} /></div></div>}
       {banner && <div className="gt-launch mm-banner">{banner}</div>}
+      <div className="gt-labels">{Array.from({ length: 6 }, (_, i) => <div key={i} className="mm-arrow" ref={(el) => { arrows.current[i] = el; }}>➤</div>)}</div>
+      {!walked && <div className="mm-walk-hint">👆 Drag here to walk</div>}
       <div><Joystick input={stick} /></div>
       <div className="gt-btns mm-btns">
         <button className="gt-btn butt" {...hold('fireL')}>{WEAPONS[gs.build.left].emoji}<small>Left</small></button>

@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import Joystick from '../../world/Joystick.jsx';
-import { Lawn, Yard, Stuff, Mower, Dog, Clippings } from '../mow-town/MowArt.jsx';
+import { Lawn, Flowers, Yard, Stuff, Mower, Dog, Clippings } from '../mow-town/MowArt.jsx';
 import { MowLoop, useMowKeys } from '../mow-town/MowTown.jsx';
 import { newJob, step, progress, FINISH_AT } from '../mow-town/engine.js';
 import { shopFromSave, mowerStats } from '../mow-town/shop.js';
@@ -93,6 +93,7 @@ export default function MowLiveView({ state: raw, me, names, send, kid }) {
         <directionalLight position={[10, 20, 10]} intensity={1.1} />
         <Yard g={g} />
         <Lawn g={g} />
+        <Flowers g={g} />
         <Stuff g={g} />
         <Dog g={g} hats={hats} />
         <Mower type={H.look.mower} color={H.look.color} pattern={H.look.pattern} hat={H.look.hat} poseRef={H.myPose} />
