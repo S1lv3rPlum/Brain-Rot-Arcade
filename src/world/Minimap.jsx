@@ -54,6 +54,11 @@ export default function Minimap({ buildings, me, others, kidId, partyAt = null, 
             }
             continue;
           }
+          if (b.kind === 'tele') {
+            g.fillStyle = '#b46bff'; g.strokeStyle = '#fff'; g.lineWidth = 1;
+            g.beginPath(); g.moveTo(bx, bz - 3); g.lineTo(bx + 3, bz); g.lineTo(bx, bz + 3); g.lineTo(bx - 3, bz); g.closePath(); g.fill(); g.stroke();
+            continue;
+          }
           if (b.kind === 'box' || b.kind === 'bus') continue; // the Suggestion Box is too small for the map
           const color = b.kind === 'shop' ? b.shop.color : b.game.color;
           const open = b.state === 'open' || b.state === 'test';

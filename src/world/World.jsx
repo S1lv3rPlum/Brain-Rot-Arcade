@@ -7,7 +7,7 @@ import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
 import WhoOnline from './WhoOnline.jsx';
 import { decadeAt } from '../lib/online.js';
-import { decadeSlices, busDrop, shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
+import { TELEPORTERS, TELE_CHARGE, TELE_COOLDOWN, teleDrop, oppositePad, decadeSlices, busDrop, shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
 import StageFX from './Stage.jsx';
 import Pet from './Pet.jsx';
 import Mount, { MOUNT_LIFT, SEAT2 } from './Mount.jsx';
@@ -281,6 +281,7 @@ function Others({ others, stage, champId, me, kidId }) {
 function promptTitle(spot, kidId) {
   if (spot.kind === 'box') return 'Suggestion Box';
   if (spot.kind === 'bus') return 'Bus Stop';
+  if (spot.kind === 'tele') return `${spot.name} Teleporter`;
   if (spot.kind === 'game') return spot.game.name;
   if (spot.kind === 'shop') return spot.shop.name;
   return spot.owner.id === kidId ? 'Your house' : `${spot.owner.nickname}'s house`;
@@ -289,6 +290,7 @@ function promptTitle(spot, kidId) {
 function promptText(spot) {
   if (spot.kind === 'box') return 'Send game ideas and feedback · Tap Enter';
   if (spot.kind === 'bus') return 'Ride to any decade · Tap Enter';
+  if (spot.kind === 'tele') return spot.rest > 0 ? `Recharging… ${spot.rest}s` : 'Zap across the map · Tap Enter';
   if (spot.state === 'construction') return 'Under construction. Coming soon!';
   if (spot.game?.link) return `${spot.game.era} · Tap Play to open it`;
   if (spot.kind === 'game') return `${spot.game.era}${spot.state === 'test' ? ' · In test' : ''}`;
@@ -326,6 +328,53 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [coach, setCoach] = useState(() => load(`bra.coach.${kid.id}`, 0));
   const [muted, setMute] = useState(isMuted());
   const [toast, setToast] = useState('');
+  // teleporter: { pad, where, start } while charging
+  const [tele, setTele] = useState(null);
+  const [teleRest, setTeleRest] = useState(0);
+  const teleKey = `bra.tele.${kid.id}`;
+  if (import.meta.env.DEV) window.__world = { me };
+  const [teleNow, setTeleNow] = useState(0);
+  const startTele = (pad, where) => {
+    if (seat) { setSheet(null); setToast('Hop off first!'); setTimeout(() => setToast(''), 2000); return; }
+    setSheet(null);
+    sfx.tap();
+    const now = Date.now();
+    setTeleNow(now);
+    setTele({ pad, where, start: now });
+  };
+  // cooldown: ticks down once a second (saved, so leaving and coming back doesn't reset it)
+  useEffect(() => {
+    const tick = () => {
+      const left = Math.ceil((load(teleKey, 0) + TELE_COOLDOWN * 1000 - Date.now()) / 1000);
+      setTeleRest((r) => (Math.max(0, left) === r ? r : Math.max(0, left)));
+    };
+    tick();
+    const t = setInterval(tick, 1000);
+    return () => clearInterval(t);
+  }, [teleKey]);
+  // charging: walk off the pad and it fizzles; wait it out and ZAP
+  useEffect(() => {
+    if (!tele) return undefined;
+    const t = setInterval(() => {
+      const m = me.current;
+      const now = Date.now();
+      setTeleNow(now);
+      if (!m || Math.hypot(m.x - tele.pad.x, m.z - tele.pad.z) > 2.6) {
+        setTele(null); setToast('Teleport fizzled. Stay on the pad!'); setTimeout(() => setToast(''), 2200);
+        return;
+      }
+      if (now - tele.start >= TELE_CHARGE * 1000) {
+        Object.assign(m, teleDrop(tele.pad, tele.where), { dirty: true });
+        save(teleKey, now);
+        setTeleRest(TELE_COOLDOWN);
+        setTele(null);
+        sfx.win();
+        setToast(tele.where === 'spawn' ? 'ZAP! Back to the fountain.' : `ZAP! Welcome to the ${oppositePad(tele.pad).name} side!`);
+        setTimeout(() => setToast(''), 2400);
+      }
+    }, 100);
+    return () => clearInterval(t);
+  }, [tele, teleKey]);
   const [onStageNow, setOnStageNow] = useState(false);
   // Pets, toys, and mounts
   const gear = useMemo(() => cleanGear(kid.gear, kid.inventory), [kid.gear, kid.inventory]);
@@ -447,6 +496,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     }),
     { id: 'suggestion-box', kind: 'box', ...SUGGESTION_SPOT, rot: -0.5, r: 0.9, state: 'open' },
     BUS_SPOT,
+    ...TELEPORTERS,
     // Hidden players' houses show as plain default houses.
     ...houseSpots(players).map((h) => (hidden.has(h.owner.id) ? { ...h, owner: { id: h.owner.id, nickname: 'Neighbor', hidden: true } } : h)),
   ], [kid.beta, players, hidden]);
@@ -625,7 +675,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const canPlay = near?.kind === 'game' && (near.state === 'open' || near.state === 'test');
   const houseOpen = near?.kind === 'house' && !hidden.has(near.owner.id)
     && (near.owner.id === kid.id || (!near.owner.doorLocked && !near.owner.house?.keepOut?.includes(kid.id)));
-  const canEnter = (near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage') || houseOpen || near?.kind === 'box' || near?.kind === 'bus';
+  const canEnter = (near?.kind === 'shop' && near.state === 'open' && near.shop.id !== 'event-stage') || houseOpen || near?.kind === 'box' || near?.kind === 'bus' || (near?.kind === 'tele' && !teleRest && !tele);
   const coachStep = COACH_STEPS[coach];
 
   return (
@@ -737,10 +787,10 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         {near && !sheet && !onStageNow && (
           <div className="prompt">
             <div className="title icon-label" style={{ justifyContent: 'center' }}>
-              {near.kind !== 'house' && <PlaceIcon id={near.id} size={34} />}
+              {near.kind !== 'house' && <PlaceIcon id={near.kind === 'tele' ? 'teleporter' : near.id} size={34} />}
               {promptTitle(near, kid.id)}
             </div>
-            <div className="small">{promptText({ ...near, me: kid.id, mail: mailFlag })}</div>
+            <div className="small">{promptText({ ...near, me: kid.id, mail: mailFlag, rest: teleRest })}</div>
           </div>
         )}
 
@@ -761,6 +811,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
               sfx.win();
               if (near.kind === 'box') { setSheet('suggest'); return; }
               if (near.kind === 'bus') { setSheet('bus'); return; }
+              if (near.kind === 'tele') { setSheet('tele'); return; }
               if (near.game?.link) { window.open(near.game.link, '_blank', 'noopener'); return; }
               if (houseOpen) { onEnterHouse(near.owner.id); return; }
               if (canEnter) { onEnterShop(near.shop.id); return; }
@@ -823,6 +874,21 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
                   setTimeout(() => setToast(''), 2200);
                 }}>{d.name}</button>
             ))}
+          </div>
+        )}
+        {sheet === 'tele' && near?.kind === 'tele' && (
+          <div className="sheet bus-sheet" style={{ bottom: 190 }}>
+            <b style={{ width: '100%' }}>Where to? 🌀</b>
+            <button className="chip" onClick={() => startTele(near, 'other')}>↔️ Other side ({oppositePad(near).name})</button>
+            <button className="chip" onClick={() => startTele(near, 'spawn')}>⛲ Back to spawn</button>
+            <button className="chip" onClick={() => setSheet(null)}>Not now</button>
+          </div>
+        )}
+        {tele && (
+          <div className="tele-charge">
+            <div className="tele-swirl" />
+            <div className="tele-count">🌀 {Math.max(1, Math.ceil(TELE_CHARGE - (teleNow - tele.start) / 1000))}</div>
+            <div className="tele-note">Stay on the pad!</div>
           </div>
         )}
         {sheet === 'suggest' && <SuggestionBox kid={kid} onClose={() => setSheet(null)} />}

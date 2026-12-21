@@ -1,7 +1,8 @@
 // Decade neighborhoods: tinted ground for each pie slice, a big arch with the
 // decade's name over the path in, a few props in that decade's style, and the
 // plaza bus stop.
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { decadeSlices, decadeArches, BUS_STOP } from './layout.js';
 
@@ -133,3 +134,22 @@ export function BusStopModel() {
 }
 
 export const BUS_SPOT = { id: 'bus-stop', kind: 'bus', ...BUS_STOP, rot: 0.5, r: 1.1, state: 'open' };
+
+// A teleporter pad: a glowing purple disc with a spinning ring above it.
+export function TeleporterModel() {
+  const ring = useRef(); const glow = useRef();
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (ring.current) { ring.current.rotation.z = t * 1.6; ring.current.position.y = 1.6 + Math.sin(t * 2) * 0.15; }
+    if (glow.current) glow.current.material.opacity = 0.45 + Math.sin(t * 3) * 0.15;
+  });
+  return (
+    <group>
+      <mesh position={[0, 0.1, 0]} receiveShadow><cylinderGeometry args={[1.6, 1.75, 0.2, 32]} /><meshStandardMaterial color="#3a2a5a" /></mesh>
+      <mesh position={[0, 0.21, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[1.35, 32]} /><meshBasicMaterial color="#b46bff" /></mesh>
+      <mesh ref={glow} position={[0, 1.2, 0]}><cylinderGeometry args={[1.3, 1.3, 2.2, 24, 1, true]} /><meshBasicMaterial color="#d6a8ff" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+      <mesh ref={ring} rotation={[Math.PI / 2, 0, 0]} position={[0, 1.6, 0]}><torusGeometry args={[1.1, 0.09, 8, 32]} /><meshStandardMaterial color="#5ad8ff" emissive="#5ad8ff" emissiveIntensity={0.8} /></mesh>
+      {[0, 1, 2, 3].map((i) => { const a = (i / 4) * Math.PI * 2 + Math.PI / 4; return <mesh key={i} position={[Math.sin(a) * 1.55, 0.5, Math.cos(a) * 1.55]} castShadow><boxGeometry args={[0.18, 0.8, 0.18]} /><meshStandardMaterial color="#ffd23d" /></mesh>; })}
+    </group>
+  );
+}
