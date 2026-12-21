@@ -674,6 +674,9 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .mm-boss { position: absolute; top: 58px; left: 50%; transform: translateX(-50%); text-align: center; color: #fff; font-family: 'Lilita One', sans-serif; text-shadow: 0 2px 0 #000; pointer-events: none; }
 .mm-banner { font-size: 44px; top: 30%; }
 .mm-btns .gt-btn:disabled { opacity: .5; }
+.mm-auto-off { position: absolute; left: 50%; bottom: calc(max(14px, env(safe-area-inset-bottom)) + 190px); transform: translateX(-50%); background: #1b1622e0; color: #ffd23d; font-weight: 900; padding: 6px 12px; border-radius: 14px; pointer-events: none; text-align: center; max-width: 80vw; }
+.mm-btns .gt-btn.mm-glow { animation: mm-glow .7s ease-in-out infinite alternate; }
+@keyframes mm-glow { from { box-shadow: 0 0 0 0 #ffd23d; } to { box-shadow: 0 0 0 6px #ffd23d; } }
 /* Mow Town */
 .mt-wrap { background: linear-gradient(#bfe8ff, #a8e08a 60%); color: #1f3a12; }
 .mt-wrap .mm-part { background: #fffbe8; color: #2d3a1a; box-shadow: 0 3px 0 #d8c890; }

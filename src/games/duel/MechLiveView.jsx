@@ -168,11 +168,12 @@ export default function MechLiveView({ state: raw, me, names, send, kid }) {
       {mine && mine[8] === 0 && (s?.pause || 0) <= 0 && <div className="gt-launch mm-banner">{mode === 'team' ? '💥 Down! Back up next wave' : '💥 KO!'}</div>}
       <div className="gt-labels">{Array.from({ length: 6 }, (_, i) => <div key={i} className="mm-arrow" ref={(el) => { H.arrows[i] = el; }}>➤</div>)}</div>
       <div><Joystick input={stick} /></div>
+      {!input.current.auto && <div className="mm-auto-off">🎯 Auto-fire is OFF: hold your arm buttons to shoot</div>}
       <div className="gt-btns mm-btns">
-        <button className="gt-btn butt" {...hold('fireL')}>{WEAPONS[build.left].emoji}<small>Left</small></button>
-        <button className="gt-btn jump" {...hold('fireR')}>{WEAPONS[build.right].emoji}<small>Right</small></button>
+        <button className={`gt-btn butt ${input.current.auto ? '' : 'mm-glow'}`} {...hold('fireL')}>{WEAPONS[build.left].emoji}<small>Left</small></button>
+        <button className={`gt-btn jump ${input.current.auto ? '' : 'mm-glow'}`} {...hold('fireR')}>{WEAPONS[build.right].emoji}<small>Right</small></button>
         <button className="gt-btn lick" onPointerDown={() => { input.current.gadget = true; }} disabled={lm.cdG > 0}>{GADGETS[build.gadget].emoji}<small>{lm.cdG > 0 ? Math.ceil(lm.cdG) : GADGETS[build.gadget].name.split(' ').pop()}</small></button>
-        <button className={`gt-btn run ${input.current.auto ? 'on' : ''}`} onClick={() => { input.current.auto = !input.current.auto; force((n) => n + 1); }}>🎯<small>Auto</small></button>
+        <button className={`gt-btn run ${input.current.auto ? 'on' : ''}`} onClick={() => { input.current.auto = !input.current.auto; force((n) => n + 1); }}>🎯<small>{input.current.auto ? 'Auto ON' : 'Auto OFF'}</small></button>
       </div>
     </div>
   );
