@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import Joystick from '../../world/Joystick.jsx';
 import { updateKid } from '../../lib/api.js';
 import { sfx } from '../../lib/sound.js';
+import { useExitButton } from '../kit.jsx';
 import { Lawn, Yard, Stuff, Mower, Robots, Dog, Clippings } from './MowArt.jsx';
 import { newJob, step, progress, grade, FINISH_AT } from './engine.js';
 import {
@@ -108,7 +109,7 @@ function Job({ shop, lawn, onDone, onQuit }) {
 }
 
 const TABS = [['jobs', '📋 Jobs'], ['mowers', '🚜 Mowers'], ['upgrades', '⬆️ Upgrades'], ['style', '🎨 Style'], ['robots', '🤖 Robots']];
-export default function MowTown({ kid, household, onEnd }) {
+export default function MowTown({ kid, household, onEnd, exitRef }) {
   const [shop, setShopRaw] = useState(() => shopFromSave(kid?.mow));
   const [screen, setScreen] = useState(null); // null | lawn id
   const [tab, setTab] = useState('jobs');
@@ -117,6 +118,8 @@ export default function MowTown({ kid, household, onEnd }) {
   const earned = useRef(0);
   const save = (s) => { if (kid) updateKid(household, kid.id, { mow: shopToSave(s) }).catch(() => {}); };
   const setShop = (s) => { setShopRaw(s); save(s); };
+  // Exit: everything's already saved; show tickets for the lawns mowed this visit
+  useExitButton(exitRef, (goBack) => { const pts = Math.min(2000, earned.current); if (pts > 0 || !goBack) onEnd(pts); else goBack(); });
   useEffect(() => { if (shop.awayCoins) save(shop); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const change = (fn) => { const next = { ...shop }; if (fn(next)) { sfx.point(); setShop(next); } else sfx.bonk?.(); };
   const lawn = LAWNS.find((l) => l.id === screen);
@@ -137,7 +140,6 @@ export default function MowTown({ kid, household, onEnd }) {
           <span className="pill">🪙 {shop.coins.toLocaleString()}</span>
           <span className="pill">⭐ {totalStars(shop)}</span>
           <button className="small secondary" onClick={() => setPanel('help')}>❓</button>
-          <button className="small secondary" onClick={() => onEnd(Math.min(2000, earned.current))}>Done</button>
         </div>
         <div className="kd-tabs">{TABS.map(([id, name]) => <button key={id} className={tab === id ? '' : 'secondary'} onClick={() => setTab(id)}>{name}</button>)}</div>
         {tab === 'jobs' && (
