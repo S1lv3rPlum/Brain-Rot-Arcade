@@ -24,7 +24,7 @@ export default function GoatLiveView({ state: raw, me, names, send, kid, househo
   if (!S.current) {
     const local = newLocalGoat(kid?.goat || {});
     S.current = {
-      local, raw: null, s: null, prev: null, at: 0, zc: -1, butts: 0, sentAt: 0,
+      local, raw: null, s: null, prev: null, at: 0, zc: -1, butts: 0, licks: 0, lickWas: false, sentAt: 0,
       // what the drawing parts read every frame
       vg: { t: 0, stuff: [], people: [], pops: [], goats: [], goat: local.goat, wear: local.wear, found: local.found, launch: 0 },
       fg: { t: 0, goat: { x: 0, y: -50, z: 0, yaw: 0, flip: 0, vx: 0, vz: 0, onGround: true, r: 0.6 }, wear: wearOf(''), stuff: [], people: [] },
@@ -61,6 +61,8 @@ export default function GoatLiveView({ state: raw, me, names, send, kid, househo
     const playing = H.s?.phase === 'play';
     step(L, playing ? inp : {}, dt);
     if (!wasBonking && L.goat.butting > 0) H.butts += 1;
+    if (playing && inp.lick && !H.lickWas) H.licks += 1;
+    H.lickWas = !!inp.lick;
     const cur = H.s; const old = H.prev;
     if (!cur) return;
     const k = Math.min(1, (performance.now() - H.at) / GLIDE);
@@ -102,7 +104,7 @@ export default function GoatLiveView({ state: raw, me, names, send, kid, househo
         game: cur.game, zone: cur.zc, x: Math.round(gt.x * 100) / 100, y: Math.round(gt.y * 100) / 100, z: Math.round(gt.z * 100) / 100,
         vx: Math.round(gt.vx * 10) / 10, vy: Math.round(gt.vy * 10) / 10, vz: Math.round(gt.vz * 10) / 10, yaw: Math.round(gt.yaw * 100) / 100,
         flip: Math.round(gt.flip * 100) / 100, rolling: !!gt.rolling, skating: !!gt.skating, jetting: !!gt.jetting, onGround: !!gt.onGround,
-        wear: L.wear, butt: H.butts, flips: L.stats.flips, lick: !!input.current.lick,
+        wear: L.wear, butt: H.butts, flips: L.stats.flips, licks: H.licks,
       });
     }
   };
@@ -142,7 +144,7 @@ export default function GoatLiveView({ state: raw, me, names, send, kid, househo
         <span className="pill">🐐 {H.local.found.size}/{GOLDEN.length}</span>
         <span className="pill">with {friendName}</span>
       </div>
-      <GoatControls input={input} stick={stick} />
+      <GoatControls input={input} stick={stick} holding={!!H.local.goat.tongue} />
       {countdown > 0 && <div className="gt-launch">{Math.ceil(countdown)}</div>}
       {(s?.launch || 0) > 0 && <div className="gt-launch">{zone === 'town' ? '🚀' : '🌎'} {Math.max(1, Math.ceil(LAUNCH_TIME - s.launch))}…</div>}
     </div>

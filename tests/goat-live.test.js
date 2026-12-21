@@ -25,7 +25,7 @@ function begin() {
   s = live.hostTick(s, {}, now);
   return { s, now };
 }
-const pose = (s, x, z, extra = {}) => ({ game: s.game, zone: s.zc, x, y: 0.6, z, vx: 0, vy: 0, vz: 0, yaw: 0, onGround: true, wear: { animal: 'goat', power: 'none', hat: 'none', glasses: 'none', cape: 'none' }, butt: 0, flips: 0, lick: false, ...extra });
+const pose = (s, x, z, extra = {}) => ({ game: s.game, zone: s.zc, x, y: 0.6, z, vx: 0, vy: 0, vz: 0, yaw: 0, onGround: true, wear: { animal: 'goat', power: 'none', hat: 'none', glasses: 'none', cape: 'none' }, butt: 0, flips: 0, licks: 0, ...extra });
 
 describe('Goat Town live', () => {
   it('counts down, then runs the town with both goats', () => {
@@ -54,9 +54,15 @@ describe('Goat Town live', () => {
     const inputs = { a: pose(s, p[1], p[3] - 1.5) };
     // walk over there first (the host catches the goat up over a few updates)
     for (let i = 0; i < 8; i++) { now += 125; s = live.hostTick(s, { a: pose(s, s.pp[3][1], s.pp[3][3] - 1.5) }, now) || s; }
-    inputs.a = pose(s, s.pp[3][1], s.pp[3][3] - 1.5, { lick: true });
+    inputs.a = pose(s, s.pp[3][1], s.pp[3][3] - 1.5, { licks: 1 });
     now += 125; s = live.hostTick(s, inputs, now) || s;
     expect(s.tg[0]).toBeTruthy();
+    // still holding on the next update; a second tap lets go
+    now += 125; s = live.hostTick(s, inputs, now) || s;
+    expect(s.tg[0]).toBeTruthy();
+    inputs.a = { ...inputs.a, licks: 2 };
+    now += 125; s = live.hostTick(s, inputs, now) || s;
+    expect(s.tg[0]).toBeFalsy();
   });
 
   it('standing on the rocket pad takes both goats to space', () => {

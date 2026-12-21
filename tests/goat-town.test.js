@@ -61,19 +61,38 @@ describe('Goat Town', () => {
     expect(p.state).toBe('walk');
   });
 
-  it('the tongue grabs and drags a person, then lets go', () => {
+  it('tap lick to grab and drag a person, tap again to let go', () => {
     const g = G.newGame(seeded(3));
     const p = g.people[2];
     p.x = 0; p.z = 12; p.tx = 0; p.tz = 12;
     g.goat.x = 0; g.goat.z = 10.5; g.goat.yaw = 0;
     G.step(g, { lick: true }, 1 / 30);
     expect(g.goat.tongue).toBe(p.id);
-    run(g, { lick: true, mx: 1 }, 1.5);
+    G.step(g, {}, 1 / 30); // let go of the button: still holding
+    run(g, { mx: 1 }, 1.5);
+    expect(g.goat.tongue).toBe(p.id);
     expect(p.x).toBeGreaterThan(4);
     expect(g.stats.drags).toBe(1);
-    G.step(g, {}, 1 / 30);
+    G.step(g, { lick: true }, 1 / 30); // tap again: drop
     expect(g.goat.tongue).toBe(null);
     expect(p.held).toBe(false);
+  });
+
+  it('bonking the thing on your tongue YEETs it', () => {
+    const g = G.newGame(seeded(3));
+    const p = g.people[2];
+    p.x = 0; p.z = 12; p.tx = 0; p.tz = 12;
+    g.goat.x = 0; g.goat.z = 10.5; g.goat.yaw = 0;
+    G.step(g, { lick: true }, 1 / 30);
+    G.step(g, {}, 1 / 30);
+    expect(g.goat.tongue).toBe(p.id);
+    const z0 = p.z;
+    G.step(g, { butt: true }, 1 / 30);
+    expect(g.goat.tongue).toBe(null);
+    expect(p.held).toBe(false);
+    expect(g.stats.yeets).toBe(1);
+    run(g, {}, 0.6);
+    expect(p.z - z0).toBeGreaterThan(6);
   });
 
   it('trampolines launch the goat high enough for the water tower', () => {

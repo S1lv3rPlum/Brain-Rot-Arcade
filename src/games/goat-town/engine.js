@@ -371,6 +371,19 @@ function headbutt(g, gt = g.goat) {
   if (sup) g.pops.push({ text: '💫', x: gt.x, y: gt.y + 0.5, z: gt.z, t: 0.6 });
   const fx = Math.sin(gt.yaw); const fz = Math.cos(gt.yaw);
   gt.vx += fx * 9; gt.vz += fz * 9; gt.vy = Math.max(gt.vy, 2.5);
+  // YEET: bonk the thing on your tongue and it goes flying
+  const held = gt.tongue && [...g.stuff, ...g.people].find((x) => x.id === gt.tongue);
+  gt.tongue = null;
+  if (held) {
+    held.held = false;
+    if (g.people.includes(held)) flop(g, held, fx * 20 * power, 13 * Math.min(1.5, power), fz * 20 * power);
+    else {
+      const k = (24 * power) / Math.sqrt(held.m);
+      held.vx = fx * k; held.vz = fz * k; held.vy = (11 * power) / Math.sqrt(held.m); held.spin = 20;
+    }
+    g.stats.yeets = (g.stats.yeets || 0) + 1;
+    chaos(g, 40, 'YEET', held.x, held.y + 1, held.z);
+  }
   const hit = (o) => {
     const dx = o.x - gt.x; const dz = o.z - gt.z; const dy = o.y - gt.y;
     const d = Math.hypot(dx, dz);
@@ -420,6 +433,13 @@ function release(g, gt = g.goat) {
   if (o.state === 'flop') o.t = FLOP_TIME;
 }
 
+// tap lick: grab the closest thing; tap again: let it go
+function lickTap(g, gt = g.goat) {
+  if (gt.tongue) { release(g, gt); return; }
+  gt.lickedTruck = false;
+  grab(g, gt);
+}
+
 function stepGoat(g, inp, dt) {
   const gt = g.goat;
   gt.buttT = Math.max(0, gt.buttT - dt); gt.butting = Math.max(0, gt.butting - dt);
@@ -460,9 +480,7 @@ function stepGoat(g, inp, dt) {
   gt.jumpHeld = !!inp.jump;
   if (inp.butt && !gt.buttHeld && gt.buttT <= 0) headbutt(g);
   gt.buttHeld = !!inp.butt;
-  if (inp.lick && !gt.tongue && !gt.lickHeld) grab(g);
-  if (!inp.lick && gt.tongue) release(g);
-  if (!inp.lick) gt.lickedTruck = false;
+  if (inp.lick && !gt.lickHeld) lickTap(g);
   gt.lickHeld = !!inp.lick;
   gt.flip = Math.max(0, gt.flip - dt * 1.6);
 }
@@ -612,11 +630,11 @@ function worldStep(g, dt) {
 
 // ---------------- live: two goats ----------------
 // The host's device runs the town; each kid's goat moves on their own device
-// and sends where it is plus what it did (bonk count, lick held, flip count).
+// and sends where it is plus what it did (bonk count, lick taps, flip count).
 export function newLiveGame(ids, rnd = Math.random) {
   const g = newGame(rnd, {});
   g.live = true;
-  g.goats = ids.map((id) => ({ ...makeGoat(id), wear: wearFrom({}), acts: { butt: 0, flips: 0 } }));
+  g.goats = ids.map((id) => ({ ...makeGoat(id), wear: wearFrom({}), acts: { butt: 0, flips: 0, licks: 0 } }));
   enterZone(g, 'town');
   return g;
 }
@@ -642,10 +660,9 @@ export function hostStep(g, inputs, dt) {
     const flips = finite(inp.flips);
     if (flips > gt.acts.flips) chaos(g, 25, 'FLIP', gt.x, gt.y, gt.z);
     gt.acts.flips = flips;
-    if (inp.lick && !gt.tongue && !gt.lickHeld) grab(g, gt);
-    if (!inp.lick && gt.tongue) release(g, gt);
-    if (!inp.lick) gt.lickedTruck = false;
-    gt.lickHeld = !!inp.lick;
+    const licks = finite(inp.licks);
+    if (licks > gt.acts.licks) lickTap(g, gt);
+    gt.acts.licks = licks;
     gt.butting = Math.max(0, gt.butting - dt);
   }
   // the rocket takes everyone

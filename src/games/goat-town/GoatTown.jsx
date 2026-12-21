@@ -389,7 +389,10 @@ export function Loop({ g, input, cam, onTick, labels, stepFn = step }) {
     // forward is where the camera looks; right is the camera's right
     const mx = Math.sin(c.yaw) * -jy - Math.cos(c.yaw) * jx;
     const mz = Math.cos(c.yaw) * -jy + Math.sin(c.yaw) * jx;
-    stepFn(g, { mx, mz, jump: ip.jump, butt: ip.butt, lick: ip.lick, sprint: ip.sprint }, dt);
+    // a quick tap counts even if the finger lifts before the next frame
+    const butt = ip.butt || ip.buttTap; const lick = ip.lick || ip.lickTap;
+    ip.buttTap = false; ip.lickTap = false;
+    stepFn(g, { mx, mz, jump: ip.jump, butt, lick, sprint: ip.sprint }, dt);
     // the camera trails behind the goat unless you've been turning it
     const gt = g.goat;
     c.idle += dt;
@@ -428,7 +431,7 @@ export function useGoatKeys(input) {
       if (KEYS[e.code]) { keys.current.add(e.code); e.preventDefault(); }
       if (e.code === 'Space') { input.current.jump = true; e.preventDefault(); }
       if (e.code === 'KeyF' || e.code === 'KeyJ') input.current.butt = true;
-      if (e.code === 'KeyE' || e.code === 'KeyK') input.current.lick = true;
+      if (e.code === 'KeyE' || e.code === 'KeyK') { input.current.lick = true; input.current.lickTap = true; }
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') input.current.sprint = true;
       sync();
     };
@@ -451,19 +454,19 @@ export function useGoatKeys(input) {
 }
 
 // stick + buttons
-export function GoatControls({ input, stick }) {
+export function GoatControls({ input, stick, holding }) {
   const [, force] = useState(0);
   const hold = (key) => ({
-    onPointerDown: (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); input.current[key] = true; },
+    onPointerDown: (e) => { e.stopPropagation(); e.currentTarget.setPointerCapture?.(e.pointerId); input.current[key] = true; input.current[`${key}Tap`] = true; },
     onPointerUp: () => { input.current[key] = false; },
     onPointerCancel: () => { input.current[key] = false; },
-    onPointerLeave: () => { if (key !== 'lick') input.current[key] = false; },
+    onPointerLeave: () => { input.current[key] = false; },
   });
   return (
     <>
-      <div onPointerDown={(e) => e.stopPropagation()}><Joystick input={stick} /></div>
+      <Joystick input={stick} floating />
       <div className="gt-btns" onPointerDown={(e) => e.stopPropagation()}>
-        <button className="gt-btn lick" {...hold('lick')}>👅<small>Lick</small></button>
+        <button className={`gt-btn lick ${holding ? 'on' : ''}`} {...hold('lick')}>{holding ? '✋' : '👅'}<small>{holding ? 'Drop' : 'Lick'}</small></button>
         <button className="gt-btn butt" {...hold('butt')}>💥<small>Bonk</small></button>
         <button className="gt-btn jump" {...hold('jump')}>⬆️<small>Jump</small></button>
         <button className={`gt-btn run ${input.current.sprint ? 'on' : ''}`} onClick={() => { input.current.sprint = !input.current.sprint; force((n) => n + 1); }}>💨<small>Run</small></button>
@@ -514,9 +517,9 @@ export default function GoatTown({ kid, household, onEnd, exitRef }) {
       save();
     }
     const now = performance.now();
-    if (now - lastHud.current > 120 || g.zone !== hud.zone) {
+    if (now - lastHud.current > 120 || g.zone !== hud.zone || !!g.goat.tongue !== !!hud.holding) {
       lastHud.current = now;
-      setHud({ score: Math.round(g.score), mult: g.mult, found: g.found.size, done: g.done.size, zone: g.zone, zones: g.zoneChanged, look: look(), launch: g.launch });
+      setHud({ score: Math.round(g.score), mult: g.mult, found: g.found.size, done: g.done.size, zone: g.zone, zones: g.zoneChanged, look: look(), launch: g.launch, holding: !!g.goat.tongue });
     }
   };
 
@@ -549,7 +552,7 @@ export default function GoatTown({ kid, household, onEnd, exitRef }) {
         <button className="small secondary" onClick={() => setPanel('closet')}>🛍️ {bank(g).toLocaleString()}</button>
         <button className="small secondary" aria-label="How to play" onClick={() => setPanel('help')}>❓</button>
       </div>
-      <GoatControls input={input} stick={stick} />
+      <GoatControls input={input} stick={stick} holding={hud.holding} />
       {hud.launch > 0 && <div className="gt-launch">{hud.zone === 'town' ? '🚀' : '🌎'} {Math.max(1, Math.ceil(LAUNCH_TIME - hud.launch))}…</div>}
       {g.wear.power === 'jetpack' && g.goat.fuel < JET_FUEL && <div className="gt-fuel"><i style={{ width: `${(g.goat.fuel / JET_FUEL) * 100}%` }} /></div>}
       {toast && <div className="kd-toast">{toast}</div>}
@@ -560,9 +563,10 @@ export default function GoatTown({ kid, household, onEnd, exitRef }) {
               <>
                 <h2>🐐 Welcome to Goat Town!</h2>
                 <ul className="ff-help">
-                  <li><b>Stick</b> to walk, <b>💨 Run</b> to go fast. Drag the town to look around.</li>
+                  <li><b>Touch anywhere</b> and slide your finger to walk. <b>💨 Run</b> to go fast. Slide a second finger to look around.</li>
                   <li><b>💥 Bonk</b> to headbutt stuff and people. They flop like noodles (then get right back up).</li>
-                  <li><b>👅 Lick</b>: hold it to grab things with your tongue and drag them. Let go to toss!</li>
+                  <li><b>👅 Lick</b>: tap to grab something with your tongue and drag it. Tap again to drop it.</li>
+                  <li><b>YEET</b>: while you're holding something, hit 💥 Bonk to send it flying!</li>
                   <li><b>⬆️ Jump</b>, then jump again in the air to do a flip.</li>
                   <li>Do chaos fast for a <b>combo</b> (up to ×5)!</li>
                   <li>Do <b>✅ missions</b> and find <b>🐐 golden goats</b> for big points. Bounce on trampolines to reach roofs!</li>
