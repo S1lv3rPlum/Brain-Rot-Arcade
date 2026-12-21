@@ -160,12 +160,12 @@ describe('Fanum Farm friends', () => {
     const m = fresh({ coins: 500, barn: { egg: 3 }, decor: ['pond'] });
     F.plant(m, 0, 'potato', T0);
     const v = F.publicView(m);
-    expect(v).toEqual({ lv: 1, plots: [['potato', T0 + 2 * MIN, 0], 0, 0, 0, 0, 0], an: ['chicken'], decor: ['pond'] });
+    expect(v).toEqual({ lv: 1, plots: [{ c: 'potato', at: T0 + 2 * MIN, w: 0 }, 0, 0, 0, 0, 0], an: ['chicken'], decor: ['pond'] });
     expect(JSON.stringify(v)).not.toMatch(/coins|barn|egg/);
   });
 
   it('shows which of a friend\'s crops are thirsty', () => {
-    const v = { plots: [['potato', T0 + 2 * MIN, 0], ['wheat', T0 - 1, 0], ['carrot', T0 + MIN, 1], 0, ['dragonfruit', 1, 0]] };
+    const v = { plots: [{ c: 'potato', at: T0 + 2 * MIN, w: 0 }, ['wheat', T0 - 1, 0], { c: 'carrot', at: T0 + MIN, w: 1 }, 0, ['dragonfruit', 1, 0]] };
     const p = F.friendPlots(v, T0);
     expect(p[0].thirsty).toBe(true);
     expect(p[1].ready).toBe(true);
