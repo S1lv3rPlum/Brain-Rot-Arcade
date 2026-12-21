@@ -22,6 +22,14 @@ export function weekKey(date = new Date()) {
   return monday.toISOString().slice(0, 10);
 }
 
+// On Saturday or Sunday (New York time): that Saturday as YYYY-MM-DD. Otherwise null.
+export function weekendKey(date = new Date()) {
+  const { y, m, d, wd } = nyParts(date);
+  if (wd !== 6 && wd !== 0) return null;
+  const sat = new Date(Date.UTC(y, m - 1, d - (wd === 0 ? 1 : 0)));
+  return sat.toISOString().slice(0, 10);
+}
+
 // Today in New York, as YYYY-MM-DD.
 export function dayKey(date = new Date()) {
   const { y, m, d } = nyParts(date);

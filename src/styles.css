@@ -709,3 +709,22 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .tele-count { position: relative; font-family: 'Lilita One', sans-serif; font-size: 72px; color: #fff; text-shadow: 0 4px 0 #3a2a5a; }
 .tele-note { position: relative; background: #3a2a5acc; color: #fff; font-weight: 900; padding: 4px 12px; border-radius: 12px; }
 @keyframes tele-spin { to { transform: rotate(360deg); } }
+/* events */
+.ev-pill { background: linear-gradient(90deg, #ffd23d, #ff7ad8); color: #1b1622; font-weight: 900; box-shadow: none; min-height: 40px; }
+.ev-sheet { max-height: calc(100dvh - 90px); overflow-y: auto; }
+.ev-card { width: 100%; background: #fff; border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 3px 0 #0002; color: #1b1622; }
+.ev-head { display: flex; gap: 8px; align-items: center; }
+.ev-head > span:last-child { display: flex; flex-direction: column; }
+.ev-emoji { font-size: 32px; }
+.ev-games { color: #5a5070; }
+.ev-row { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; margin-top: 4px; }
+.ev-done { color: #1a9a5a; }
+.ev-bar { height: 12px; border-radius: 6px; background: #eee6f5; overflow: hidden; }
+.ev-bar i { display: block; height: 100%; border-radius: 6px; }
+.ev-top { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.ev-top li { display: flex; gap: 6px; padding: 2px 4px; border-radius: 6px; }
+.ev-top li span { margin-left: auto; font-weight: 800; }
+.ev-top li.me { background: #fff3c4; }
+.ev-gains { display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 6px 0; }
+.ev-gains .pill { background: #fff3c4; color: #1b1622; }
+.ev-gains .pill.ev-win { background: linear-gradient(90deg, #ffd23d, #ff7ad8); }

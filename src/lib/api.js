@@ -15,7 +15,8 @@ import { DEMO, auth, db, rtdb, fns } from './firebase.js';
 import { load, save } from './storage.js';
 import { DEFAULT_CHARACTER, DEFAULT_SLANG, DEFAULT_QUICK_CHAT, STARTER_TICKETS, PARTY_REWARD, KID_PARTY, kidPartyBlock, auraLevel } from '../config/catalog.js';
 import { gameById, ticketsForScore, boardKind } from '../config/games.js';
-import { periodKeys, weekKey, dayKey } from './periods.js';
+import { periodKeys, weekKey, weekendKey, dayKey } from './periods.js';
+import { activeEvents, eventGain, eventContext, PRIZE_TICKETS, OWNED_PRIZE_TICKETS, TEAM_BONUS } from '../config/events.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
 import { finishQuest, questById } from '../config/quests.js';
 import { homeItem, checkHomeBuy } from '../config/home.js';
@@ -146,10 +147,88 @@ export async function submitScore(household, kid, gameId, rawScore) {
     }
     save('bra.demoBoards', boards);
     const quest = demoQuest(kid.id, 'game');
+    const ev = demoEventGains(kid, gameId, tickets);
     const me = demoKids().find((k) => k.id === kid.id);
-    return { tickets, questTickets: quest.tickets, auraLevel: auraLevel(me.lifetimeTickets) };
+    return { tickets, questTickets: quest.tickets, prizeTickets: ev.prizeTickets, events: ev.events, auraLevel: auraLevel(me.lifetimeTickets) };
   }
   return call('submitScore', { kidId: kid.id, gameId, score });
+}
+
+// ---------- Events ----------
+// The events running now (config = watchConfig's settings). ago: days back,
+// to find last week's events whose team bonus can still be claimed.
+export function eventsNow(config = {}, ago = 0) {
+  const date = new Date(Date.now() - ago * 86400000);
+  const holiday = activeHoliday(config.holiday || 'auto', date);
+  return activeEvents(eventContext({ date, weekKey, weekendKey, holiday, huntKey }), config.events || {});
+}
+
+function demoEventGains(kid, gameId, tickets) {
+  const all = load('bra.demoEvents', {});
+  const evs = eventsNow(load('bra.demoConfig', {}));
+  let prizeTickets = 0;
+  const prizes = [];
+  const me = demoKids().find((k) => k.id === kid.id);
+  const inv = new Set(me.inventory || []);
+  const events = [];
+  for (const ev of evs) {
+    const gain = eventGain(ev, gameId, tickets);
+    if (!gain) continue;
+    const e = all[ev.key] || { name: ev.name, emoji: ev.emoji, me: ev.me, team: ev.team, prize: ev.prize, metric: ev.metric, total: 0, entries: {} };
+    const before = e.entries[kid.id]?.score || 0;
+    const after = before + gain;
+    const done = before < ev.me && after >= ev.me;
+    let prize = null;
+    if (done) {
+      if (inv.has(ev.prize)) prizeTickets += OWNED_PRIZE_TICKETS;
+      else { inv.add(ev.prize); prizes.push(ev.prize); prize = ev.prize; prizeTickets += PRIZE_TICKETS; }
+    }
+    e.total += gain;
+    e.entries[kid.id] = { ...(e.entries[kid.id] || {}), nickname: kid.nickname, score: after, ...(done ? { meDone: true } : {}) };
+    all[ev.key] = e;
+    events.push({ key: ev.key, name: ev.name, emoji: ev.emoji, gain, score: after, me: ev.me, done, prize });
+  }
+  save('bra.demoEvents', all);
+  if (prizeTickets || prizes.length) {
+    saveDemoKids(demoKids().map((k) => (k.id === kid.id ? { ...k, inventory: [...inv], tickets: (k.tickets || 0) + prizeTickets, lifetimeTickets: (k.lifetimeTickets || 0) + prizeTickets } : k)));
+  }
+  return { events, prizeTickets };
+}
+
+// One event's totals, the top players, and my progress.
+export async function eventStatus(key, kidId, n = 5) {
+  if (DEMO) {
+    const e = load('bra.demoEvents', {})[key];
+    if (!e) return { total: 0, top: [], mine: null };
+    const rows = Object.entries(e.entries).map(([id, r]) => ({ id, ...r })).sort((a, b) => b.score - a.score);
+    return { total: e.total, top: rows.slice(0, n), mine: e.entries[kidId] || null };
+  }
+  const [evSnap, topSnap, mineSnap] = await Promise.all([
+    getDoc(doc(db, 'events', key)),
+    getDocs(query(collection(db, 'events', key, 'entries'), orderBy('score', 'desc'), limit(n))),
+    getDoc(doc(db, 'events', key, 'entries', kidId)),
+  ]);
+  return {
+    total: evSnap.exists() ? evSnap.data().total || 0 : 0,
+    top: topSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    mine: mineSnap.exists() ? mineSnap.data() : null,
+  };
+}
+
+export async function claimEventTeam(kid, key) {
+  if (DEMO) {
+    const all = load('bra.demoEvents', {});
+    const e = all[key];
+    const mine = e?.entries[kid.id];
+    if (!e || e.total < e.team) throw new Error('Team goal not reached yet');
+    if (!mine?.score) throw new Error('Play in the event to get the team bonus');
+    if (mine.teamClaimed) return { tickets: 0, already: true };
+    mine.teamClaimed = true;
+    save('bra.demoEvents', all);
+    saveDemoKids(demoKids().map((k) => (k.id === kid.id ? { ...k, tickets: (k.tickets || 0) + TEAM_BONUS, lifetimeTickets: (k.lifetimeTickets || 0) + TEAM_BONUS } : k)));
+    return { tickets: TEAM_BONUS };
+  }
+  return call('claimEventTeam', { kidId: kid.id, key });
 }
 
 export async function topScores(gameId, period = 'week', n = 10) {

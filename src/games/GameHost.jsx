@@ -4,6 +4,7 @@ import { submitScore, topScores, updateKid } from '../lib/api.js';
 import { canDuel, DUELS } from './duel/registry.js';
 import FriendPicker from './duel/FriendPicker.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
+import { EventGains } from '../screens/Events.jsx';
 
 // Games load only when a kid opens one, so the arcade starts faster.
 const FlappyNugget = lazy(() => import('./flappy-nugget/FlappyNugget.jsx'));
@@ -114,6 +115,7 @@ function Results({ game, kid, score, onAgain, onExit, extra }) {
       <h2>{score > 0 ? 'W run!' : 'Skill issue!'}</h2>
       <div className="code" style={{ fontSize: 56 }}>{score}</div>
       {reward?.tickets > 0 && <p className="pill" style={{ background: 'var(--mint)', color: '#003322' }}>+{reward.tickets} tickets</p>}
+      <EventGains events={reward?.events} />
       {error && <p className="error">{error}</p>}
       <div className="panel">
         <div className="row" style={{ justifyContent: 'space-between' }}>

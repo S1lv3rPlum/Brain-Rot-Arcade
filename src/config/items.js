@@ -6,6 +6,7 @@
 // months: only sold in these months (1-12, New York time). Owned items stay forever.
 // holiday: only sold while that holiday theme is on (see holidays.js).
 // set: belongs to an outfit set.
+// event: only won in arcade events, never sold. model: draw it like that item.
 
 export const SLOTS = [
   { id: 'hat', name: 'Hats' },
@@ -64,6 +65,19 @@ export const ITEMS = [
   { id: 'bat-wings', name: 'Bat wings', slot: 'back', shop: 'prize-booth', price: 2500, color: '#3a2a4a', holiday: 'halloween' },
   { id: 'leaf-crown', name: 'Leaf crown', slot: 'hat', shop: 'prize-booth', price: 1200, color: '#e07a20', holiday: 'fall' },
   { id: 'harvest-scarf', name: 'Harvest scarf', slot: 'neck', shop: 'prize-booth', price: 1000, color: '#c8501a', holiday: 'fall' },
+  // Event prizes (only won in events, see events.js)
+  { id: 'event-goat-horns', name: 'Goat horns', slot: 'hat', event: true, color: '#efe6d2' },
+  { id: 'event-robot-visor', name: 'Robot visor', slot: 'face', event: true, model: 'pixel-shades', color: '#1a7fa8' },
+  { id: 'event-brain-hat', name: 'Big Brain hat', slot: 'hat', event: true, model: 'top-hat', color: '#ff7ad8' },
+  { id: 'event-retro-shades', name: 'Retro arcade shades', slot: 'face', event: true, model: 'star-glasses', color: '#3cf0b4' },
+  { id: 'event-racing-cape', name: 'Racing cape', slot: 'back', event: true, model: 'cape', color: '#1b1622' },
+  { id: 'event-marathon-medal', name: 'Marathon medal', slot: 'neck', event: true, model: 'chain', color: '#c0c8d8' },
+  { id: 'event-ticket-pack', name: 'Ticket backpack', slot: 'back', event: true, model: 'backpack', color: '#ff5c8a' },
+  { id: 'event-weekend-sneakers', name: 'Weekend sneakers', slot: 'feet', event: true, model: 'sneakers', color: '#ffd23d' },
+  ...Object.entries({
+    newyear: ["New Year's", '#ffd23d'], winter: ['Snowflake', '#bfe9ff'], lunar: ['Lunar', '#e8402f'], valentine: ['Sweetheart', '#ff7ad8'],
+    stpatrick: ['Lucky', '#3cbf3c'], spring: ['Spring', '#c8a0ff'], july4: ['Firework', '#3d6bff'], halloween: ['Spooky', '#ff7a1a'], fall: ['Harvest', '#c8501a'],
+  }).map(([h, [name, color]]) => ({ id: `event-crown-${h}`, name: `${name} crown`, slot: 'hat', event: true, model: 'crown', color })),
   // Special
   { id: 'golden-glow', name: 'Golden glow (any body)', slot: 'body', shop: 'prize-booth', aura: 20, color: '#ffcc33' },
 ];
@@ -81,6 +95,7 @@ export function nyMonth(date = new Date()) {
 
 // holiday = the id of the holiday theme on right now (or null).
 export const onSale = (item, date = new Date(), holiday = null) => {
+  if (item.event) return false;
   if (item.holiday) return item.holiday === holiday;
   return !item.months || item.months.includes(nyMonth(date));
 };
@@ -89,7 +104,7 @@ export const onSale = (item, date = new Date(), holiday = null) => {
 export function checkBuy(item, { tickets = 0, aura = 0, inventory = [] }, date = new Date(), holiday = null) {
   if (!item) return { ok: false, reason: 'That item does not exist' };
   if (inventory.includes(item.id)) return { ok: false, reason: 'You already have it' };
-  if (!onSale(item, date, holiday)) return { ok: false, reason: item.holiday ? 'Only during the holiday' : 'Not in the shop right now' };
+  if (!onSale(item, date, holiday)) return { ok: false, reason: item.event ? 'Only won in events' : item.holiday ? 'Only during the holiday' : 'Not in the shop right now' };
   if (item.aura != null) {
     return aura >= item.aura ? { ok: true, cost: 0 } : { ok: false, reason: `Unlocks at Aura Level ${item.aura}` };
   }

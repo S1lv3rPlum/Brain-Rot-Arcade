@@ -9,7 +9,8 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineString } from 'firebase-functions/params';
 import { judgeScore, isBetter } from './scoring.js';
 import { STARTER_TICKETS, DEFAULT_CHARACTER, DEFAULT_SLANG, PARTY_REWARD, KID_PARTY, kidPartyBlock, auraLevel } from './shared/catalog.js';
-import { periodKeys, dayKey } from './shared/periods.js';
+import { periodKeys, dayKey, weekKey, weekendKey } from './shared/periods.js';
+import { activeEvents, eventGain, eventContext, PRIZE_TICKETS, OWNED_PRIZE_TICKETS, TEAM_BONUS } from './shared/events.js';
 import { checkNickname } from './shared/slang.js';
 import { GAMES } from './shared/games.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
@@ -183,6 +184,9 @@ export const submitScore = onCall(async (req) => {
 
     const entryRefs = verdict.boards.map((b) => db.doc(`boards/${b}/entries/${kidId}`));
     const entries = await Promise.all(entryRefs.map((r) => tx.get(r)));
+    // events this game counts toward (all reads before any writes)
+    const events = (await eventsNow(tx)).map((ev) => ({ ev, gain: eventGain(ev, verdict.game.id, verdict.tickets) })).filter((x) => x.gain > 0);
+    const evEntries = await Promise.all(events.map(({ ev }) => tx.get(db.doc(`events/${ev.key}/entries/${kidId}`))));
     entries.forEach((e, i) => {
       if (isBetter(verdict.game, score, e.exists ? e.data().score : null)) {
         tx.set(entryRefs[i], { nickname: kid.nickname, score, household, at: FieldValue.serverTimestamp() });
@@ -190,7 +194,29 @@ export const submitScore = onCall(async (req) => {
     });
 
     const quest = finishQuest(kid.quests, 'game');
-    const earned = verdict.tickets + (quest?.tickets || 0);
+    // event progress; hitting your own goal pays the prize right away
+    const inventory = new Set(kid.inventory || []);
+    const prizes = [];
+    let prizeTickets = 0;
+    const eventGains = events.map(({ ev, gain }, i) => {
+      const before = evEntries[i].exists ? evEntries[i].data().score || 0 : 0;
+      const after = before + gain;
+      const done = before < ev.me && after >= ev.me;
+      let prize = null;
+      if (done) {
+        if (inventory.has(ev.prize)) prizeTickets += OWNED_PRIZE_TICKETS;
+        else { inventory.add(ev.prize); prizes.push(ev.prize); prize = ev.prize; prizeTickets += PRIZE_TICKETS; }
+      }
+      tx.set(db.doc(`events/${ev.key}`), {
+        name: ev.name, emoji: ev.emoji, kind: ev.kind, metric: ev.metric, me: ev.me, team: ev.team, prize: ev.prize,
+        total: FieldValue.increment(gain), at: FieldValue.serverTimestamp(),
+      }, { merge: true });
+      tx.set(db.doc(`events/${ev.key}/entries/${kidId}`), {
+        nickname: kid.nickname, household, score: FieldValue.increment(gain), at: FieldValue.serverTimestamp(), ...(done ? { meDone: true } : {}),
+      }, { merge: true });
+      return { key: ev.key, name: ev.name, emoji: ev.emoji, gain, score: after, me: ev.me, done, prize };
+    });
+    const earned = verdict.tickets + (quest?.tickets || 0) + prizeTickets;
     addAura(tx, kidId, kid, household, earned);
     const lifetime = (kid.lifetimeTickets || 0) + earned;
     const updates = {
@@ -205,9 +231,10 @@ export const submitScore = onCall(async (req) => {
       if (quest.trophy) trophies.push(quest.trophy);
     }
     if (trophies.length) updates.trophies = FieldValue.arrayUnion(...trophies);
+    if (prizes.length) updates.inventory = FieldValue.arrayUnion(...prizes);
     tx.update(kidRef, updates);
     tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
-    return { tickets: verdict.tickets, questTickets: quest?.tickets || 0, auraLevel: auraLevel(lifetime) };
+    return { tickets: verdict.tickets, questTickets: quest?.tickets || 0, prizeTickets, events: eventGains, auraLevel: auraLevel(lifetime) };
   });
 });
 
@@ -467,6 +494,40 @@ export const claimQuest = onCall(async (req) => {
     tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
     addAura(tx, kidId, kid, household, quest.tickets);
     return { tickets: quest.tickets, trophy: quest.trophy };
+  });
+});
+
+// Events running right now (Admin settings, or auto).
+async function eventsNow(tx, date = new Date()) {
+  const cfg = await tx.get(db.doc('config/main'));
+  const data = cfg.exists ? cfg.data() : {};
+  const holiday = activeHoliday(data.holiday || 'auto', date);
+  return activeEvents(eventContext({ date, weekKey, weekendKey, holiday, huntKey }), data.events || {});
+}
+
+// The whole arcade hit an event's team goal: everyone who helped can claim a bonus.
+export const claimEventTeam = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const kidId = String(req.data?.kidId || '');
+  const key = String(req.data?.key || '');
+  if (!/^[a-z]{2}-[0-9a-z-]+$/.test(key)) throw new HttpsError('invalid-argument', 'Unknown event');
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+  const evRef = db.doc(`events/${key}`);
+  const entryRef = db.doc(`events/${key}/entries/${kidId}`);
+  return db.runTransaction(async (tx) => {
+    const [kidSnap, evSnap, entrySnap] = await Promise.all([tx.get(kidRef), tx.get(evRef), tx.get(entryRef)]);
+    if (!kidSnap.exists) throw new HttpsError('not-found', 'Player not found');
+    if (!evSnap.exists || (evSnap.data().total || 0) < evSnap.data().team) throw new HttpsError('failed-precondition', 'Team goal not reached yet');
+    const entry = entrySnap.exists ? entrySnap.data() : null;
+    if (!entry || !(entry.score > 0)) throw new HttpsError('failed-precondition', 'Play in the event to get the team bonus');
+    if (entry.teamClaimed) return { tickets: 0, already: true };
+    const kid = kidSnap.data();
+    const lifetime = (kid.lifetimeTickets || 0) + TEAM_BONUS;
+    tx.update(kidRef, { tickets: FieldValue.increment(TEAM_BONUS), lifetimeTickets: lifetime });
+    tx.set(entryRef, { teamClaimed: true }, { merge: true });
+    tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
+    addAura(tx, kidId, kid, household, TEAM_BONUS);
+    return { tickets: TEAM_BONUS };
   });
 });
 
