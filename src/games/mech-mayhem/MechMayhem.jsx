@@ -264,13 +264,14 @@ function Battle({ gs, onOver, gameRef }) {
       <div className="gt-labels">{Array.from({ length: 6 }, (_, i) => <div key={i} className="mm-arrow" ref={(el) => { arrows.current[i] = el; }}>➤</div>)}</div>
       {!walked && <div className="mm-walk-hint">👆 Drag here to walk</div>}
       <div><Joystick input={stick} /></div>
+      {!input.current.auto && <div className="mm-auto-off">🎯 Auto-fire is OFF: hold your arm buttons to shoot</div>}
       <div className="gt-btns mm-btns">
-        <button className="gt-btn butt" {...hold('fireL')}>{WEAPONS[gs.build.left].emoji}<small>Left</small></button>
-        <button className="gt-btn jump" {...hold('fireR')}>{WEAPONS[gs.build.right].emoji}<small>Right</small></button>
+        <button className={`gt-btn butt ${input.current.auto ? '' : 'mm-glow'}`} {...hold('fireL')}>{WEAPONS[gs.build.left].emoji}<small>Left</small></button>
+        <button className={`gt-btn jump ${input.current.auto ? '' : 'mm-glow'}`} {...hold('fireR')}>{WEAPONS[gs.build.right].emoji}<small>Right</small></button>
         <button className="gt-btn lick" onPointerDown={() => { input.current.gadget = true; }} disabled={(hud.cdG || 0) > 0}>
           {G.emoji}<small>{(hud.cdG || 0) > 0 ? Math.ceil(hud.cdG) : G.name.split(' ').pop()}</small>
         </button>
-        <button className={`gt-btn run ${input.current.auto ? 'on' : ''}`} onClick={() => { input.current.auto = !input.current.auto; setHud((h) => ({ ...h })); }}>🎯<small>Auto</small></button>
+        <button className={`gt-btn run ${input.current.auto ? 'on' : ''}`} onClick={() => { input.current.auto = !input.current.auto; setHud((h) => ({ ...h })); }}>🎯<small>{input.current.auto ? 'Auto ON' : 'Auto OFF'}</small></button>
       </div>
     </div>
   );
@@ -394,7 +395,7 @@ export default function MechMayhem({ kid, household, onEnd, exitRef }) {
           <ul className="ff-help">
             <li><b>Build your mech</b> here: legs, body, two arm weapons, a gadget and paint.</li>
             <li><b>Fight robot waves.</b> Every 5th wave a giant boss shows up (watch out for the rubber duck's stomp: jump or run!).</li>
-            <li>Your mech <b>aims by itself</b>. With 🎯 Auto on it fires too, so you just move and dodge.</li>
+            <li>Your mech <b>aims by itself</b>. With 🎯 Auto ON (green) it fires too, so you just move and dodge. Tap it to turn Auto OFF and fire yourself with the arm buttons.</li>
             <li>Tap your <b>gadget</b> button: shield, jump jets or repair drone.</li>
             <li><b>Coins</b> buy new parts and upgrades. Grab green ➕ for health.</li>
           </ul>
