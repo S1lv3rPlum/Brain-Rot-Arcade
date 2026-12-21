@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import Joystick from '../../world/Joystick.jsx';
 import { updateKid } from '../../lib/api.js';
 import { sfx } from '../../lib/sound.js';
+import { useExitButton } from '../kit.jsx';
 import {
   newGame, step, toSave, points, BOXES, FOUNTAIN, TRAMPOLINES, GOLDEN, STUFF, MISSIONS, HALF,
   SPACE_BOXES, SPACE_HALF, ZERO_G, PADS, LAUNCH_TIME, CLOSET, ANIMALS, CAPES, JET_FUEL, bank, buy, owns, wear,
@@ -481,7 +482,7 @@ export function useCameraDrag(cam) {
   };
 }
 
-export default function GoatTown({ kid, household, onEnd }) {
+export default function GoatTown({ kid, household, onEnd, exitRef }) {
   const game = useRef(null);
   if (!game.current) game.current = newGame(Math.random, kid?.goat || {});
   const g = game.current;
@@ -522,7 +523,8 @@ export default function GoatTown({ kid, household, onEnd }) {
   useGoatKeys(input);
 
   const dragProps = useCameraDrag(cam);
-  const leave = () => { save(); onEnd(points(g)); };
+  const leave = (goBack) => { save(); const pts = points(g); if (pts > 0 || !goBack) onEnd(pts); else goBack(); };
+  useExitButton(exitRef, leave);
 
   return (
     <div className="gt" {...dragProps}>
@@ -546,7 +548,6 @@ export default function GoatTown({ kid, household, onEnd }) {
         <span className="pill">🐐 {hud.found}/{GOLDEN.length}</span>
         <button className="small secondary" onClick={() => setPanel('closet')}>🛍️ {bank(g).toLocaleString()}</button>
         <button className="small secondary" aria-label="How to play" onClick={() => setPanel('help')}>❓</button>
-        <button className="small" onClick={leave}>Done</button>
       </div>
       <GoatControls input={input} stick={stick} />
       {hud.launch > 0 && <div className="gt-launch">{hud.zone === 'town' ? '🚀' : '🌎'} {Math.max(1, Math.ceil(LAUNCH_TIME - hud.launch))}…</div>}

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import Joystick from '../../world/Joystick.jsx';
 import { updateKid } from '../../lib/api.js';
 import { sfx } from '../../lib/sound.js';
+import { useExitButton } from '../kit.jsx';
 import { Mech, BotModel } from './MechArt.jsx';
 import { newBattle, step, points, COVER, HALF, BOTS } from './engine.js';
 import {
@@ -153,10 +154,11 @@ function Loop({ g, input, me, onTick, labels }) {
 
 const KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 
-function Battle({ gs, onOver }) {
+function Battle({ gs, onOver, gameRef }) {
   const game = useRef(null);
   if (!game.current) game.current = newBattle([{ id: 'me', build: gs.build, levels: gs.levels }]);
   const g = game.current;
+  if (gameRef) gameRef.current = g;
   const pose = useRef(g.mechs[0]);
   const input = useRef({ stick: { x: 0, y: 0 }, keyX: 0, keyY: 0, fireL: false, fireR: false, gadget: false, auto: true });
   const stick = useRef({ x: 0, y: 0 });
@@ -239,7 +241,7 @@ function Battle({ gs, onOver }) {
 
 // ---------------- the garage ----------------
 const TABS = [['legs', '🦿 Legs'], ['body', '🔶 Body'], ['left', '🔫 Left arm'], ['right', '🚀 Right arm'], ['gadget', '🛡️ Gadget'], ['paint', '🎨 Paint']];
-function Garage({ gs, setGs, onFight, onDone, best }) {
+function Garage({ gs, setGs, onFight, best }) {
   const [tab, setTab] = useState('legs');
   const st = statsOf(gs.build, gs.levels);
   const change = (fn) => { const next = { ...gs }; if (fn(next)) { sfx.point(); setGs(next); } else sfx.bonk?.(); };
@@ -251,7 +253,6 @@ function Garage({ gs, setGs, onFight, onDone, best }) {
         <b>🔧 {gs.build.paint.name}</b>
         <span className="pill">🪙 {gs.coins.toLocaleString()}</span>
         {best > 0 && <span className="pill">🏆 Wave {best}</span>}
-        <button className="small secondary" onClick={onDone}>Done</button>
       </div>
       <div className="mm-preview">
         <Canvas camera={{ fov: 40, position: [0, 4, 9] }} dpr={[1, 1.5]}>
@@ -306,7 +307,7 @@ function Garage({ gs, setGs, onFight, onDone, best }) {
 }
 
 // ---------------- the whole game ----------------
-export default function MechMayhem({ kid, household, onEnd }) {
+export default function MechMayhem({ kid, household, onEnd, exitRef }) {
   const [gs, setGsRaw] = useState(() => garageFromSave(kid?.mech));
   const [screen, setScreen] = useState('garage'); // garage | battle | results
   const [result, setResult] = useState(null);
@@ -314,6 +315,8 @@ export default function MechMayhem({ kid, household, onEnd }) {
   const save = (next) => { if (kid) updateKid(household, kid.id, { mech: garageToSave(next) }).catch(() => {}); };
   const setGs = (next) => { setGsRaw(next); save(next); };
   const over = (g) => {
+    if (g.counted) return;
+    g.counted = true;
     const next = { ...gs, coins: gs.coins + g.coins, best: Math.max(gs.best, g.wave) };
     setGs(next);
     const pts = points(g);
@@ -321,9 +324,19 @@ export default function MechMayhem({ kid, household, onEnd }) {
     setResult({ wave: g.wave, kills: g.kills, coins: g.coins, pts, newBest: g.wave > gs.best });
     setScreen('results');
   };
-  const done = () => onEnd(bestPts.current);
+  // Exit: a battle in progress still counts (coins saved, score kept)
+  const battle = useRef(null);
+  useExitButton(exitRef, (goBack) => {
+    const g = battle.current;
+    if (g && !g.counted) {
+      g.counted = true;
+      setGs({ ...gs, coins: gs.coins + g.coins, best: Math.max(gs.best, g.wave) });
+      bestPts.current = Math.max(bestPts.current, points(g));
+    }
+    if (bestPts.current > 0 || !goBack) onEnd(bestPts.current); else goBack();
+  });
   const [help, setHelp] = useState(!kid?.mech);
-  if (screen === 'battle') return <Battle gs={gs} onOver={over} />;
+  if (screen === 'battle') return <Battle gs={gs} onOver={over} gameRef={battle} />;
   return (
     <div className="mm-wrap">
       {screen === 'results' && result && (
@@ -334,11 +347,10 @@ export default function MechMayhem({ kid, household, onEnd }) {
           <div className="kd-names">
             <button onClick={() => setScreen('battle')}>⚔️ Again!</button>
             <button className="secondary" onClick={() => setScreen('garage')}>🔧 Garage</button>
-            <button className="secondary" onClick={done}>Done</button>
           </div>
         </div>
       )}
-      {screen === 'garage' && <Garage gs={gs} setGs={setGs} onFight={() => setScreen('battle')} onDone={done} best={gs.best} />}
+      {screen === 'garage' && <Garage gs={gs} setGs={setGs} onFight={() => setScreen('battle')} best={gs.best} />}
       {help && screen === 'garage' && (
         <div className="kd-panel mm-results">
           <h2>🤖 Welcome to Mech Mayhem!</h2>

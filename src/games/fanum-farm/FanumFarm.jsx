@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { updateKid, watchPlayers } from '../../lib/api.js';
 import { sendWater, watchWater, clearWater } from '../../lib/farmLink.js';
 import { sfx } from '../../lib/sound.js';
+import { useExitButton } from '../kit.jsx';
 import {
   CROPS, ANIMALS, GOODS, RECIPES, HELPERS, DECOR, CHORES, HELPER_MAX, MAX_PLOTS, MAX_ANIMALS, KEEP,
   fromSave, toSave, tick, plant, water, harvest, collect, cook, canCook, sell, fill, canFill, skipOrder,
@@ -132,13 +133,7 @@ export default function FanumFarm({ kid, household, onEnd, exitRef }) {
     save();
     if (pts > 0 || !leaveWorld) onEnd(pts); else leaveWorld();
   };
-  const leaveRef = useRef(leave);
-  leaveRef.current = leave;
-  useEffect(() => {
-    if (!exitRef) return undefined;
-    exitRef.current = (leaveWorld) => leaveRef.current(leaveWorld);
-    return () => { exitRef.current = null; };
-  }, [exitRef]);
+  useExitButton(exitRef, leave);
 
   const now = Date.now();
   const doneChores = m.chores.list.filter((c) => c.have >= c.need).length;
