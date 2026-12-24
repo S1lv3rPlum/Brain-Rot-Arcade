@@ -173,6 +173,16 @@ export const PLACE_ICONS = {
     <rect x="27" y="38" width="10" height="4" fill="#9fe8ff"/>
     <path d="M24 50v8M40 50v8" stroke="#2a2433" stroke-width="4"/>
     <path d="M18 40h-6M46 40h6" stroke="#2a2433" stroke-width="4" stroke-linecap="round"/>`,
+  'monster-island': `
+    <ellipse cx="32" cy="50" rx="26" ry="8" fill="#3da8ff" ${OUT}/>
+    <ellipse cx="32" cy="46" rx="20" ry="6" fill="#6cc24a" ${OUT}/>
+    <ellipse cx="26" cy="36" rx="11" ry="10" fill="#ff6a3d" ${OUT}/>
+    <circle cx="23" cy="34" r="3" fill="#fff"/><circle cx="29" cy="34" r="3" fill="#fff"/>
+    <circle cx="23.5" cy="34.5" r="1.4" fill="#1b1622"/><circle cx="29.5" cy="34.5" r="1.4" fill="#1b1622"/>
+    <ellipse cx="26" cy="40" rx="3" ry="2" fill="#5a1a2a"/>
+    <path d="M44 12v20" stroke="#1b1622" stroke-width="3"/>
+    <ellipse cx="40" cy="32" rx="5" ry="4" fill="#1b1622"/>
+    <path d="M44 12l9 4v6l-9-4z" fill="#1b1622"/>`,
   'goat-town': `
     <path d="M6 58h52" stroke="#3a8a3a" stroke-width="4"/>
     <rect x="14" y="26" width="30" height="20" rx="6" fill="#f4f0e6" ${OUT}/>

@@ -12,6 +12,8 @@ export function unlockAudio() {
 }
 
 export const setMuted = (m) => { muted = m; };
+// the shared audio context (null until the first tap), for games with music
+export const audioCtx = () => ctx;
 export const isMuted = () => muted;
 
 export function beep({ freq = 440, to = null, dur = 0.12, type = 'square', vol = 0.15 } = {}) {
