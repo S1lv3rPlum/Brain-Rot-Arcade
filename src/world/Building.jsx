@@ -132,7 +132,7 @@ function Shop({ color, id }) {
 function House({ owner, mine, mailFlag }) {
   return (
     <group>
-      <HouseExterior house={owner?.house} color={owner?.character?.color} locked={!!owner?.doorLocked} mailFlag={mailFlag} />
+      <HouseExterior house={owner?.house} color={owner?.character?.color} locked={!!owner?.doorLocked} mailFlag={mailFlag} statue={owner ? owner.statue || null : undefined} />
       {/* a gold star over your own house so you can find it */}
       {mine && <mesh position={[0, 0.05, 3.6]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.35, 5]} /><meshBasicMaterial color="#ffcc33" /></mesh>}
     </group>

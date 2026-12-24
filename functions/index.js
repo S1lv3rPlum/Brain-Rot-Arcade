@@ -15,7 +15,7 @@ import { checkNickname } from './shared/slang.js';
 import { GAMES } from './shared/games.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/items.js';
 import { finishQuest, questById } from './shared/quests.js';
-import { homeItem, checkHomeBuy } from './shared/home.js';
+import { homeItem, checkHomeBuy, statueKind, statueLevel, statueRoom, STATUE_GIFTS } from './shared/home.js';
 import { activeHoliday, huntKey, HUNT_COUNT, HUNT_REWARD } from './shared/holidays.js';
 import { stuffItem, checkStuffBuy, cleanGear, ownsStuff, PET_NAME_MAX } from './shared/stuff.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP, REPLY_MAX_LEN } from './shared/suggestions.js';
@@ -362,13 +362,54 @@ export const buyHomeItem = onCall(async (req) => {
   return db.runTransaction(async (tx) => {
     const { ref, kid, wallet } = await loadKidForShop(tx, household, kidId);
     const furniture = kid.furniture || {};
-    const verdict = checkHomeBuy(item, { ...wallet, furniture });
+    const verdict = checkHomeBuy(item, { ...wallet, furniture, lawn: kid.lawn || {} });
     if (!verdict.ok) throw new HttpsError('failed-precondition', verdict.reason);
+    if (item.cat === 'lawn') {
+      tx.update(ref, { tickets: FieldValue.increment(-verdict.cost), [`lawn.${item.id}`]: FieldValue.increment(1) });
+      return { ok: true };
+    }
     if (item.cat === 'furniture') {
       tx.update(ref, { tickets: FieldValue.increment(-verdict.cost), [`furniture.${item.id}`]: FieldValue.increment(1) });
       return { ok: true };
     }
     return finishPurchase(tx, ref, kid, [item.key], verdict.cost);
+  });
+});
+
+// Yard statues live on players/{owner} (only the server writes them).
+// The owner picks the kind; then the owner or any visitor can put tickets in.
+export const statue = onCall(async (req) => {
+  const household = await requireHousehold(req);
+  const kidId = String(req.data?.kidId || '');
+  const ownerId = String(req.data?.ownerId || '');
+  const kind = req.data?.kind ? String(req.data.kind) : null;
+  const amount = Number(req.data?.amount || 0);
+  if (kind && !statueKind(kind)) throw new HttpsError('invalid-argument', 'Unknown statue');
+  if (!kind && !STATUE_GIFTS.includes(amount)) throw new HttpsError('invalid-argument', 'Pick an amount');
+  const kidRef = db.doc(`households/${household}/kids/${kidId}`);
+  const ownerRef = db.doc(`players/${ownerId}`);
+  return db.runTransaction(async (tx) => {
+    const [kidSnap, ownerSnap] = await Promise.all([tx.get(kidRef), tx.get(ownerRef)]);
+    if (!kidSnap.exists || !ownerSnap.exists) throw new HttpsError('not-found', 'Player not found');
+    const owner = ownerSnap.data();
+    const st = owner.statue || {};
+    if (kind) {
+      if (ownerId !== kidId || owner.household !== household) throw new HttpsError('permission-denied', 'Only the owner picks the statue');
+      tx.set(ownerRef, { statue: { kind, tickets: st.tickets || 0 } }, { merge: true });
+      return { kind, tickets: st.tickets || 0, level: statueLevel(st.tickets) };
+    }
+    if (!st.kind) throw new HttpsError('failed-precondition', 'No statue picked yet');
+    const kid = kidSnap.data();
+    const give = Math.min(amount, statueRoom(st.tickets));
+    if (give <= 0) throw new HttpsError('failed-precondition', 'This statue is already as big as it gets!');
+    if ((kid.tickets || 0) < give) throw new HttpsError('failed-precondition', `Needs ${(give - (kid.tickets || 0)).toLocaleString('en-US')} more tickets`);
+    const tickets = (st.tickets || 0) + give;
+    tx.update(kidRef, { tickets: FieldValue.increment(-give) });
+    tx.set(ownerRef, {
+      statue: { kind: st.kind, tickets },
+      statueFans: { [kidId]: { n: kid.nickname || 'A friend', t: FieldValue.increment(give) } },
+    }, { merge: true });
+    return { kind: st.kind, tickets, level: statueLevel(tickets), gave: give };
   });
 });
 

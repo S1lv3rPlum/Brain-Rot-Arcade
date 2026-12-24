@@ -31,6 +31,7 @@ import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
 import { sfx, setMuted, isMuted, startBeat, stopBeat } from '../lib/sound.js';
 import { EventsSheet, eventList } from '../screens/Events.jsx';
+import StatueSheet from '../house/StatueSheet.jsx';
 
 const SPEED = 7;
 // High camera behind the player, Animal Crossing style. camYaw turns it around the player.
@@ -806,6 +807,12 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
             {riding && <button className="round gear-btn" aria-label="Do a trick" onClick={doTrick}>TRICK</button>}
             {gear.mount && !seat && <button className={`round gear-btn${riding ? ' on' : ''}`} aria-label={riding ? 'Hop off' : 'Ride'} onClick={toggleRide}>{riding ? 'OFF' : 'RIDE'}</button>}
             {seat && <button className="round gear-btn on" aria-label="Hop off" onClick={hopOff}>OFF</button>}
+            {near?.kind === 'house' && near.owner && !hidden.has(near.owner.id) && (
+              <button className="round gear-btn yard-btn" aria-label="Yard statue" onClick={() => setSheet(sheet === 'statue' ? null : 'statue')}>🗿</button>
+            )}
+            {near?.kind === 'house' && near.owner?.id === kid.id && (
+              <button className="round gear-btn yard-btn" aria-label="Decorate my yard" onClick={() => onEnterShop('yard')}>🌳</button>
+            )}
           </div>
           <div className="row">
             <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}><UiIcon name="emote" /></button>
@@ -855,6 +862,9 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           </div>
         )}
         {sheet === 'events' && <EventsSheet kid={kid} config={config} onClose={() => setSheet(null)} />}
+        {sheet === 'statue' && near?.kind === 'house' && near.owner && (
+          <StatueSheet kid={kid} owner={players.find((p) => p.id === near.owner.id) || near.owner} onClose={() => setSheet(null)} />
+        )}
         {sheet === 'menu' && (
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
             <button className="chip icon-label" onClick={() => { setSheet(null); onEditCharacter(); }}><UiIcon name="look" size={22} />Change my look</button>

@@ -5,9 +5,10 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import HouseExterior from '../house/HouseExterior.jsx';
 import { Piece } from '../house/Furniture.jsx';
+import { LawnPiece } from '../house/Lawn.jsx';
 import { wallpaperTexture, floorTexture } from '../house/textures.js';
 import {
-  HOME_CATEGORIES, homeKey, homeItem, checkHomeBuy, ownsHome, piecesOwned, fullHouse, floorsOwned,
+  HOME_CATEGORIES, homeKey, homeItem, checkHomeBuy, ownsHome, piecesOwned, fullHouse, floorsOwned, lawnOwned,
 } from '../config/home.js';
 import { auraLevel } from '../config/catalog.js';
 import { buyHomeItem, updateKid, authMessage } from '../lib/api.js';
@@ -17,6 +18,7 @@ import PlaceIcon from '../icons/PlaceIcon.jsx';
 const GROUPS = [
   { id: 'inside', name: 'Inside', cats: ['furniture', 'wallpaper', 'floor'] },
   { id: 'outside', name: 'Outside', cats: ['layout', 'roof', 'wall', 'paint', 'door', 'yard'] },
+  { id: 'lawn', name: 'Lawn', cats: ['lawn'] },
   { id: 'upgrade', name: 'Bigger house', cats: ['upgrade'] },
 ];
 
@@ -53,7 +55,7 @@ function Swatch({ cat, id }) {
 export default function HomeShop({ kid, household, onExit }) {
   const inventory = useMemo(() => kid.inventory || [], [kid.inventory]);
   const house = fullHouse(kid.house);
-  const wallet = { tickets: kid.tickets || 0, aura: auraLevel(kid.lifetimeTickets || 0), inventory, furniture: kid.furniture || {} };
+  const wallet = { tickets: kid.tickets || 0, aura: auraLevel(kid.lifetimeTickets || 0), inventory, furniture: kid.furniture || {}, lawn: kid.lawn || {} };
   const [group, setGroup] = useState('inside');
   const [cat, setCat] = useState('furniture');
   const [pick, setPick] = useState(null); // item key
@@ -98,13 +100,15 @@ export default function HomeShop({ kid, household, onExit }) {
     if (item.cat === 'upgrade') await saveHouse({ ...house, floors: Math.max(house.floors || 1, floorsOwned([...inventory, item.key])) });
     else if (item.cat === 'yard') await saveHouse({ ...house, yard: [...new Set([...house.yard, item.id])] });
     else if (category.field && !category.room) await saveHouse({ ...house, [category.field]: item.id });
-  }, item.cat === 'furniture'
+  }, item.cat === 'lawn'
+    ? `You got the ${item.name}! Walk up to your house and tap 🌳 to put it in your yard.`
+    : item.cat === 'furniture'
     ? `You got the ${item.name}! Tap Decorate in your house to put it out.`
     : category?.room ? `You got ${item.name}! Pick it while decorating your house.` : `You got the ${item.name}!`);
 
   let action = null;
   if (selected) {
-    const isFurniture = selected.cat === 'furniture';
+    const isFurniture = selected.cat === 'furniture' || selected.cat === 'lawn';
     const owned = isFurniture ? false : ownsHome(selected, inventory);
     const v = checkHomeBuy(selected, wallet);
     if (owned && selected.cat === 'upgrade') action = <button className="secondary" disabled>You have it</button>;
@@ -114,7 +118,7 @@ export default function HomeShop({ kid, household, onExit }) {
       ? <button className="secondary" disabled>Your house has it</button>
       : <button disabled={busy} onClick={() => use(selected)}>Use it</button>;
     else action = v.ok
-      ? <button disabled={busy} onClick={() => buy(selected)}>Buy for {v.cost.toLocaleString('en-US')} tickets{isFurniture ? ` (you have ${piecesOwned(wallet.furniture, selected.id)})` : ''}</button>
+      ? <button disabled={busy} onClick={() => buy(selected)}>Buy for {v.cost.toLocaleString('en-US')} tickets{isFurniture ? ` (you have ${selected.cat === 'lawn' ? lawnOwned(wallet.lawn, selected.id) : piecesOwned(wallet.furniture, selected.id)})` : ''}</button>
       : <button className="secondary" disabled>{v.reason}</button>;
   }
 
@@ -136,7 +140,10 @@ export default function HomeShop({ kid, household, onExit }) {
           {!outside && selected?.cat === 'furniture' && (
             <Spin><group position={[0, -0.7, 0]} scale={1.1}><Piece id={selected.id} /></group></Spin>
           )}
-          {!outside && selected && selected.cat !== 'furniture' && <Swatch cat={selected.cat} id={selected.id} />}
+          {!outside && selected?.cat === 'lawn' && (
+            <Spin><group position={[0, -0.7, 0]} scale={['swing-set', 'kiddie-pool', 'hammock', 'picnic-table', 'bench', 'gnome-wheelbarrow'].includes(selected.id) ? 1 : 1.8}><LawnPiece id={selected.id} /></group></Spin>
+          )}
+          {!outside && selected && selected.cat !== 'furniture' && selected.cat !== 'lawn' && <Swatch cat={selected.cat} id={selected.id} />}
           {!outside && (
             <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.72, 0]} receiveShadow><circleGeometry args={[1.6, 32]} /><meshStandardMaterial color="#1b0b3a" transparent opacity={0.3} /></mesh>
           )}
@@ -167,11 +174,11 @@ export default function HomeShop({ kid, household, onExit }) {
         <div className="grid">
           {category.items.map((raw) => {
             const item = { ...raw, cat, key: homeKey(cat, raw.id) };
-            const isFurniture = cat === 'furniture';
+            const isFurniture = cat === 'furniture' || cat === 'lawn';
             const owned = !isFurniture && ownsHome(item, inventory);
             const using = owned && (cat === 'yard' ? house.yard.includes(item.id) : category.field && !category.room && house[category.field] === item.id);
             let tag = `${item.price.toLocaleString('en-US')} tickets`;
-            if (isFurniture) { const n = piecesOwned(wallet.furniture, item.id); tag = `${item.price.toLocaleString('en-US')} tickets${n ? ` · have ${n}` : ''}`; }
+            if (isFurniture) { const n = cat === 'lawn' ? lawnOwned(wallet.lawn, item.id) : piecesOwned(wallet.furniture, item.id); tag = `${item.price.toLocaleString('en-US')} tickets${n ? ` · have ${n}` : ''}`; }
             else if (using) tag = cat === 'upgrade' ? 'Owned' : 'On your house';
             else if (owned) tag = item.price === 0 ? 'Free' : 'Owned';
             if (!owned && item.aura) tag += ` · Aura Lv ${item.aura}`;

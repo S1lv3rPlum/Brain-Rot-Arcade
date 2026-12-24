@@ -14,6 +14,7 @@ import ShopScreen from './screens/ShopScreen.jsx';
 import HallOfFame from './screens/HallOfFame.jsx';
 import MultiplayerHost from './games/multiplayer/MultiplayerHost.jsx';
 import HomeShop from './screens/HomeShop.jsx';
+import YardEditor from './house/YardEditor.jsx';
 import GearShop from './screens/GearShop.jsx';
 import { STUFF_SHOPS } from './config/stuff.js';
 import { activeHoliday } from './config/holidays.js';
@@ -66,6 +67,7 @@ export default function App() {
     return <CharacterBuilder kid={kid} household={session.household} onDone={() => setEditing(false)} />;
   }
   if (houseId) return <HouseScreen ownerId={houseId} kid={kid} household={session.household} onExit={() => setHouseId(null)} />;
+  if (shopId === 'yard') return <YardEditor kid={kid} household={session.household} onExit={() => setShopId(null)} />;
   if (shopId === 'home-shop') return <HomeShop kid={kid} household={session.household} onExit={() => setShopId(null)} />;
   if (STUFF_SHOPS[shopId]) return <GearShop shopId={shopId} kid={kid} household={session.household} onExit={() => setShopId(null)} />;
   if (shopId === 'hall-of-fame') return <HallOfFame kid={kid} onExit={() => setShopId(null)} />;

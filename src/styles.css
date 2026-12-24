@@ -728,3 +728,14 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .ev-gains { display: flex; flex-direction: column; gap: 6px; align-items: center; margin: 6px 0; }
 .ev-gains .pill { background: #fff3c4; color: #1b1622; }
 .ev-gains .pill.ev-win { background: linear-gradient(90deg, #ffd23d, #ff7ad8); }
+/* yard statue */
+.yard-btn { font-size: 26px; }
+.statue-sheet { max-height: calc(100dvh - 90px); overflow-y: auto; }
+.statue-pick { width: 100%; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 2px; }
+.st-row { display: flex; justify-content: space-between; font-weight: 800; font-size: 14px; }
+.st-bar { height: 12px; border-radius: 6px; background: #eee6f5; overflow: hidden; }
+.st-bar i { display: block; height: 100%; border-radius: 6px; }
+.st-top { margin: 6px 0 0; padding: 0; list-style: none; font-size: 14px; }
+.st-top li { display: flex; gap: 6px; padding: 2px 4px; border-radius: 6px; }
+.st-top li span { margin-left: auto; font-weight: 800; }
+.st-top li.me { background: #fff3c4; color: #1b1622; }
