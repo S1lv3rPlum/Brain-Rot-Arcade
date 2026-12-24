@@ -2,8 +2,9 @@
 // door, yard extras, and 1-3 floors. The door faces +z.
 import { useMemo } from 'react';
 import * as THREE from 'three';
-import { PAINTS, WALLS, fullHouse } from '../config/home.js';
+import { PAINTS, WALLS, fullHouse, lawnCenter, statueLevel } from '../config/home.js';
 import { wallTexture } from './textures.js';
+import { LawnPiece, YardStatue } from './Lawn.jsx';
 
 export const STORY = 1.9;
 const GLASS = '#9fd8ff';
@@ -260,7 +261,20 @@ function Yard({ yard, shape, paint, color, mailFlag }) {
   );
 }
 
-export default function HouseExterior({ house: raw, color = '#e0a043', locked = false, mailFlag = false }) {
+// Lawn ornaments on the yard grid, and the statue beside the house.
+export function LawnLayer({ lawn = [], statue }) {
+  return (
+    <group>
+      {lawn.map((p, i) => {
+        const [x, z] = lawnCenter(p);
+        return <group key={i} position={[x, 0, z]} rotation={[0, (p.r || 0) * (Math.PI / 2), 0]}><LawnPiece id={p.id} /></group>;
+      })}
+      {statue !== undefined && <group position={[-3.3, 0, 0.2]}><YardStatue kind={statue?.kind} level={statueLevel(statue?.tickets)} /></group>}
+    </group>
+  );
+}
+
+export default function HouseExterior({ house: raw, color = '#e0a043', locked = false, mailFlag = false, statue }) {
   const house = fullHouse(raw);
   const floors = Math.max(1, Math.min(3, house.floors || 1));
   const shape = shapeOf(house.layout);
@@ -372,6 +386,7 @@ export default function HouseExterior({ house: raw, color = '#e0a043', locked = 
       )}
 
       <Yard yard={mailFlag ? [...new Set([...house.yard, 'mailbox'])] : house.yard} shape={shape} paint={paint} color={color} mailFlag={mailFlag} />
+      <LawnLayer lawn={house.lawn} statue={statue} />
       {/* path to the door */}
       <mesh position={[0, 0.02, 2.3]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.9, 1.6]} /><meshStandardMaterial color="#d6c7a1" /></mesh>
     </group>

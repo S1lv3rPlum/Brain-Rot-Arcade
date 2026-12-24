@@ -124,6 +124,100 @@ export const YARD = [
   { id: 'gnome', name: 'Nugget Gnome', price: 600 },
 ];
 
+// Lawn ornaments: buy as many as you like (up to MAX_LAWN of each) and place
+// them on the yard grid in front of your house. size = [tiles wide, deep].
+export const LAWN = [
+  // gnomes!
+  { id: 'gnome-classic', name: 'Garden Gnome', price: 300, size: [1, 1], group: 'Gnomes' },
+  { id: 'gnome-fishing', name: 'Fishing Gnome', price: 500, size: [1, 1], group: 'Gnomes' },
+  { id: 'gnome-sleepy', name: 'Sleepy Gnome', price: 500, size: [1, 1], group: 'Gnomes' },
+  { id: 'gnome-mushroom', name: 'Mushroom Gnome', price: 600, size: [1, 1], group: 'Gnomes' },
+  { id: 'gnome-rocker', name: 'Rocker Gnome', price: 700, size: [1, 1], group: 'Gnomes' },
+  { id: 'gnome-skater', name: 'Skater Gnome', price: 700, size: [1, 1], group: 'Gnomes' },
+  { id: 'gnome-wizard', name: 'Wizard Gnome', price: 800, size: [1, 1], group: 'Gnomes' },
+  { id: 'gnome-wheelbarrow', name: 'Wheelbarrow Gnome', price: 900, size: [2, 1], group: 'Gnomes' },
+  { id: 'gnome-gold', name: 'Golden Gnome', price: 5000, size: [1, 1], aura: 3, group: 'Gnomes' },
+  // hangout stuff
+  { id: 'lawn-chair', name: 'Lawn Chair', price: 300, size: [1, 1], group: 'Hangout' },
+  { id: 'adirondack', name: 'Big Comfy Chair', price: 500, size: [1, 1], group: 'Hangout' },
+  { id: 'bench', name: 'Garden Bench', price: 600, size: [2, 1], group: 'Hangout' },
+  { id: 'fire-pit', name: 'Fire Pit', price: 700, size: [1, 1], group: 'Hangout' },
+  { id: 'grill', name: 'Grill', price: 800, size: [1, 1], group: 'Hangout' },
+  { id: 'picnic-table', name: 'Picnic Table', price: 900, size: [2, 1], group: 'Hangout' },
+  { id: 'umbrella-table', name: 'Umbrella Table', price: 1000, size: [1, 1], group: 'Hangout' },
+  { id: 'kiddie-pool', name: 'Kiddie Pool', price: 1200, size: [2, 2], group: 'Hangout' },
+  { id: 'hammock', name: 'Hammock', price: 1200, size: [2, 1], group: 'Hangout' },
+  { id: 'swing-set', name: 'Swing Set', price: 1500, size: [2, 1], group: 'Hangout' },
+  // classic lawn stuff
+  { id: 'flamingo', name: 'Pink Flamingo', price: 200, size: [1, 1], group: 'Classic' },
+  { id: 'bird-bath', name: 'Bird Bath', price: 400, size: [1, 1], group: 'Classic' },
+  { id: 'big-mushroom', name: 'Giant Mushroom', price: 400, size: [1, 1], group: 'Classic' },
+];
+export const MAX_LAWN = 10; // most of one ornament a kid can own
+
+// The yard grid in front of the house (house coordinates, door faces +z).
+// Tile (i, j): x = YARD_X0 + i, z = YARD_Z0 + j. The middle column is the
+// path to the door.
+export const YARD_W = 9;
+export const YARD_D = 4;
+export const YARD_X0 = -4;
+export const YARD_Z0 = 2.2;
+export const YARD_PATH = 4;
+// Old yard extras sit on some tiles.
+const EXTRA_TILES = { mailbox: [[5, 0]], gnome: [[3, 0]], fence: [[2, 1], [3, 1], [5, 1], [6, 1]] };
+
+export function lawnFootprint(piece) {
+  const f = LAWN.find((x) => x.id === piece.id);
+  if (!f) return [];
+  const [w, d] = piece.r % 2 ? [f.size[1], f.size[0]] : f.size;
+  const tiles = [];
+  for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) tiles.push([piece.x + i, piece.z + j]);
+  return tiles;
+}
+// Where a piece's center is, in house coordinates.
+export function lawnCenter(piece) {
+  const t = lawnFootprint(piece);
+  const cx = t.reduce((s, [i]) => s + i, 0) / t.length;
+  const cz = t.reduce((s, [, j]) => s + j, 0) / t.length;
+  return [YARD_X0 + cx, YARD_Z0 + cz];
+}
+export function yardBlocked(house, skipIndex = -1) {
+  const blocked = new Set();
+  for (let j = 0; j < YARD_D; j++) blocked.add(`${YARD_PATH},${j}`);
+  for (const y of [...(house.yard || []), 'mailbox']) for (const [i, j] of EXTRA_TILES[y] || []) blocked.add(`${i},${j}`);
+  (house.lawn || []).forEach((p, k) => { if (k !== skipIndex) for (const [i, j] of lawnFootprint(p)) blocked.add(`${i},${j}`); });
+  return blocked;
+}
+export function canPlaceLawn(house, piece, skipIndex = -1) {
+  const tiles = lawnFootprint(piece);
+  if (!tiles.length) return false;
+  const blocked = yardBlocked(house, skipIndex);
+  return tiles.every(([i, j]) => i >= 0 && j >= 0 && i < YARD_W && j < YARD_D && !blocked.has(`${i},${j}`));
+}
+export const lawnOwned = (lawn = {}, id) => lawn[id] || 0;
+export const lawnPlaced = (house, id) => (house.lawn || []).filter((p) => p.id === id).length;
+
+// The yard statue: pick a kind, then anyone (you or visitors) can put
+// tickets in. Each level makes it bigger and fancier: stone, bronze, silver,
+// gold, and finally a glowing rainbow statue.
+export const STATUE_KINDS = [
+  { id: 'gnome', name: 'Giant Gnome', emoji: '🧙', blurb: 'Grows into a huge golden gnome king' },
+  { id: 'totem', name: 'Totem Pole', emoji: '🗿', blurb: 'Stacks a new silly face every 2 levels' },
+  { id: 'nugget', name: 'Nugget Statue', emoji: '🍗', blurb: 'Gets shades, a crown, then a cape' },
+  { id: 'fountain', name: 'Fountain', emoji: '⛲', blurb: 'Adds tiers and a bigger splash' },
+];
+export const STATUE_LEVELS = [0, 300, 800, 1500, 2500, 4000, 6000, 9000, 13000, 18000, 25000];
+export const STATUE_MAX = STATUE_LEVELS.length - 1;
+export const STATUE_GIFTS = [50, 200, 1000];
+export function statueLevel(tickets = 0) {
+  let l = 0;
+  while (l < STATUE_MAX && tickets >= STATUE_LEVELS[l + 1]) l++;
+  return l;
+}
+export const statueKind = (id) => STATUE_KINDS.find((k) => k.id === id) || null;
+// a gift can't go past the top level
+export const statueRoom = (tickets = 0) => Math.max(0, STATUE_LEVELS[STATUE_MAX] - tickets);
+
 // Bigger houses. Floor 3 needs floor 2 first.
 export const UPGRADES = [
   { id: 'floors-2', name: '2 Floors', price: 50000, aura: 2 },
@@ -142,6 +236,7 @@ export const HOME_CATEGORIES = [
   { id: 'paint', name: 'Paint', items: PAINTS, field: 'paint' },
   { id: 'door', name: 'Door', items: DOORS, field: 'door' },
   { id: 'yard', name: 'Yard', items: YARD, field: 'yard' },
+  { id: 'lawn', name: 'Lawn Ornaments', items: LAWN },
   { id: 'upgrade', name: 'Upgrades', items: UPGRADES },
 ];
 
@@ -174,7 +269,7 @@ export function fullHouse(house) {
   const h = { ...DEFAULT_HOUSE, ...(house || {}) };
   const rooms = [...(h.rooms || [])];
   for (let i = 0; i < 3; i++) rooms[i] = rooms[i] ? { ...emptyRoom(), ...rooms[i] } : (i === 0 ? DEFAULT_ROOM : emptyRoom());
-  return { ...h, rooms, yard: h.yard || [] };
+  return { ...h, rooms, yard: h.yard || [], lawn: (h.lawn || []).filter((p) => LAWN.some((x) => x.id === p.id)) };
 }
 
 // How many floors a kid has bought.
@@ -187,10 +282,12 @@ export const ownsHome = (item, inventory = []) => !!item && (item.price === 0 ||
 export const piecesOwned = (furniture = {}, id) => (furniture[id] || 0) + (STARTER_FURNITURE[id] || 0);
 
 // Can the kid buy it? wallet: { tickets, aura, inventory, furniture }.
-export function checkHomeBuy(item, { tickets = 0, aura = 0, inventory = [], furniture = {} }) {
+export function checkHomeBuy(item, { tickets = 0, aura = 0, inventory = [], furniture = {}, lawn = {} }) {
   if (!item) return { ok: false, reason: 'That item does not exist' };
   if (item.cat === 'furniture') {
     if (piecesOwned(furniture, item.id) >= MAX_PIECES) return { ok: false, reason: `You have ${MAX_PIECES} already` };
+  } else if (item.cat === 'lawn') {
+    if (lawnOwned(lawn, item.id) >= MAX_LAWN) return { ok: false, reason: `You have ${MAX_LAWN} already` };
   } else if (ownsHome(item, inventory)) {
     return { ok: false, reason: 'You already have it' };
   }

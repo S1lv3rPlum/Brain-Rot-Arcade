@@ -19,7 +19,7 @@ import { periodKeys, weekKey, weekendKey, dayKey } from './periods.js';
 import { activeEvents, eventGain, eventContext, PRIZE_TICKETS, OWNED_PRIZE_TICKETS, TEAM_BONUS } from '../config/events.js';
 import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/items.js';
 import { finishQuest, questById } from '../config/quests.js';
-import { homeItem, checkHomeBuy } from '../config/home.js';
+import { homeItem, checkHomeBuy, statueRoom, statueLevel } from '../config/home.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP } from '../config/suggestions.js';
 import { stuffItem, checkStuffBuy, cleanGear, petsOwned } from '../config/stuff.js';
 import { activeHoliday, huntKey, HUNT_COUNT, HUNT_REWARD } from '../config/holidays.js';
@@ -370,7 +370,7 @@ const demoPlayer = (k, i) => ({
   id: k.id, nickname: k.nickname, character: k.character, outfit: k.outfit || {}, lot: i,
   doorLocked: !!k.doorLocked, house: k.house || null, trophyCase: k.trophyCase || [],
   gear: k.gear || {}, petNames: k.petNames || {}, pets: petsOwned(k.inventory).map((p) => p.id),
-  farmView: k.farmView || null,
+  farmView: k.farmView || null, statue: k.statue || null, statueFans: k.statueFans || {},
 });
 
 // One player's public profile, kept live (for visiting their house).
@@ -468,13 +468,46 @@ export async function claimQuest(kid, questId) {
   return call('claimQuest', { kidId: kid.id, questId });
 }
 
+// Yard statue: the owner picks a kind; anyone can put tickets in.
+export async function pickStatue(kid, kind) {
+  if (DEMO) {
+    saveDemoKids(demoKids().map((k) => (k.id === kid.id ? { ...k, statue: { kind, tickets: k.statue?.tickets || 0 } } : k)));
+    return { kind };
+  }
+  return call('statue', { kidId: kid.id, ownerId: kid.id, kind });
+}
+export async function giveStatue(kid, ownerId, amount) {
+  if (DEMO) {
+    const kids = demoKids();
+    const me = kids.find((k) => k.id === kid.id);
+    const owner = kids.find((k) => k.id === ownerId);
+    if (!owner?.statue?.kind) throw new Error('No statue picked yet');
+    const give = Math.min(amount, statueRoom(owner.statue.tickets));
+    if (give <= 0) throw new Error('This statue is already as big as it gets!');
+    if ((me.tickets || 0) < give) throw new Error(`Needs ${give - (me.tickets || 0)} more tickets`);
+    const tickets = (owner.statue.tickets || 0) + give;
+    saveDemoKids(demoKids().map((k) => {
+      let n = k;
+      if (k.id === kid.id) n = { ...n, tickets: (n.tickets || 0) - give };
+      if (k.id === ownerId) n = { ...n, statue: { ...n.statue, tickets }, statueFans: { ...(n.statueFans || {}), [kid.id]: { n: kid.nickname, t: (n.statueFans?.[kid.id]?.t || 0) + give } } };
+      return n;
+    }));
+    return { tickets, level: statueLevel(tickets), gave: give };
+  }
+  return call('statue', { kidId: kid.id, ownerId, amount });
+}
+
 export async function buyHomeItem(household, kid, key) {
   if (DEMO) {
     const me = demoKids().find((k) => k.id === kid.id);
     const item = homeItem(key);
-    const wallet = { tickets: me.tickets || 0, aura: auraLevel(me.lifetimeTickets || 0), inventory: me.inventory || [], furniture: me.furniture || {} };
+    const wallet = { tickets: me.tickets || 0, aura: auraLevel(me.lifetimeTickets || 0), inventory: me.inventory || [], furniture: me.furniture || {}, lawn: me.lawn || {} };
     const v = checkHomeBuy(item, wallet);
     if (!v.ok) throw new Error(v.reason);
+    if (item.cat === 'lawn') {
+      saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : { ...k, tickets: wallet.tickets - v.cost, lawn: { ...wallet.lawn, [item.id]: (wallet.lawn[item.id] || 0) + 1 } })));
+      return { ok: true };
+    }
     saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : item.cat === 'furniture'
       ? { ...k, tickets: wallet.tickets - v.cost, furniture: { ...wallet.furniture, [item.id]: (wallet.furniture[item.id] || 0) + 1 } }
       : { ...k, tickets: wallet.tickets - v.cost, inventory: [...wallet.inventory, item.key] })));
