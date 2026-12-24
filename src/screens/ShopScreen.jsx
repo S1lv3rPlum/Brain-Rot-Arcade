@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import Character from '../world/Character.jsx';
-import { SHOPS } from '../config/shops.js';
+import { SHOPS, BOUTIQUE } from '../config/shops.js';
 import { ITEMS, SETS, SLOTS, itemById, checkBuy, setPrice, onSale } from '../config/items.js';
 import { auraLevel } from '../config/catalog.js';
 import { buyItem, buySet, updateKid, authMessage, claimQuest } from '../lib/api.js';
@@ -10,8 +10,8 @@ import PlaceIcon from '../icons/PlaceIcon.jsx';
 
 // A shop screen: your character spins on the left (or top); tap an item to
 // try it on, then buy it or wear it. 3D shop interiors come in a later update.
-export default function ShopScreen({ shopId, kid, household, onExit, holiday = null }) {
-  const shop = SHOPS.find((s) => s.id === shopId);
+export default function ShopScreen({ shopId, kid, household, onExit, holiday = null, leaveLabel = 'Leave shop', leaveLeft = 12 }) {
+  const shop = SHOPS.find((s) => s.id === shopId) || (shopId === BOUTIQUE.id ? BOUTIQUE : null);
   const inventory = useMemo(() => kid.inventory || [], [kid.inventory]);
   const outfit = useMemo(() => kid.outfit || {}, [kid.outfit]);
   const wallet = { tickets: kid.tickets || 0, aura: auraLevel(kid.lifetimeTickets || 0), inventory };
@@ -84,7 +84,7 @@ export default function ShopScreen({ shopId, kid, household, onExit, holiday = n
             <meshStandardMaterial color="#1b0b3a" transparent opacity={0.35} />
           </mesh>
         </Canvas>
-        <button className="ghost small" style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(27,11,58,.6)' }} onClick={onExit}>Leave shop</button>
+        <button className="ghost small" style={{ position: 'absolute', top: 12, left: leaveLeft, background: 'rgba(27,11,58,.6)' }} onClick={onExit}>{leaveLabel}</button>
       </div>
       <div className="controls">
         <div className="row" style={{ justifyContent: 'space-between' }}>

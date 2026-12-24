@@ -801,3 +801,30 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .album { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .album button { padding: 6px; background: #fff; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; color: #1b0b3a; }
 .album img { width: 100%; border-radius: 8px; }
+/* Run the Salon */
+.rs { overflow-y: auto; padding-bottom: 10px; }
+.rs-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 10px 10px 4px 80px; }
+.rs-steps { display: flex; gap: 4px; font-size: 20px; }
+.rs-steps span { opacity: .35; } .rs-steps span.on { opacity: 1; transform: scale(1.25); } .rs-steps span.done { opacity: .8; }
+.rs-request { margin: 4px 10px; background: #fff; border-radius: 16px; padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; box-shadow: 0 3px 0 rgba(58,16,102,.2); }
+.rs-request .ok { color: #1a9a5a; font-weight: 800; }
+.rs-wash { position: relative; align-self: center; margin-top: 6px; touch-action: none; border-radius: 24px; overflow: hidden; }
+.rs-wash svg { display: block; border-radius: 24px; border: 5px solid #fff; }
+.rs-bubble { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #dff6ff 60%, #b8e6ff); opacity: .9; pointer-events: none; }
+.rs-rinse { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; font-size: 40px; animation: rs-rain 1.2s linear; }
+@keyframes rs-rain { from { transform: translateY(-60%); } to { transform: translateY(60%); } }
+.rs-hint { text-align: center; font-weight: 800; margin: 6px 0; }
+.rs-bar { height: 12px; margin: 0 30px 8px; border-radius: 6px; background: #fff8; overflow: hidden; }
+.rs-bar i { display: block; height: 100%; background: #3ad1ff; }
+.rs-hand, .rs-model { align-self: center; margin-top: 4px; }
+.rs-runway { position: relative; flex: 1; min-height: 420px; overflow: hidden; background: linear-gradient(#2a1040, #5a2a8a); border-radius: 18px; margin: 8px 10px; }
+.rs-stage { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; background: linear-gradient(#ff8ad8, #b048a0); }
+.rs-walker { position: absolute; bottom: 30px; }
+.rs-flashes { position: absolute; top: 10px; left: 0; right: 0; display: flex; justify-content: space-around; font-size: 30px; }
+.rs-flashes span { animation: rs-flash 0.9s ease-in-out infinite; }
+@keyframes rs-flash { 0%, 100% { opacity: .3; } 50% { opacity: 1; text-shadow: 0 0 20px #fff; } }
+.rs-result { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 12px; text-align: center; }
+.rs-judges { display: flex; gap: 10px; }
+.rs-card { background: #fff; color: #3a1066; font-weight: 900; font-size: 28px; width: 52px; height: 64px; border-radius: 10px; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgba(58,16,102,.3); }
+.salon-big { background: linear-gradient(90deg, #ff8ad8, #b48cff) !important; }
+.salon-menu h1 { margin-top: 36px; }

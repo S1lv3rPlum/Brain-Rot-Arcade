@@ -107,15 +107,16 @@ function Hat({ kind, hairColor }) {
   }
 }
 
-export default function Face({ look, size = 300 }) {
+// bare: just the head (no backdrop or shoulders), for the runway model
+export default function Face({ look, size = 300, bare = false, shirt = '#ff8ad8' }) {
   const hair = HAIR[look.hair] || HAIR.bob;
   const blush = look.blush;
   return (
     <svg viewBox="0 0 300 380" width={size} height={(size * 380) / 300} role="img" aria-label="Salon client">
-      <Backdrop id={look.bg} />
+      {!bare && <Backdrop id={look.bg} />}
       <path d={hair.back} fill={look.hairColor} />
       {/* shoulders and neck */}
-      <path d="M40 380 Q50 300 150 296 Q250 300 260 380 Z" fill="#ff8ad8" />
+      {!bare && <path d="M40 380 Q50 300 150 296 Q250 300 260 380 Z" fill={shirt} />}
       <rect x="128" y="250" width="44" height="56" rx="12" fill={look.skin} />
       {/* ears and head */}
       <circle cx="62" cy="196" r="16" fill={look.skin} />

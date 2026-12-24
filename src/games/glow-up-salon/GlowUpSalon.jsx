@@ -1,4 +1,6 @@
-// Glow Up Salon: a 2010s mobile makeover game with three modes.
+// Glow Up Salon: a 2010s mobile makeover game.
+//   Run the Salon   - customers want a look: wash, hair, nails, makeup, outfit, runway
+//   My Look         - the Salon Boutique: hairstyles and makeup for your own character
 //   Free Style      - no rules, small fixed reward
 //   Copy the Look   - memorize a look, then recreate it (score = % matched)
 //   Style Challenge - dress the client for a theme (score = how well it fits)
@@ -8,6 +10,9 @@ import {
   PARTS, THEMES, CLIENTS, FREE_STYLE_SCORE, startLook, randomLook, copyScore, themeScore, stars,
 } from './looks.js';
 import { sfx } from '../../lib/sound.js';
+import RunSalon from './RunSalon.jsx';
+import { tipFor } from './salon.js';
+import ShopScreen from '../../screens/ShopScreen.jsx';
 
 const MEMORIZE_SECONDS = 6;
 const isColor = (id) => id.startsWith('#');
@@ -44,7 +49,7 @@ function Editor({ look, setLook, header, onDone }) {
   );
 }
 
-export default function GlowUpSalon({ onEnd }) {
+export default function GlowUpSalon({ onEnd, kid, household }) {
   const [mode, setMode] = useState(null);
   const [look, setLook] = useState(() => startLook());
   const client = useMemo(() => CLIENTS[Math.floor(Math.random() * CLIENTS.length)], []);
@@ -52,6 +57,7 @@ export default function GlowUpSalon({ onEnd }) {
   const [memorize, setMemorize] = useState(0);
   const [theme, setTheme] = useState(null); // Style Challenge
   const [result, setResult] = useState(null);
+  const [shift, setShift] = useState(null); // scores from a finished shift
 
   useEffect(() => {
     if (memorize <= 0) return undefined;
@@ -77,12 +83,31 @@ export default function GlowUpSalon({ onEnd }) {
     setTimeout(() => onEnd(score), mode === 'free' ? 1800 : 3200);
   };
 
+  if (mode === 'shift' && shift) {
+    const avg = Math.round(shift.reduce((a, b) => a + b, 0) / shift.length);
+    return (
+      <div className="screen salon-menu">
+        <h1 style={{ fontSize: 36 }}>Shift done! 🎉</h1>
+        {shift.map((s, i) => <p key={i} className="pill">Customer {i + 1}: {s} points · 💵 {tipFor(s)} tip</p>)}
+        <Stars n={stars(avg)} />
+        <p>Your salon score: <b>{avg}</b>. Spend your tickets on looks in <b>My Look</b>!</p>
+        <button onClick={() => onEnd(avg)}>Get my tickets ✨</button>
+      </div>
+    );
+  }
+  if (mode === 'shift') return <RunSalon onFinish={(all) => { sfx.win(); setShift(all); }} onQuit={() => setMode(null)} />;
+  if (mode === 'boutique' && kid) {
+    return <ShopScreen shopId="salon-boutique" kid={kid} household={household} onExit={() => setMode(null)} leaveLabel="Back to the salon" leaveLeft={84} />;
+  }
+
   if (!mode) {
     return (
       <div className="screen salon-menu">
         <h1 style={{ fontSize: 40 }}>Glow Up Salon ✨</h1>
-        <div style={{ margin: '0 auto' }}><Face look={look} size={170} /></div>
+        <div style={{ margin: '0 auto' }}><Face look={look} size={150} /></div>
         <p>{client} is in the chair! How do you want to play?</p>
+        <button className="salon-mode salon-big" onClick={() => { sfx.tap(); setShift(null); setMode('shift'); }}><b>💼 Run the Salon</b><span>3 customers! Wash, style, nails, makeup, then the runway. Earn tips!</span></button>
+        <button className="salon-mode" onClick={() => { sfx.tap(); setMode('boutique'); }}><b>🛍️ My Look</b><span>Get salon hair and makeup for YOUR character to wear in the arcade.</span></button>
         <button className="salon-mode" onClick={() => begin('free')}><b>💅 Free Style</b><span>Make any look you want. No rules!</span></button>
         <button className="salon-mode" onClick={() => begin('copy')}><b>🪞 Copy the Look</b><span>Memorize a look, then make it again.</span></button>
         <button className="salon-mode" onClick={() => begin('challenge')}><b>🏆 Style Challenge</b><span>Style {client} for a theme. The judges are watching!</span></button>
