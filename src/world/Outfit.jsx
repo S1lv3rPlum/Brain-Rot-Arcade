@@ -52,6 +52,42 @@ export function OutfitHat({ id: rawId }) {
           <mesh position={[0, 0.55, -0.22]}><sphereGeometry args={[0.08, 8, 6]} /><M color="#ffffff" /></mesh>
         </group>
       );
+    case 'salon-long':
+      // a hair cap with long locks down the back and sides
+      return (
+        <group>
+          <mesh position={[0, 1.12, -0.02]} scale={[1, 0.75, 1]}><sphereGeometry args={[0.48, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><M color={c} /></mesh>
+          <mesh position={[0, 0.82, -0.32]} scale={[1, 1, 0.45]}><capsuleGeometry args={[0.36, 0.5, 6, 12]} /><M color={c} /></mesh>
+          {[-1, 1].map((sd) => <mesh key={sd} position={[sd * 0.42, 0.85, -0.02]}><capsuleGeometry args={[0.09, 0.45, 4, 8]} /><M color={c} /></mesh>)}
+        </group>
+      );
+    case 'salon-buns':
+      return (
+        <group>
+          <mesh position={[0, 1.13, -0.02]} scale={[1, 0.6, 1]}><sphereGeometry args={[0.45, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><M color={c} /></mesh>
+          {[-1, 1].map((sd) => <mesh key={sd} position={[sd * 0.27, 1.38, -0.02]}><sphereGeometry args={[0.17, 12, 10]} /><M color={c} /></mesh>)}
+        </group>
+      );
+    case 'salon-pigtails':
+      return (
+        <group>
+          <mesh position={[0, 1.13, -0.02]} scale={[1, 0.6, 1]}><sphereGeometry args={[0.45, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><M color={c} /></mesh>
+          {[-1, 1].map((sd) => (
+            <group key={sd} position={[sd * 0.47, 1.05, -0.05]} rotation={[0, 0, sd * 0.5]}>
+              <mesh position={[sd * 0.02, -0.18, 0]}><capsuleGeometry args={[0.1, 0.32, 4, 8]} /><M color={c} /></mesh>
+              <mesh><sphereGeometry args={[0.06, 8, 6]} /><M color="#ff5c8a" /></mesh>
+            </group>
+          ))}
+        </group>
+      );
+    case 'salon-curls':
+      return (
+        <group position={[0, 1.18, -0.04]}>
+          {[[0, 0.12, 0, 0.24], [-0.26, 0.02, 0.05, 0.18], [0.26, 0.02, 0.05, 0.18], [-0.16, 0.12, -0.2, 0.2], [0.16, 0.12, -0.2, 0.2], [0, 0.04, -0.3, 0.2], [-0.36, -0.12, -0.05, 0.15], [0.36, -0.12, -0.05, 0.15], [0, 0.22, -0.08, 0.2]].map(([x, y, z, r], i) => (
+            <mesh key={i} position={[x, y, z]}><sphereGeometry args={[r, 10, 8]} /><M color={c} /></mesh>
+          ))}
+        </group>
+      );
     case 'event-goat-horns':
       // two curly goat horns sweeping back
       return (
@@ -175,6 +211,40 @@ export function OutfitFace({ id: rawId, surf = () => 0.5 }) {
             : <mesh key={x} position={[x, 0, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.1, 0.03, 6, 14]} /><M color={c} metal /></mesh>
         ))}
         {id === 'new-year-glasses' && <mesh position={[0, 0.18, 0]}><boxGeometry args={[0.6, 0.12, 0.03]} /><M color={c} metal /></mesh>}
+      </group>
+    );
+  }
+  // salon makeup sits right on the face
+  if (id === 'salon-glitter' || id === 'salon-freckles' || id === 'salon-heart-blush') {
+    const zc = surf(0.78) + 0.015;
+    return (
+      <group>
+        {[-1, 1].map((sd) => (
+          <group key={sd} position={[sd * 0.24, 0.78, zc]}>
+            {id === 'salon-heart-blush' && <mesh scale={[1, 0.8, 0.3]}><sphereGeometry args={[0.07, 10, 8]} /><M color={c} /></mesh>}
+            {id === 'salon-glitter' && [[0, 0], [0.06, 0.04], [-0.05, 0.05], [0.03, -0.05], [-0.06, -0.03]].map(([dx, dy], i) => <mesh key={i} position={[dx, dy, 0.01]}><octahedronGeometry args={[0.022]} /><meshStandardMaterial color={c} emissive={c} emissiveIntensity={0.6} /></mesh>)}
+            {id === 'salon-freckles' && [[0, 0], [0.05, 0.03], [-0.04, 0.04], [0.02, -0.04]].map(([dx, dy], i) => <mesh key={i} position={[dx, dy, 0]}><sphereGeometry args={[0.014, 6, 5]} /><M color={c} /></mesh>)}
+          </group>
+        ))}
+      </group>
+    );
+  }
+  if (id === 'salon-star-paint') {
+    return <mesh position={[0.27, 1.02, surf(1.02) + 0.02]} rotation={[0, 0, 0.2]} scale={[1, 1, 0.3]}><octahedronGeometry args={[0.07]} /><M color={c} /></mesh>;
+  }
+  if (id === 'salon-rainbow-paint') {
+    return (
+      <group position={[-0.24, 0.74, surf(0.74) + 0.015]}>
+        {['#ff5c5c', '#ffcc33', '#3cbf8a', '#3d9bff'].map((col, i) => (
+          <mesh key={col} rotation={[0, 0, 0]}><torusGeometry args={[0.1 - i * 0.022, 0.009, 4, 12, Math.PI]} /><M color={col} /></mesh>
+        ))}
+      </group>
+    );
+  }
+  if (id === 'salon-lashes') {
+    return (
+      <group position={[0, 1.06, Math.max(0.62, surf(1.06) + 0.05)]}>
+        {[-0.17, 0.17].map((x) => [-0.06, 0, 0.06].map((dx) => <mesh key={`${x}${dx}`} position={[x + dx, 0, 0]} rotation={[0, 0, dx * -6]}><boxGeometry args={[0.012, 0.07, 0.012]} /><M color={c} /></mesh>))}
       </group>
     );
   }

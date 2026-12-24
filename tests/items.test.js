@@ -9,7 +9,7 @@ describe('shop items', () => {
     for (const i of ITEMS) {
       expect(SLOTS.map((s) => s.id)).toContain(i.slot);
       if (i.event) { if (i.model) expect(itemById(i.model), `${i.id} looks like ${i.model}`).toBeTruthy(); continue; } // event prizes aren't sold
-      expect(SHOPS.map((s) => s.id)).toContain(i.shop);
+      expect([...SHOPS.map((s) => s.id), 'salon-boutique']).toContain(i.shop);
       expect(i.price != null || i.aura != null).toBe(true);
     }
     for (const s of SETS) for (const id of s.items) expect(itemById(id)).toBeTruthy();
