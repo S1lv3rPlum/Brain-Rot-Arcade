@@ -780,3 +780,4 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .mi-pads { display: flex; gap: 6px; padding: 10px 10px calc(14px + env(safe-area-inset-bottom)); }
 .mi-pad { flex: 1; min-height: 90px; font-size: 40px; border-radius: 18px; touch-action: manipulation; }
 .mi-pad-0 { background: #ff6a3d; } .mi-pad-1 { background: #3da8ff; } .mi-pad-2 { background: #4cc96a; }
+.mi-visit { position: absolute; left: 10px; right: 10px; bottom: 80px; background: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 4px 0 #0003; display: flex; flex-direction: column; gap: 6px; }

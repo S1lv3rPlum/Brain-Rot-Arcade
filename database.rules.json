@@ -143,6 +143,32 @@
           }
         }
       }
+    },
+    "islandLikes": {
+      "$hh": {
+        ".read": "auth != null && auth.token.household === $hh",
+        "$kid": {
+          ".indexOn": [
+            "t"
+          ],
+          "$id": {
+            ".write": "auth != null && auth.token.household != null && ((!data.exists() && newData.child('fromHh').val() === auth.token.household) || (!newData.exists() && auth.token.household === $hh))",
+            ".validate": "!newData.exists() || newData.hasChildren(['from', 'fromHh', 't'])",
+            "from": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "fromHh": {
+              ".validate": "newData.isString()"
+            },
+            "t": {
+              ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }

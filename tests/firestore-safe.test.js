@@ -55,6 +55,9 @@ describe('saves Firestore will accept', () => {
     Isle.startBreed(g, g.mons[0].id, g.mons[2].id, now, () => 0.1);
     ok(Isle.toSave(g));
     ok(Isle.toSave(Isle.fromSave(Isle.toSave(g), now + 1e7)));
+    Isle.like(g, 'friend', now);
+    ok(Isle.toSave(g));
+    ok(Isle.publicView(g));
   });
 
   it('Mow Town', () => {

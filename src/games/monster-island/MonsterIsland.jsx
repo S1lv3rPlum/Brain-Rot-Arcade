@@ -2,13 +2,15 @@
 // plus the Market, Breeding, the Monster Book and the tap-along Rhythm round.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
-import { updateKid } from '../../lib/api.js';
+import { updateKid, watchPlayers } from '../../lib/api.js';
+import { sendLike, watchLikes, clearLike } from '../../lib/islandLink.js';
 import { sfx, unlockAudio, audioCtx } from '../../lib/sound.js';
 import { useExitButton } from '../kit.jsx';
 import {
   ELEMENTS, MONSTERS, monsterById, tier, fromSave, toSave, banked, bankFull, collect, collectAll, coinRate,
   buyMonster, buyFood, buySlot, sell, feed, feedsToLevel, breedOptions, startBreed, breedLeft, tick, hatch,
   FOOD_PACKS, slotCost, MAX_SLOTS, MAX_LEVEL, sellBack, BREED_MINUTES, rhythmNotes, judge, RHYTHM_BARS, RHYTHM_COINS,
+  publicView, friendMons, like, likedToday, gotLike, LIKE_COINS, VISIT_COINS,
 } from './island.js';
 import { startSong, stopSong, songPos, STEP, BAR } from './song.js';
 import { MonsterModel, Island, slotPos } from './MonsterArt.jsx';
@@ -31,7 +33,7 @@ function Coin({ amount, full }) {
   );
 }
 
-function IslandScene({ m, selected, onPick, now }) {
+function IslandScene({ m, selected, onPick, now, visiting = false }) {
   return (
     <>
       <color attach="background" args={['#8fd8ff']} />
@@ -42,14 +44,14 @@ function IslandScene({ m, selected, onPick, now }) {
         const [x, z] = slotPos(i, m.mons.length);
         return (
           <group key={mon.id} position={[x, 0.05, z]} rotation={[0, Math.atan2(-x, 8 - z) * 0.6, 0]}
-            onClick={(e) => { e.stopPropagation(); onPick(mon.id); }}>
+            onClick={(e) => { e.stopPropagation(); if (!visiting) onPick(mon.id); }}>
             <group scale={1.3}><MonsterModel k={mon.k} lv={mon.lv} /></group>
-            <Coin amount={banked(mon, now)} full={bankFull(mon, now)} />
+            {!visiting && <Coin amount={banked(mon, now)} full={bankFull(mon, now)} />}
             {selected === mon.id && <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}><ringGeometry args={[0.55, 0.7, 24]} /><meshBasicMaterial color="#ffd23d" /></mesh>}
           </group>
         );
       })}
-      {Array.from({ length: Math.max(0, m.slots - m.mons.length) }, (_, j) => {
+      {!visiting && Array.from({ length: Math.max(0, m.slots - m.mons.length) }, (_, j) => {
         const [x, z] = slotPos(m.mons.length + j, m.mons.length);
         return <mesh key={j} rotation={[-Math.PI / 2, 0, 0]} position={[x, 0.06, z]}><ringGeometry args={[0.35, 0.45, 20]} /><meshBasicMaterial color="#ffffff" transparent opacity={0.5} /></mesh>;
       })}
@@ -150,6 +152,32 @@ export default function MonsterIsland({ kid, household, onEnd, exitRef }) {
   const say = (s) => { setToast(s); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToast(''), 2400); };
   const unpaid = useRef(0);
   const [soundOn, setSoundOn] = useState(false);
+  // friends: islands to visit, and likes sent to you
+  const [players, setPlayers] = useState(null);
+  useEffect(() => watchPlayers(setPlayers), []);
+  const [visit, setVisit] = useState(null); // friend id
+  const hidden = new Set(kid?.hidden || []);
+  const friends = (players || []).filter((p) => p.id !== kid?.id && !hidden.has(p.id) && p.islandView?.mons?.length);
+  const friend = visit ? friends.find((p) => p.id === visit) : null;
+  const friendIsland = useMemo(() => (friend ? { mons: friendMons(friend.islandView), slots: friend.islandView.slots || 6 } : null), [friend?.islandView]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [likes, setLikes] = useState([]);
+  const kidId = kid?.id;
+  useEffect(() => (kidId ? watchLikes(kidId, household, setLikes) : undefined), [kidId, household]);
+  const namesRef = useRef({});
+  namesRef.current = Object.fromEntries((players || []).map((p) => [p.id, p.nickname]));
+  const seenLikes = useRef(new Set());
+  useEffect(() => {
+    if (!players || !kidId) return;
+    const who = new Set();
+    for (const l of likes) {
+      if (seenLikes.current.has(l.id)) continue;
+      seenLikes.current.add(l.id);
+      gotLike(model.current); model.current.dirty = true;
+      who.add(namesRef.current[l.from] || 'A friend');
+      clearLike(kidId, household, l.id);
+    }
+    if (who.size) { sfx.win(); say(`❤️ ${[...who].join(' & ')} liked your island! +${LIKE_COINS * who.size} 🪙`); force((n) => n + 1); }
+  }, [likes, players, kidId, household]);
 
   // the island clock
   useEffect(() => {
@@ -162,14 +190,15 @@ export default function MonsterIsland({ kid, household, onEnd, exitRef }) {
 
   // the song: every kind on the island sings its part
   const partsRef = useRef([]);
+  const shown = friendIsland || m;
   partsRef.current = useMemo(() => {
     const best = {};
-    for (const mon of m.mons) {
+    for (const mon of shown.mons) {
       const p = monsterById(mon.k).part;
       best[p] = Math.max(best[p] || 0, mon.lv);
     }
     return Object.entries(best).map(([part, lv]) => ({ part, vol: 0.55 + lv * 0.045 }));
-  }, [m.mons.length, m.mons.map((x) => `${x.k}${x.lv}`).join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown.mons.length, shown.mons.map((x) => `${x.k}${x.lv}`).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const startMusic = () => { unlockAudio(); if (audioCtx() && startSong(() => partsRef.current)) setSoundOn(true); };
   useEffect(() => { startMusic(); return () => stopSong(); }, []);
 
@@ -178,8 +207,13 @@ export default function MonsterIsland({ kid, household, onEnd, exitRef }) {
     const mm = model.current;
     if (!mm.dirty || !kid) return;
     mm.dirty = false;
-    updateKid(household, kid.id, { monsters: toSave(mm) }).catch(() => { mm.dirty = true; });
+    const fields = { monsters: toSave(mm) };
+    const view = publicView(mm);
+    const viewJson = JSON.stringify(view);
+    if (viewJson !== lastView.current) { fields.islandView = view; lastView.current = viewJson; }
+    updateKid(household, kid.id, fields).catch(() => { mm.dirty = true; lastView.current = ''; });
   };
+  const lastView = useRef(JSON.stringify(kid?.islandView || null));
   const saveRef = useRef(save); saveRef.current = save;
   useEffect(() => { const t = setInterval(() => saveRef.current(), 2000); return () => { clearInterval(t); saveRef.current(); clearTimeout(toastT.current); }; }, []);
 
@@ -221,10 +255,32 @@ export default function MonsterIsland({ kid, household, onEnd, exitRef }) {
         <span className="pill">🪙 {Math.floor(m.coins).toLocaleString('en-US')}</span>
         <span className="pill">🍎 {m.food}</span>
         {!soundOn && <button className="small" onClick={startMusic}>🔊 Sound on</button>}
+        <button className="small secondary" aria-label="Visit friends" onClick={() => setPanel('friends')}>👫</button>
         <button className="small secondary" aria-label="How to play" onClick={() => setPanel('help')}>❓</button>
       </div>
 
-      {tab === 'island' && (
+      {tab === 'island' && friend && (
+        <div className="mi-stage">
+          <Canvas shadows camera={{ position: [0, 8, 10], fov: 45 }}>
+            <CameraRig slots={friendIsland.slots} />
+            <IslandScene m={friendIsland} now={now} visiting onPick={() => {}} />
+          </Canvas>
+          <div className="mi-visit">
+            <b>🎶 {friend.nickname}&apos;s island</b>
+            <span className="small">❤️ {friend.islandView.likes || 0} · 📖 {friend.islandView.found || friendIsland.mons.length}/{MONSTERS.length} found · 🥁 best {friend.islandView.best || 0}</span>
+            <div className="mi-card-btns">
+              <button disabled={likedToday(m, friend.id, now)} onClick={() => {
+                const err = like(m, friend.id, Date.now());
+                if (!err) sendLike(friend.id, friend.household || '', kid.id, household).catch(() => {});
+                act(err, `❤️ You liked ${friend.nickname}'s island! +${VISIT_COINS} 🪙`);
+              }}>{likedToday(m, friend.id, now) ? '❤️ Liked today' : '❤️ Like'}</button>
+              <button className="secondary" onClick={() => { sfx.tap(); setVisit(null); }}>🏠 Back home</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tab === 'island' && !friend && (
         <div className="mi-stage">
           <Canvas shadows camera={{ position: [0, 8, 10], fov: 45 }} onPointerMissed={() => setSelected(null)}>
             <CameraRig slots={m.slots} />
@@ -360,7 +416,7 @@ export default function MonsterIsland({ kid, household, onEnd, exitRef }) {
 
       <div className="mi-tabs ff-tabs">
         {TABS.map(([id, emoji, name]) => (
-          <button key={id} className={tab === id ? 'on' : ''} onClick={() => { sfx.tap(); setTab(id); setSelected(null); }}>
+          <button key={id} className={tab === id ? 'on' : ''} onClick={() => { sfx.tap(); setTab(id); setSelected(null); if (id !== 'island') setVisit(null); }}>
             <span>{emoji}</span>{name}{id === 'breed' && m.egg ? ' !' : ''}
           </button>
         ))}
@@ -378,8 +434,26 @@ export default function MonsterIsland({ kid, household, onEnd, exitRef }) {
               <li>Feed 🍎 monsters to level them up: they make more coins and sing louder.</li>
               <li>🥚 Breed two monsters to hatch new ones. Mix elements (🔥💧🌿💨🪨) for new kinds, and find all {MONSTERS.length}!</li>
               <li>🥁 Tap along in Rhythm for coins and arcade tickets.</li>
+              <li>👫 Visit friends&apos; islands to hear their songs and leave a ❤️ like!</li>
             </ul>
             <button onClick={() => { m.help = true; m.dirty = true; setPanel(null); startMusic(); }}>Let&apos;s go!</button>
+          </div>
+        </div>
+      )}
+      {panel === 'friends' && (
+        <div className="mi-panel" onClick={() => setPanel(null)}>
+          <div className="mi-panel-box" onClick={(e) => e.stopPropagation()}>
+            <h3>👫 Visit friends&apos; islands</h3>
+            <p className="small">Hear their monsters sing, and leave a ❤️ like (once a day each). You get {VISIT_COINS} 🪙 and they get {LIKE_COINS} 🪙!</p>
+            {players == null && <p className="small">Looking…</p>}
+            {players != null && friends.length === 0 && <p className="small">No friends have an island yet. Tell them to play Monster Melody Island!</p>}
+            {friends.map((f) => (
+              <button key={f.id} className="mi-shop" style={{ width: '100%', marginBottom: 6 }} onClick={() => { sfx.tap(); setVisit(f.id); setTab('island'); setSelected(null); setPanel(null); }}>
+                <b>{f.nickname}{likedToday(m, f.id, now) ? ' ❤️' : ''}</b>
+                <span className="small">{f.islandView.mons.length} monsters · ❤️ {f.islandView.likes || 0} · {f.islandView.mons.slice(0, 8).map((x) => els(x.k)).join(' ')}</span>
+              </button>
+            ))}
+            <button className="secondary" onClick={() => setPanel(null)}>Close</button>
           </div>
         </div>
       )}
