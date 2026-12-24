@@ -173,3 +173,25 @@ export function onStage(x, z, stage = stageSpot()) {
   const front = dx * Math.sin(stage.rot) + dz * Math.cos(stage.rot);
   return Math.hypot(dx, dz) < STAGE_RADIUS && front > -0.2;
 }
+
+// Teleporters: one on each straight path (north, east, south, west) in the
+// outer game ring. Stand on one, pick "other side" or "back to spawn",
+// wait for it to charge, then zap. Each kid's teleporter rests a minute after.
+// just outside the outer game lots, before the road to the houses
+export const TELE_RING = GAME_RINGS[GAME_RINGS.length - 1].r + 5;
+export const TELE_CHARGE = 3; // seconds
+export const TELE_COOLDOWN = 60; // seconds
+const TELE_NAMES = ['North', 'East', 'South', 'West'];
+export const TELEPORTERS = TELE_NAMES.map((name, i) => {
+  const angle = (i * Math.PI) / 2;
+  return { id: `tele-${name.toLowerCase()}`, kind: 'tele', name, angle, x: Math.sin(angle) * TELE_RING, z: -Math.cos(angle) * TELE_RING, rot: -angle, r: 0.05, state: 'open' };
+});
+// Where you land: just inside the other pad (so you aren't standing on it),
+// facing back toward the middle. Or the spawn point.
+export function teleDrop(pad, where) {
+  if (where === 'spawn') return { x: SPAWN.x, z: SPAWN.z, rot: SPAWN.rot };
+  const a = pad.angle + Math.PI;
+  const r = TELE_RING - 3.2;
+  return { x: Math.sin(a) * r, z: -Math.cos(a) * r, rot: -a };
+}
+export const oppositePad = (pad) => TELEPORTERS[(TELEPORTERS.indexOf(pad) + 2) % 4];

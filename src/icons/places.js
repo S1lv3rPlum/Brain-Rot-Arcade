@@ -77,6 +77,12 @@ export const PLACE_ICONS = {
     <path d="M30 46v12h4V46" fill="#555" ${OUT}/>
     <path d="M50 22v-10h6v6h-6" fill="#ffcc33" ${OUT}/>
     <path d="M22 14l-4-4 M42 14l4-4 M32 10V5" stroke="#ffcc33" stroke-width="3"/>`,
+  teleporter: `
+    <ellipse cx="32" cy="50" rx="24" ry="8" fill="#b46bff" ${OUT}/>
+    <path d="M14 48V20M50 48V20" stroke="#d6a8ff" stroke-width="4"/>
+    <ellipse cx="32" cy="24" rx="16" ry="5" fill="none" stroke="#5ad8ff" stroke-width="4"/>
+    <ellipse cx="32" cy="36" rx="12" ry="4" fill="none" stroke="#5ad8ff" stroke-width="3"/>
+    <path d="M32 8l3 6 6 1-5 4 2 6-6-3-6 3 2-6-5-4 6-1z" fill="#ffd23d" ${OUT}/>`,
   'bus-stop': `
     <rect x="10" y="16" width="44" height="30" rx="6" fill="#ffcc00" ${OUT}/>
     <rect x="14" y="20" width="16" height="10" rx="2" fill="#bfe9ff" ${OUT}/>

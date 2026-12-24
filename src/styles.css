@@ -702,3 +702,10 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .mm-walk-hint { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 160px); background: #ffd23d; color: #1b1622; font-weight: 900; padding: 6px 12px; border-radius: 14px; pointer-events: none; animation: ff-bounce .6s ease-in-out infinite alternate; }
 .mm-arrow { position: absolute; left: 0; top: 0; display: none; font-size: 26px; color: #ff5c5c; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; }
 .mm-arrow.boss { font-size: 40px; color: #ffd23d; }
+
+/* teleporter charge-up */
+.tele-charge { position: fixed; inset: 0; z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tele-swirl { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, rgba(180,107,255,.28) 0deg 15deg, rgba(90,216,255,.12) 15deg 30deg); animation: tele-spin 1.2s linear infinite; mask: radial-gradient(circle, transparent 18%, #000 60%); -webkit-mask: radial-gradient(circle, transparent 18%, #000 60%); }
+.tele-count { position: relative; font-family: 'Lilita One', sans-serif; font-size: 72px; color: #fff; text-shadow: 0 4px 0 #3a2a5a; }
+.tele-note { position: relative; background: #3a2a5acc; color: #fff; font-weight: 900; padding: 4px 12px; border-radius: 12px; }
+@keyframes tele-spin { to { transform: rotate(360deg); } }
