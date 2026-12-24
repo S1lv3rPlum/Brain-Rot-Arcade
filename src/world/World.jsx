@@ -7,7 +7,7 @@ import Joystick from './Joystick.jsx';
 import Minimap from './Minimap.jsx';
 import WhoOnline from './WhoOnline.jsx';
 import { decadeAt } from '../lib/online.js';
-import { TELEPORTERS, TELE_CHARGE, TELE_COOLDOWN, teleDrop, oppositePad, decadeSlices, busDrop, shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT } from './layout.js';
+import { TELEPORTERS, TELE_CHARGE, TELE_COOLDOWN, teleDrop, oppositePad, decadeSlices, busDrop, shopSpots, gameSpots, houseSpots, SPAWN, WORLD_RADIUS, PLAZA, ROADS, PATH_WIDTH, FOUNTAIN, onStage, stageSpot, STAGE_HEIGHT, PLAZA_BENCHES, plazaSeats, yardSeats } from './layout.js';
 import StageFX from './Stage.jsx';
 import Pet from './Pet.jsx';
 import Mount, { MOUNT_LIFT, SEAT2 } from './Mount.jsx';
@@ -20,10 +20,12 @@ import { mountById, toyById, petById, cleanGear } from '../config/stuff.js';
 import UiIcon from '../icons/UiIcon.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { buildingState, gameById } from '../config/games.js';
-import { EMOTES, auraLevel, PARTY_DANCE_SECONDS, kidPartyBlock } from '../config/catalog.js';
+import { EMOTES, EMOTE_EMOJI, STICKERS, STICKER_MS, auraLevel, PARTY_DANCE_SECONDS, kidPartyBlock } from '../config/catalog.js';
 import { dayKey } from '../lib/periods.js';
 import { joinPresence, watchPresence, getPlayer, updateKid, sendReport, watchPlayers, claimPartyReward, boardTop, claimQuest, startKidParty, authMessage, findHoliday } from '../lib/api.js';
-import { fullHouse } from '../config/home.js';
+import { fullHouse, LAWN_SEATS, lawnCenter } from '../config/home.js';
+import { LawnPiece } from '../house/Lawn.jsx';
+import { PhotoCam, PhotoBooth } from './Photo.jsx';
 import { unreadMail } from '../config/suggestions.js';
 import { SuggestionBox, Mailbox } from '../screens/SuggestionBox.jsx';
 import { STARTER_QUESTS, QUEST_BONUS, questById, questsDone, allQuestsDone } from '../config/quests.js';
@@ -45,7 +47,7 @@ const BUBBLE_MS = 4000;
 // Where you were when you went into a game or shop, so you come back there.
 let lastSpot = null;
 
-function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag, gear, riding, myTrick, myUse, myPTrick, onPetTap, fxRef, seatedWith, holiday, hunt, huntFound }) {
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag, gear, riding, myTrick, myUse, myPTrick, onPetTap, fxRef, seatedWith, holiday, hunt, huntFound, seats, onSeatNear, onStand, myPose, shotRef }) {
   const stage = useMemo(() => stageSpot(), []);
   const wasOnStage = useRef(false);
   const yaw = useRef(camYaw.current);
@@ -56,6 +58,7 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
   const keys = useRef({});
   const lastSent = useRef(0);
   const near = useRef(null);
+  const nearSeat = useRef(null);
   const v = useMemo(() => new THREE.Vector3(), []);
 
   useEffect(() => {
@@ -85,7 +88,11 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
     const mount = riding ? mountById(riding) : null;
     const speed = SPEED * (mount?.speed || 1);
     const driver = m.seat ? others.current[m.seat] : null;
-    if (driver) {
+    // sitting: any push on the stick stands you back up
+    if (m.sit && len > 0.3) { m.sit = null; m.pose = 0; m.ph = 0; m.dirty = true; onStand(); }
+    if (m.sit) {
+      m.x = m.sit.x; m.z = m.sit.z; m.rot = m.sit.rot; m.moving = false;
+    } else if (driver) {
       // riding along: sit in the back seat of a friend's mount
       const off = SEAT2[driver.ride] || [0, 0, -0.6];
       const rot = driver.rot || 0;
@@ -108,10 +115,10 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
     if (d > WORLD_RADIUS) { m.x *= WORLD_RADIUS / d; m.z *= WORLD_RADIUS / d; }
     const fd = Math.hypot(m.x - FOUNTAIN.x, m.z - FOUNTAIN.z);
     // flying mounts float right over the fountain
-    if (fd < FOUNTAIN.r && !mount?.fly && !driver) { m.x = FOUNTAIN.x + ((m.x - FOUNTAIN.x) / fd) * FOUNTAIN.r; m.z = FOUNTAIN.z + ((m.z - FOUNTAIN.z) / fd) * FOUNTAIN.r; }
+    if (fd < FOUNTAIN.r && !mount?.fly && !driver && !m.sit) { m.x = FOUNTAIN.x + ((m.x - FOUNTAIN.x) / fd) * FOUNTAIN.r; m.z = FOUNTAIN.z + ((m.z - FOUNTAIN.z) / fd) * FOUNTAIN.r; }
     let closest = null;
     for (const b of buildings) {
-      if (b.state === 'future' || driver) continue;
+      if (b.state === 'future' || driver || m.sit) continue;
       const dx = m.x - b.x;
       const dz = m.z - b.z;
       const dist = Math.hypot(dx, dz);
@@ -122,12 +129,19 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
     }
     const nearId = closest?.b.id || null;
     if (nearId !== near.current) { near.current = nearId; onNear(closest?.b || null); }
+    // a place to sit nearby?
+    let seat = null;
+    if (!m.sit && !riding && !driver) {
+      let best = 1.2;
+      for (const st of seats.current) { const d2 = Math.hypot(m.x - st.x, m.z - st.z); if (d2 < best) { best = d2; seat = st; } }
+    }
+    if ((seat?.id || null) !== nearSeat.current) { nearSeat.current = seat?.id || null; onSeatNear(seat); }
 
     const up = onStage(m.x, m.z, stage);
     m.y = (m.y || 0) + ((up ? STAGE_HEIGHT : 0) - (m.y || 0)) * Math.min(1, dt * 12);
     if (up !== wasOnStage.current) { wasOnStage.current = up; onStageChange(up); }
     if (player.current) {
-      player.current.position.set(m.x, m.y, m.z);
+      player.current.position.set(m.x, m.y + (m.sit ? m.sit.h - 0.04 : 0), m.z);
       player.current.rotation.y = m.rot;
     }
     v.set(m.x + Math.sin(yaw.current) * CAM_BACK, CAM_HEIGHT, m.z + Math.cos(yaw.current) * CAM_BACK);
@@ -200,11 +214,13 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
       {/* plaza fountain */}
       <mesh position={[0, 0.4, 0]} castShadow><cylinderGeometry args={[1.6, 1.8, 0.8, 16]} /><meshStandardMaterial color="#d8d2e8" /></mesh>
       <mesh position={[0, 0.82, 0]}><cylinderGeometry args={[1.35, 1.35, 0.05, 16]} /><meshStandardMaterial color="#4fb8ff" emissive="#123a66" /></mesh>
+      {PLAZA_BENCHES.map((b) => <group key={b.id} position={[b.x, 0, b.z]} rotation={[0, b.rot, 0]} scale={1.15}><LawnPiece id="bench" /></group>)}
+      <PhotoCam shotRef={shotRef} me={me} />
       {buildings.map((b) => <Building key={b.id} spot={b} mine={b.owner?.id === kidId} mailFlag={b.owner?.id === kidId && mailFlag} />)}
       <group ref={player}>
         <Mount id={seatedWith ? null : riding} trick={myTrick} moving={me}>
           <group position={[0, seatedWith ? MOUNT_LIFT[seatedWith] || 0.6 : 0, 0]}>
-            <Character look={look} outfit={outfit} bounce={riding || seatedWith ? 0 : 1} emote={myEmote} movingRef={me} />
+            <Character look={look} outfit={outfit} bounce={riding || seatedWith ? 0 : 1} emote={myEmote} pose={myPose} movingRef={me} />
             {gear.toy && <HeldToy id={gear.toy} use={myUse} />}
           </group>
         </Mount>
@@ -234,7 +250,7 @@ function OtherKid({ data, stage, crowned, others, me, kidId }) {
       data.rot = rot;
     }
     moving.current = Math.hypot(data.x - data.sx, data.z - data.sz) > 0.05;
-    g.current.position.set(data.sx, onStage(data.sx, data.sz, stage) ? STAGE_HEIGHT : 0, data.sz);
+    g.current.position.set(data.sx, (onStage(data.sx, data.sz, stage) ? STAGE_HEIGHT : 0) + (data.pose ? (data.ph || 0) - 0.04 : 0), data.sz);
     g.current.rotation.y = data.rot || 0;
   });
   const seatLift = data.seat ? MOUNT_LIFT[(data.seat === kidId ? me.current : others.current[data.seat])?.ride] || 0.6 : 0;
@@ -244,7 +260,7 @@ function OtherKid({ data, stage, crowned, others, me, kidId }) {
       <group ref={g}>
         <Mount id={ride} trick={data.trick || 0} moving={moving}>
           <group position={[0, seatLift, 0]}>
-            <Character look={data.look} outfit={data.outfit} emote={data.emote} bounce={0} />
+            <Character look={data.look} outfit={data.outfit} emote={data.emote} pose={data.pose || 0} bounce={0} />
             {gear.toy && <HeldToy id={gear.toy} use={data.use || 0} />}
           </group>
         </Mount>
@@ -326,6 +342,13 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [sheet, setSheet] = useState(null); // 'emote' | 'chat' | 'menu' | {player}
   const [myEmote, setMyEmote] = useState(0);
   const [myChat, setMyChat] = useState('');
+  const [mySticker, setMySticker] = useState(0);
+  const [seatNear, setSeatNear] = useState(null);
+  const [myPose, setMyPose] = useState(0);
+  const seatsRef = useRef([]);
+  const shotRef = useRef(null);
+  const [booth, setBooth] = useState(false);
+  const stickerT = useRef(null);
   const [otherIds, setOtherIds] = useState([]);
   const [coach, setCoach] = useState(() => load(`bra.coach.${kid.id}`, 0));
   const [muted, setMute] = useState(isMuted());
@@ -503,6 +526,12 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     // Hidden players' houses show as plain default houses.
     ...houseSpots(players).map((h) => (hidden.has(h.owner.id) ? { ...h, owner: { id: h.owner.id, nickname: 'Neighbor', hidden: true } } : h)),
   ], [kid.beta, players, hidden]);
+  // places to sit: the plaza, and chairs, benches and swings in yards
+  seatsRef.current = useMemo(() => [
+    ...plazaSeats(),
+    ...buildings.filter((b) => b.kind === 'house' && b.owner?.house && !b.owner.hidden)
+      .flatMap((b) => yardSeats(b, fullHouse(b.owner.house).lawn, (id) => LAWN_SEATS[id], lawnCenter, b.owner.id)),
+  ], [buildings]);
 
   const advanceCoach = (stepId) => {
     if (COACH_STEPS[coach]?.id !== stepId) return;
@@ -650,6 +679,27 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   }, [kid.id, household]);
   // Your mount was put away in the Garage: hop off.
   useEffect(() => { if (riding && gear.mount !== riding) { setRiding(''); push({ ride: '', rider: '' }); } }, [gear.mount, riding]);
+  const doSticker = (i) => {
+    sfx.tap();
+    setSheet(null);
+    setMySticker(i + 1);
+    push({ sticker: i + 1 });
+    quest('hi');
+    clearTimeout(stickerT.current);
+    stickerT.current = setTimeout(() => { setMySticker(0); push({ sticker: 0 }); }, STICKER_MS);
+  };
+  const sit = () => {
+    const st = seatNear;
+    if (!st) return;
+    const taken = Object.values(others.current).some((o) => o.pose && Math.hypot(o.x - st.x, o.z - st.z) < 0.35);
+    if (taken) { setToast('Someone is sitting there!'); setTimeout(() => setToast(''), 1800); return; }
+    sfx.tap();
+    const pose = st.swing ? 2 : 1;
+    me.current.sit = st;
+    Object.assign(me.current, { x: st.x, z: st.z, rot: st.rot, pose, ph: st.h, dirty: true });
+    setMyPose(pose);
+  };
+  const stand = () => { Object.assign(me.current, { sit: null, pose: 0, ph: 0, dirty: true }); setMyPose(0); };
   const doChat = (text) => {
     sfx.tap();
     setSheet(null);
@@ -700,14 +750,16 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           onStageChange={setOnStageNow} partyOn={!!party} champId={champId}
           holiday={holiday} hunt={hunt} huntFound={huntFound}
           gear={gear} riding={riding} myTrick={myTrick} myUse={myUse} myPTrick={myPTrick} onPetTap={petTap} fxRef={fxRef}
-          seatedWith={seat ? others.current[seat]?.ride || 'tandem' : null} />
+          seatedWith={seat ? others.current[seat]?.ride || 'tandem' : null}
+          seats={seatsRef} onSeatNear={setSeatNear} onStand={() => setMyPose(0)} myPose={myPose} shotRef={shotRef} />
       </Canvas>
 
       {/* Name tags and chat bubbles */}
       <div className="hud" style={{ pointerEvents: 'none' }}>
         <div ref={(el) => { labelEls.current.me = el; }} style={{ position: 'absolute', left: 0, top: 0 }}>
           {myChat && <div className="pill" style={{ background: '#fff', color: '#1b0b3a' }}>{myChat}</div>}
-          {myEmote > 0 && !myChat && <div className="pill small" style={{ fontSize: 15 }}>{EMOTES[myEmote - 1]}!</div>}
+          {myEmote > 0 && !myChat && <div className="pill small" style={{ fontSize: 15 }}>{EMOTE_EMOJI[myEmote - 1]} {EMOTES[myEmote - 1]}!</div>}
+          {mySticker > 0 && <div className="sticker-pop">{STICKERS[mySticker - 1]}</div>}
         </div>
         {otherIds.map((id) => {
           const o = others.current[id];
@@ -715,7 +767,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           return (
             <div key={id} ref={(el) => { labelEls.current[id] = el; }} style={{ position: 'absolute', left: 0, top: 0, textAlign: 'center' }}>
               {chat && <div className="pill" style={{ background: '#fff', color: '#1b0b3a', marginBottom: 4 }}>{chat}</div>}
-              {!chat && o?.emote > 0 && <div className="pill small" style={{ fontSize: 15, marginBottom: 4 }}>{EMOTES[o.emote - 1]}!</div>}
+              {!chat && o?.emote > 0 && <div className="pill small" style={{ fontSize: 15, marginBottom: 4 }}>{EMOTE_EMOJI[o.emote - 1]} {EMOTES[o.emote - 1]}!</div>}
+              {o?.sticker > 0 && STICKERS[o.sticker - 1] && <div className="sticker-pop">{STICKERS[o.sticker - 1]}</div>}
               <button className="pill small" style={{ pointerEvents: 'auto', minHeight: 32, padding: '4px 12px', fontSize: 15, boxShadow: 'none', color: '#fff' }}
                 onClick={() => setSheet({ player: id })}>
                 {looks.current[id]?.nickname || 'Friend'}
@@ -780,7 +833,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         )}
         {onStageNow && !sheet && (
           <div className="dance-bar">
-            {EMOTES.map((e, i) => <button key={e} className="pink small icon-label" onClick={() => doEmote(i)}><UiIcon name={e} size={22} />{e}</button>)}
+            {EMOTES.map((e, i) => <button key={e} className="pink small icon-label" onClick={() => doEmote(i)}><span className="emote-emoji">{EMOTE_EMOJI[i]}</span>{e}</button>)}
             {!party && partyBlock?.why !== 'off' && (
               <button className="small icon-label" disabled={!!partyBlock || starting} onClick={startParty}>
                 <UiIcon name="dance" size={22} />{partyBlock ? partyBlock.text : 'Start a party (10 min)'}
@@ -807,6 +860,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
             {riding && <button className="round gear-btn" aria-label="Do a trick" onClick={doTrick}>TRICK</button>}
             {gear.mount && !seat && <button className={`round gear-btn${riding ? ' on' : ''}`} aria-label={riding ? 'Hop off' : 'Ride'} onClick={toggleRide}>{riding ? 'OFF' : 'RIDE'}</button>}
             {seat && <button className="round gear-btn on" aria-label="Hop off" onClick={hopOff}>OFF</button>}
+            {myPose > 0 && <button className="round gear-btn on" aria-label="Stand up" onClick={stand}>UP</button>}
+            {!myPose && seatNear && !riding && !seat && <button className="round gear-btn" aria-label="Sit down" onClick={sit}>SIT</button>}
             {near?.kind === 'house' && near.owner && !hidden.has(near.owner.id) && (
               <button className="round gear-btn yard-btn" aria-label="Yard statue" onClick={() => setSheet(sheet === 'statue' ? null : 'statue')}>🗿</button>
             )}
@@ -817,6 +872,8 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <div className="row">
             <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}><UiIcon name="emote" /></button>
             <button className="round secondary" aria-label="Quick chat" onClick={() => setSheet(sheet === 'chat' ? null : 'chat')}><UiIcon name="chat" /></button>
+            <button className="round secondary emoji-round" aria-label="Stickers" onClick={() => setSheet(sheet === 'sticker' ? null : 'sticker')}>🎉</button>
+            <button className="round secondary emoji-round" aria-label="Take a group photo" onClick={() => { setSheet(null); setBooth(true); }}>📸</button>
           </div>
           <button className="play-btn" disabled={!canPlay && !canEnter}
             onClick={() => {
@@ -835,8 +892,13 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         </div>
 
         {sheet === 'emote' && (
-          <div className="sheet" style={{ bottom: 190 }}>
-            {EMOTES.map((e, i) => <button key={e} className="chip icon-label" onClick={() => doEmote(i)}><UiIcon name={e} size={22} />{e}</button>)}
+          <div className="sheet emote-sheet" style={{ bottom: 190 }}>
+            {EMOTES.map((e, i) => <button key={e} className="chip emote-chip" onClick={() => doEmote(i)}><span className="emote-emoji">{EMOTE_EMOJI[i]}</span>{e}</button>)}
+          </div>
+        )}
+        {sheet === 'sticker' && (
+          <div className="sheet sticker-sheet" style={{ bottom: 190 }}>
+            {STICKERS.map((st, i) => <button key={st} className="sticker-btn" aria-label={`Sticker ${st}`} onClick={() => doSticker(i)}>{st}</button>)}
           </div>
         )}
         {sheet === 'chat' && (
@@ -862,6 +924,11 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           </div>
         )}
         {sheet === 'events' && <EventsSheet kid={kid} config={config} onClose={() => setSheet(null)} />}
+        {booth && (
+          <PhotoBooth shotRef={shotRef} kid={kid} household={household}
+            who={() => Object.values(others.current).filter((o) => o.name && Math.hypot(o.x - me.current.x, o.z - me.current.z) < 9).map((o) => o.name)}
+            onClose={() => setBooth(false)} />
+        )}
         {sheet === 'statue' && near?.kind === 'house' && near.owner && (
           <StatueSheet kid={kid} owner={players.find((p) => p.id === near.owner.id) || near.owner} onClose={() => setSheet(null)} />
         )}

@@ -169,22 +169,25 @@ function Arm({ side, armRef, color }) {
 
 // Emote numbers match EMOTES in catalog.js (1-based):
 // 1 wave, 2 dance, 3 high-five, 4 griddy, 5 mewing, 6 laugh.
-export default function Character({ look, outfit = {}, spin = false, bounce = 0, emote = 0, movingRef = null, ...props }) {
+// pose: 0 standing, 1 sitting, 2 swinging
+export default function Character({ look, outfit = {}, spin = false, bounce = 0, emote = 0, pose = 0, movingRef = null, ...props }) {
   const g = useRef();
   const armL = useRef();
   const armR = useRef();
   const footL = useRef();
   const footR = useRef();
+  const spinA = useRef(0);
 
   useFrame((state, dt) => {
     if (!g.current) return;
-    if (spin) g.current.rotation.y += dt * 0.8;
+    if (spin) spinA.current += dt * 0.8;
     // Emotes use the wall clock so dancers on different devices move in sync.
     const t = emote ? (Date.now() % 1e6) / 1000 : state.clock.elapsedTime;
     const moving = movingRef ? movingRef.current.moving : bounce > 0;
     let y = moving && bounce ? Math.abs(Math.sin(t * 10)) * 0.12 * bounce : 0;
     let rz = 0;
     let rx = 0;
+    let ry = spinA.current;
     let aL = 0.25; // arm angle out from the body (0 = straight down)
     let aR = -0.25;
     let fL = 0;
@@ -197,15 +200,30 @@ export default function Character({ look, outfit = {}, spin = false, bounce = 0,
       case 4: fL = Math.sin(t * 16) * 0.18; fR = -fL; rz = Math.sin(t * 8) * 0.12; aL = 0.6 + Math.sin(t * 16) * 0.8; aR = -0.6 + Math.sin(t * 16) * 0.8; break;
       case 5: rx = -0.3; aL = 0.9; aR = -0.9; y = Math.sin(t * 3) * 0.03; break;
       case 6: y = Math.abs(Math.sin(t * 22)) * 0.08; rx = -0.15; aL = 0.5 + Math.sin(t * 22) * 0.15; aR = -0.5 - Math.sin(t * 22) * 0.15; break;
+      case 7: { const s = Math.sin(t * 9); aL = 0.5 + s * 0.6; aR = -0.5 + s * 0.6; rz = -s * 0.15; fL = s * 0.1; fR = -s * 0.1; break; } // floss
+      case 8: ry += (t * 9) % (Math.PI * 2); aL = 1.4; aR = -1.4; break; // spin
+      case 9: { const k = Math.floor(t * 4) % 2; aL = k ? 1.5 : 0.2; aR = k ? -0.2 : -1.5; rz = k ? 0.08 : -0.08; y = 0.02; break; } // robot
+      case 10: { const s = Math.abs(Math.sin(t * 10)); aL = 1.1 - s * 0.6; aR = -1.1 + s * 0.6; break; } // clap
+      case 11: rx = 0.25; aL = 2.2 + Math.sin(t * 14) * 0.1; aR = -2.2 - Math.sin(t * 14) * 0.1; y = Math.sin(t * 14) * 0.02; break; // cry
+      case 12: aL = 2.4; aR = -2.4; y = Math.abs(Math.sin(t * 4)) * 0.1; break; // heart hands
+      case 13: rz = 0.25 + Math.sin(t * 2) * 0.05; aL = 0.1; aR = -0.1; y = Math.sin(t * 2) * 0.02; break; // sleep
+      case 14: { const s = Math.abs(Math.sin(t * 6)); aL = 0.3 + s * 2.4; aR = -0.3 - s * 2.4; fL = -s * 0.15; fR = s * 0.15; y = s * 0.25; break; } // jumping jacks
       default: break;
+    }
+    // sitting: feet forward, hands in the lap; swinging rocks back and forth
+    let fy = 0;
+    if (pose) {
+      y = 0; fL = 0.24; fR = 0.24; fy = 0.06; if (!emote) { aL = 0.12; aR = -0.12; }
+      if (pose === 2) { rx = Math.sin(t * 2.4) * 0.35; fL += Math.sin(t * 2.4) * 0.1; fR = fL; }
     }
     g.current.position.y = y;
     g.current.rotation.z = rz;
     g.current.rotation.x = rx;
+    g.current.rotation.y = ry;
     if (armL.current) armL.current.rotation.z = -aL; // positive angles swing the arm outward
     if (armR.current) armR.current.rotation.z = -aR;
-    if (footL.current) footL.current.position.z = 0.05 + fL;
-    if (footR.current) footR.current.position.z = 0.05 + fR;
+    if (footL.current) { footL.current.position.z = 0.05 + fL; footL.current.position.y = 0.08 + fy; }
+    if (footR.current) { footR.current.position.z = 0.05 + fR; footR.current.position.y = 0.08 + fy; }
   });
   if (!look) return null;
   // Faces, hats, and clothes were drawn for the nugget; fit moves and

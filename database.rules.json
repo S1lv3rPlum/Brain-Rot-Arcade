@@ -51,6 +51,15 @@
         },
         "seat": {
           ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "sticker": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 50"
+        },
+        "pose": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 4"
+        },
+        "ph": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 3"
         }
       }
     },

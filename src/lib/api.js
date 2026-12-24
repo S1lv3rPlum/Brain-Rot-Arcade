@@ -342,6 +342,8 @@ export function joinPresence(kidId, household) {
       household, x: s.x, z: s.z, rot: s.rot, emote: s.emote ?? 0, chat: s.chat ?? 0, room: s.room || '', t: Date.now(),
       // pets, toys, and mounts
       ride: s.ride || '', use: s.use || 0, trick: s.trick || 0, ptrick: s.ptrick || 0, ask: s.ask || '', rider: s.rider || '', seat: s.seat || '',
+      // stickers and sitting
+      sticker: s.sticker || 0, pose: s.pose || 0, ph: s.ph || 0,
     }).catch(() => {}),
     leave: () => remove(r).catch(() => {}),
   };
@@ -353,6 +355,37 @@ export function watchPresence(cb) {
     return () => {};
   }
   return onValue(ref(rtdb, 'presence'), (s) => cb(s.val() || {}));
+}
+
+// ---------- group photos (kept in your house) ----------
+export const MAX_PHOTOS = 12;
+export async function savePhoto(household, kid, photo) {
+  const body = { img: photo.img, at: Date.now(), who: (photo.who || []).slice(0, 12).map((n) => String(n).slice(0, 30)) };
+  if (DEMO) {
+    const all = load('bra.demoPhotos', {});
+    all[kid.id] = [{ id: String(body.at), ...body }, ...(all[kid.id] || [])].slice(0, MAX_PHOTOS);
+    save('bra.demoPhotos', all);
+    return;
+  }
+  const col = collection(db, 'households', household, 'kids', kid.id, 'photos');
+  await addDoc(col, body);
+  // keep the newest ones
+  const old = await getDocs(query(col, orderBy('at', 'desc')));
+  await Promise.all(old.docs.slice(MAX_PHOTOS).map((d) => deleteDoc(d.ref)));
+}
+export async function listPhotos(household, kidId) {
+  if (DEMO) return load('bra.demoPhotos', {})[kidId] || [];
+  const s = await getDocs(query(collection(db, 'households', household, 'kids', kidId, 'photos'), orderBy('at', 'desc'), limit(MAX_PHOTOS)));
+  return s.docs.map((d) => ({ id: d.id, ...d.data() }));
+}
+export async function deletePhoto(household, kidId, id) {
+  if (DEMO) {
+    const all = load('bra.demoPhotos', {});
+    all[kidId] = (all[kidId] || []).filter((p) => p.id !== id);
+    save('bra.demoPhotos', all);
+    return;
+  }
+  await deleteDoc(doc(db, 'households', household, 'kids', kidId, 'photos', id));
 }
 
 // Everyone's public profile, for houses in the Neighborhood.
