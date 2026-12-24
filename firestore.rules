@@ -48,6 +48,17 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['character', 'house', 'hidden', 'doorLocked', 'pinHash', 'pinOffered', 'outfit', 'trophyCase', 'mailSeen', 'levels', 'dollhouse', 'farm', 'farmView', 'goat', 'mech', 'mow', 'monsters', 'islandView']);
         allow create, delete: if false;
+
+        // Group photos, kept in your house's album (only your household sees them).
+        match /photos/{photo} {
+          allow read: if isAdmin() || hh() == h;
+          allow create: if hh() == h && notBanned(h)
+            && request.resource.data.keys().hasOnly(['img', 'at', 'who'])
+            && request.resource.data.img is string && request.resource.data.img.size() < 300000
+            && request.resource.data.who is list && request.resource.data.who.size() <= 12;
+          allow delete: if isAdmin() || hh() == h;
+          allow update: if false;
+        }
       }
     }
 

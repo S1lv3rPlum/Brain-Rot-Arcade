@@ -154,6 +154,17 @@ export const LAWN = [
   { id: 'big-mushroom', name: 'Giant Mushroom', price: 400, size: [1, 1], group: 'Classic' },
 ];
 export const MAX_LAWN = 10; // most of one ornament a kid can own
+// Where you can sit on an ornament (piece coordinates, facing +z).
+// h: seat height. rot: which way you face. swing: you swing back and forth.
+export const LAWN_SEATS = {
+  'lawn-chair': [{ x: 0, z: 0.02, h: 0.3 }],
+  adirondack: [{ x: 0, z: 0.05, h: 0.28 }],
+  bench: [{ x: -0.4, z: 0, h: 0.33 }, { x: 0.4, z: 0, h: 0.33 }],
+  'swing-set': [{ x: -0.4, z: 0, h: 0.4, swing: true }, { x: 0.4, z: 0, h: 0.4, swing: true }],
+  'picnic-table': [{ x: -0.4, z: -0.45, h: 0.3 }, { x: 0.4, z: -0.45, h: 0.3 }, { x: -0.4, z: 0.45, h: 0.3, rot: Math.PI }, { x: 0.4, z: 0.45, h: 0.3, rot: Math.PI }],
+  hammock: [{ x: 0, z: 0, h: 0.48 }],
+  'fire-pit': [],
+};
 
 // The yard grid in front of the house (house coordinates, door faces +z).
 // Tile (i, j): x = YARD_X0 + i, z = YARD_Z0 + j. The middle column is the

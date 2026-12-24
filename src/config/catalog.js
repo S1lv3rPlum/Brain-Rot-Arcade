@@ -85,7 +85,11 @@ export const DEFAULT_QUICK_CHAT = [
   'W!', 'GG', 'Follow me!', "Let's play!", 'Over here!', 'That\'s so Ohio', 'Skill issue', 'Brb, dinner', 'Nice outfit!', 'Race you!',
 ];
 
-export const EMOTES = ['wave', 'dance', 'high-five', 'griddy', 'mewing', 'laugh'];
+export const EMOTES = ['wave', 'dance', 'high-five', 'griddy', 'mewing', 'laugh', 'floss', 'spin', 'robot', 'clap', 'cry', 'heart', 'sleep', 'jumping jacks'];
+export const EMOTE_EMOJI = ['👋', '💃', '🙌', '🕺', '🤫', '😂', '🧵', '🌀', '🤖', '👏', '😭', '🫶', '😴', '⭐'];
+// Big stickers that pop over your head (no typing, so they're always safe).
+export const STICKERS = ['😂', '🔥', '❤️', '👋', '😎', '🤯', '😭', '🥳', '👻', '🍕', '⭐', '💯', 'GG', 'W', '🐐', '🫶', '🍗', '🎉'];
+export const STICKER_MS = 3500;
 
 // Starting slang list. Renee turns phrases on or off in the admin dashboard.
 export const DEFAULT_SLANG = [

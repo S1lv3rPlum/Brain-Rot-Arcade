@@ -12,7 +12,8 @@ import {
   FURNITURE, WALLPAPERS, FLOORS, ROOM_TILES, fullHouse, canPlace, footprint, placedCounts,
   piecesOwned, ownsHome, homeKey,
 } from '../config/home.js';
-import { TROPHIES, EMOTES } from '../config/catalog.js';
+import { TROPHIES, EMOTES, EMOTE_EMOJI } from '../config/catalog.js';
+import PhotoAlbum from './PhotoAlbum.jsx';
 import { watchPlayer, updateKid, joinPresence, watchPresence, getPlayer } from '../lib/api.js';
 import Pet from '../world/Pet.jsx';
 import { petsOwned, petById } from '../config/stuff.js';
@@ -365,6 +366,9 @@ export default function HouseScreen({ ownerId, kid, household, onExit }) {
               📬 Mail{unreadMail(kid) ? ` (${unreadMail(kid)} new)` : ''}
             </button>
           )}
+          {mine && (
+            <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('album')}>📸 Photos</button>
+          )}
           {visitors.length > 0 && (
             <span className="pill small">Here: {visitors.map((id) => looks.current[id]?.nickname || 'Friend').join(', ')}</span>
           )}
@@ -383,10 +387,11 @@ export default function HouseScreen({ ownerId, kid, household, onExit }) {
 
         {sheet === 'emote' && (
           <div className="sheet" style={{ bottom: 100 }}>
-            {EMOTES.map((e, i) => <button key={e} className="chip icon-label" onClick={() => doEmote(i)}><UiIcon name={e} size={22} />{e}</button>)}
+            {EMOTES.map((e, i) => <button key={e} className="chip icon-label" onClick={() => doEmote(i)}><span className="emote-emoji">{EMOTE_EMOJI[i]}</span>{e}</button>)}
           </div>
         )}
         {sheet === 'mail' && <Mailbox kid={kid} household={household} onClose={() => setSheet(null)} />}
+        {sheet === 'album' && <PhotoAlbum kid={kid} household={household} onClose={() => setSheet(null)} />}
         {sheet === 'shelf' && (
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
             <div className="title" style={{ width: '100%', textAlign: 'center' }}>Trophy shelf</div>

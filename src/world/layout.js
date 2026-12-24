@@ -195,3 +195,44 @@ export function teleDrop(pad, where) {
   return { x: Math.sin(a) * r, z: -Math.cos(a) * r, rot: -a };
 }
 export const oppositePad = (pad) => TELEPORTERS[(TELEPORTERS.indexOf(pad) + 2) % 4];
+
+// Places to sit in the plaza: the fountain's edge, and four benches.
+export const PLAZA_BENCHES = [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4].map((a, i) => {
+  const r = 7.2;
+  // the bench faces the fountain
+  return { id: `bench-${i}`, x: Math.sin(a) * r, z: -Math.cos(a) * r, rot: -a };
+});
+export function plazaSeats() {
+  const seats = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8; // not on the paths
+    seats.push({ id: `fountain-${i}`, x: FOUNTAIN.x + Math.sin(a) * 1.95, z: FOUNTAIN.z - Math.cos(a) * 1.95, rot: Math.PI - a, h: 0.78 });
+  }
+  for (const b of PLAZA_BENCHES) {
+    for (const dx of [-0.45, 0.45]) {
+      seats.push({ id: `${b.id}-${dx > 0 ? 'r' : 'l'}`, x: b.x + Math.cos(b.rot) * dx, z: b.z - Math.sin(b.rot) * dx, rot: b.rot, h: 0.4 });
+    }
+  }
+  return seats;
+}
+// Seats on ornaments in a house's yard, in world coordinates.
+// spot: the house's {x, z, rot}; seatsFor(id) gives the piece's seats.
+export function yardSeats(spot, lawn, seatsFor, centerOf, ownerId) {
+  const out = [];
+  const c = Math.cos(spot.rot); const s = Math.sin(spot.rot);
+  (lawn || []).forEach((p, k) => {
+    const [px, pz] = centerOf(p);
+    const pr = (p.r || 0) * (Math.PI / 2);
+    const pc = Math.cos(pr); const ps = Math.sin(pr);
+    (seatsFor(p.id) || []).forEach((st, j) => {
+      // piece -> house: rotate by the piece's turn
+      const hx = px + st.x * pc + st.z * ps;
+      const hz = pz - st.x * ps + st.z * pc;
+      out.push({
+        id: `yard-${ownerId}-${k}-${j}`, x: spot.x + hx * c + hz * s, z: spot.z - hx * s + hz * c,
+        rot: spot.rot + pr + (st.rot || 0), h: st.h, swing: !!st.swing,
+      });
+    });
+  });
+  return out;
+}

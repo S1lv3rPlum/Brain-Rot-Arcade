@@ -781,3 +781,23 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .mi-pad { flex: 1; min-height: 90px; font-size: 40px; border-radius: 18px; touch-action: manipulation; }
 .mi-pad-0 { background: #ff6a3d; } .mi-pad-1 { background: #3da8ff; } .mi-pad-2 { background: #4cc96a; }
 .mi-visit { position: absolute; left: 10px; right: 10px; bottom: 80px; background: #fff; border-radius: 16px; padding: 10px 12px; box-shadow: 0 4px 0 #0003; display: flex; flex-direction: column; gap: 6px; }
+/* hangout: emotes, stickers, photos */
+.emote-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; max-height: 46dvh; overflow-y: auto; }
+.emote-chip { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 58px; padding: 4px 6px; font-size: 13px; text-transform: capitalize; }
+.emote-emoji { font-size: 24px; line-height: 1; }
+.sticker-sheet { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.sticker-btn { font-size: 30px; min-height: 54px; padding: 0; background: #fff; color: #1b0b3a; font-weight: 900; border-radius: 16px; }
+.sticker-pop { font-size: 54px; font-weight: 900; line-height: 1.1; color: #fff; text-shadow: 0 3px 0 #1b0b3a, 0 0 6px #1b0b3a; animation: sticker-pop .35s cubic-bezier(.3,1.6,.6,1); margin-bottom: 4px; text-align: center; }
+@keyframes sticker-pop { from { transform: scale(0.2) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+.emoji-round { font-size: 26px; }
+.photo-booth { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.photo-booth.done { pointer-events: auto; background: #0008; }
+.photo-count { font-size: 110px; font-weight: 900; color: #fff; text-shadow: 0 6px 0 #1b0b3a; }
+.photo-say { background: #1b0b3acc; color: #fff; font-weight: 900; padding: 8px 16px; border-radius: 16px; }
+.photo-flash { position: fixed; inset: 0; background: #fff; animation: photo-flash .6s ease-out forwards; pointer-events: none; }
+@keyframes photo-flash { from { opacity: 1; } to { opacity: 0; } }
+.photo-card { background: #fff; color: #1b0b3a; border-radius: 18px; padding: 12px; width: min(92vw, 460px); display: flex; flex-direction: column; gap: 8px; text-align: center; transform: rotate(-1.5deg); }
+.photo-card img { width: 100%; border-radius: 10px; border: 4px solid #fff; box-shadow: 0 3px 10px #0004; }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.album button { padding: 6px; background: #fff; border-radius: 12px; display: flex; flex-direction: column; gap: 4px; color: #1b0b3a; }
+.album img { width: 100%; border-radius: 8px; }
