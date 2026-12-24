@@ -57,6 +57,16 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Arcade events: totals and each kid's progress. Only the server writes.
+    match /events/{event} {
+      allow read: if member() || isAdmin();
+      allow write: if false;
+      match /entries/{kid} {
+        allow read: if member() || isAdmin();
+        allow write: if false;
+      }
+    }
+
     // Settings, slang list, quick-chat phrases.
     match /config/{doc} {
       allow read: if member() || isAdmin();

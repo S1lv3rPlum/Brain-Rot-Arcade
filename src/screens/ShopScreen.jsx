@@ -16,7 +16,8 @@ export default function ShopScreen({ shopId, kid, household, onExit, holiday = n
   const outfit = useMemo(() => kid.outfit || {}, [kid.outfit]);
   const wallet = { tickets: kid.tickets || 0, aura: auraLevel(kid.lifetimeTickets || 0), inventory };
 
-  const items = ITEMS.filter((i) => i.shop === shopId && (onSale(i, new Date(), holiday?.id) || inventory.includes(i.id)));
+  // event prizes you've won show up in the Prize Booth so you can wear them
+  const items = ITEMS.filter((i) => (i.shop === shopId || (i.event && shopId === 'prize-booth')) && (onSale(i, new Date(), holiday?.id) || inventory.includes(i.id)));
   const slots = SLOTS.filter((s) => items.some((i) => i.slot === s.id));
   const [slot, setSlot] = useState(slots[0]?.id);
   const [tryOn, setTryOn] = useState(null); // item id being previewed

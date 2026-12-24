@@ -30,6 +30,7 @@ import { STARTER_QUESTS, QUEST_BONUS, questById, questsDone, allQuestsDone } fro
 import { allowedPhrases } from '../lib/slang.js';
 import { load, save } from '../lib/storage.js';
 import { sfx, setMuted, isMuted, startBeat, stopBeat } from '../lib/sound.js';
+import { EventsSheet, eventList } from '../screens/Events.jsx';
 
 const SPEED = 7;
 // High camera behind the player, Animal Crossing style. camYaw turns it around the player.
@@ -390,6 +391,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const declined = useRef(new Set());
   // Holiday theme + hunt
   const holiday = activeHoliday(config.holiday || 'auto');
+  const evCount = useMemo(() => { const l = eventList(config); return l.now.length + l.past.length; }, [config]);
   const hKey = holiday ? huntKey(holiday) : null;
   const hunt = useMemo(() => (hKey ? huntSpots(hKey) : []), [hKey]);
   const [localFound, setLocalFound] = useState([]);
@@ -735,6 +737,9 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           <WhoOnline kid={kid} household={household} players={players} hidden={hidden} others={others} onPlay={onPlay} onToast={flash}
             onGoTo={(x, z) => { if (seat) return; Object.assign(me.current, { x: x + 1.6, z: z + 1.6, dirty: true }); }} />
           <button className="pill" style={{ boxShadow: 'none', color: '#fff', minHeight: 40 }} onClick={() => setSheet('menu')} aria-label="Menu"><span className="icon-label"><UiIcon name="menu" size={20} />Menu</span></button>
+          {evCount > 0 && (
+            <button className="pill ev-pill" onClick={() => setSheet(sheet === 'events' ? null : 'events')} aria-label="Events">🏆 Events</button>
+          )}
           {questCount < STARTER_QUESTS.length && (
             <button className="pill quest-pill" onClick={() => setSheet(sheet === 'quests' ? null : 'quests')} aria-label="Starter quests">
               <span className="icon-label"><UiIcon name="quest" size={20} />Quests {questCount}/{STARTER_QUESTS.length}</span>
@@ -849,6 +854,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
             <button className="chip icon-label" onClick={() => setSheet(null)}><UiIcon name="close" size={22} />Close</button>
           </div>
         )}
+        {sheet === 'events' && <EventsSheet kid={kid} config={config} onClose={() => setSheet(null)} />}
         {sheet === 'menu' && (
           <div className="sheet" style={{ top: 70, bottom: 'auto' }}>
             <button className="chip icon-label" onClick={() => { setSheet(null); onEditCharacter(); }}><UiIcon name="look" size={22} />Change my look</button>

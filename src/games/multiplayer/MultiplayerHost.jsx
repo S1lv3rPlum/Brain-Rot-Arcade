@@ -5,6 +5,7 @@ import { gameById } from '../../config/games.js';
 import { sfx } from '../../lib/sound.js';
 import { MULTIPLAYER } from './registry.js';
 import PlaceIcon from '../../icons/PlaceIcon.jsx';
+import { EventGains } from '../../screens/Events.jsx';
 
 // Lobby, game, and results for a multiplayer game. The host's device runs
 // the game (hostTick) a few times a second; everyone renders the shared state.
@@ -46,13 +47,14 @@ export default function MultiplayerHost({ gameId, kid, household, onExit }) {
 
   // Pay out once per finished game.
   const [reward, setReward] = useState(null);
+  const [evGains, setEvGains] = useState([]);
   const paidFor = useRef(null);
   useEffect(() => {
     if (state?.phase !== 'done' || paidFor.current === state.game || !mod.isPlayer(state, kid.id)) return;
     paidFor.current = state.game;
     const pts = mod.points(state, kid.id);
     if (pts > 0) {
-      submitScore(household, kid, gameId, pts).then((r) => setReward(r.tickets)).catch(() => setReward(null));
+      submitScore(household, kid, gameId, pts).then((r) => { setReward(r.tickets); setEvGains(r.events || []); }).catch(() => setReward(null));
       if (mod.won(state, kid.id)) sfx.win();
     }
   }, [state, kid, household, gameId, mod]);
@@ -83,6 +85,7 @@ export default function MultiplayerHost({ gameId, kid, household, onExit }) {
         <div className="panel" style={{ textAlign: 'center' }}>
           <h3>{mod.won(state, kid.id) ? 'W! You won!' : 'GG!'}</h3>
           {reward ? <p className="pill" style={{ display: 'inline-block', background: 'var(--mint)', color: '#003322', marginTop: 8 }}>+{reward} tickets</p> : null}
+          <EventGains events={evGains} />
         </div>
       )}
 

@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 import SignInPanel from '../parent/SignInPanel.jsx';
 import {
   watchSession, finishParentLink, claimAdmin, authMessage, refreshClaims, watchRequests, approveParent,
-  listHouseholds, adminSetKid, adminSetBan, watchConfig, saveConfig, listReports,
+  eventsNow, listHouseholds, adminSetKid, adminSetBan, watchConfig, saveConfig, listReports,
   watchSuggestions, setSuggestionStatus, replySuggestion,
 } from '../lib/api.js';
 import { SUGGESTION_TYPES, PRESET_REPLIES, REPLY_MAX_LEN } from '../config/suggestions.js';
 import RenameKid from '../parent/RenameKid.jsx';
+import { CHALLENGES, TEAM_BONUS } from '../config/events.js';
 
 function Requests() {
   const [rows, setRows] = useState([]);
@@ -147,6 +148,40 @@ function WorldTheme() {
         ))}
       </div>
       <p className="muted small" style={{ marginBottom: 0 }}>While a theme is on: holiday outfits are in the Prize Booth, and kids can hunt for 5 hidden things for {HUNT_REWARD} tickets and a trophy.</p>
+    </div>
+  );
+}
+
+// Events: auto-rotating weekly/weekend challenges and holiday events. Renee
+// can pick a challenge or switch one off. Changing one starts it fresh.
+function EventsPanel() {
+  const [cfg, setCfg] = useState(null);
+  useEffect(() => watchConfig(setCfg), []);
+  if (!cfg) return null;
+  const ev = cfg.events || {};
+  const set = (kind, v) => { const events = { ...ev, [kind]: v }; setCfg({ ...cfg, events }); saveConfig({ events }); };
+  const running = eventsNow(cfg);
+  const Row = ({ kind, title, choices }) => {
+    const val = ev[kind] || 'auto';
+    return (
+      <>
+        <h3 style={{ marginBottom: 4 }}>{title}</h3>
+        <div className="row" style={{ flexWrap: 'wrap', gap: 6 }}>
+          <button className={`chip ${val === 'auto' ? 'on' : ''}`} onClick={() => set(kind, 'auto')}>🔄 Auto</button>
+          <button className={`chip ${val === 'off' ? 'on' : ''}`} onClick={() => set(kind, 'off')}>Off</button>
+          {choices && CHALLENGES.map((c) => <button key={c.id} className={`chip ${val === c.id ? 'on' : ''}`} onClick={() => set(kind, c.id)}>{c.emoji} {c.name}</button>)}
+        </div>
+      </>
+    );
+  };
+  return (
+    <div className="panel">
+      <h2 style={{ marginTop: 0 }}>Events</h2>
+      <p className="muted small">Running now: <b>{running.length ? running.map((e) => `${e.emoji} ${e.name}`).join(', ') : 'none'}</b></p>
+      <Row kind="weekly" title="Weekly (Mon–Sun)" choices />
+      <Row kind="weekend" title="Weekend (Sat–Sun)" choices />
+      <Row kind="holiday" title="Holiday events (while a holiday theme is on)" />
+      <p className="muted small" style={{ marginBottom: 0 }}>Auto picks a different challenge each week. A picked challenge stays until you set it back to Auto. Changing an event starts a fresh one (progress on the old one stays saved). Kids win an event-only prize at their own goal, and everyone who helped gets +{TEAM_BONUS} tickets when the arcade hits the team goal.</p>
     </div>
   );
 }
@@ -308,6 +343,7 @@ export default function AdminPage() {
       <Requests />
       <Suggestions />
       <WorldTheme />
+      <EventsPanel />
       <DanceParty />
       <Players />
       <Reports />

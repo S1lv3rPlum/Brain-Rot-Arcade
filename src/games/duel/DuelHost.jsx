@@ -8,6 +8,7 @@ import { gameById } from '../../config/games.js';
 import { sfx } from '../../lib/sound.js';
 import PlaceIcon from '../../icons/PlaceIcon.jsx';
 import { DUELS } from './registry.js';
+import { EventGains } from '../../screens/Events.jsx';
 
 export const WAIT_LIMIT = 120; // seconds to wait for your friend
 export const LEFT_LIMIT = 5000; // ms a kid can drop out before the other one wins
@@ -77,6 +78,7 @@ export default function DuelHost({ gameId, room: roomId, friend, mode, kid, hous
 
   // Tickets, once per match.
   const [reward, setReward] = useState(null);
+  const [evGains, setEvGains] = useState([]);
   const paidFor = useRef(null);
   useEffect(() => {
     if (state?.phase !== 'done' || paidFor.current === state.game || !state.seats?.includes(kid.id)) return;
@@ -84,7 +86,7 @@ export default function DuelHost({ gameId, room: roomId, friend, mode, kid, hous
     setReward(null);
     const pts = mod.points(state, kid.id);
     if (mod.won(state, kid.id)) sfx.win(); else sfx.tap();
-    if (pts > 0) submitScore(household, kid, gameId, pts).then((r) => setReward(r.tickets)).catch(() => {});
+    if (pts > 0) submitScore(household, kid, gameId, pts).then((r) => { setReward(r.tickets); setEvGains(r.events || []); }).catch(() => {});
     mod.reward?.(state, kid, household); // a game's own prize (like coins for your mech)
   }, [state, kid, household, gameId, mod]);
 
@@ -137,6 +139,7 @@ export default function DuelHost({ gameId, room: roomId, friend, mode, kid, hous
           {state.forfeit && <p className="muted" style={{ margin: 0 }}>{mod.won(state, kid.id) ? `${friendName} left the match.` : ''}</p>}
           {mod.summary && <p style={{ margin: 0 }}>{mod.summary(state, kid.id, names)}</p>}
           {reward ? <span className="pill" style={{ background: 'var(--mint)', color: '#003322' }}>+{reward} tickets</span> : null}
+          <EventGains events={evGains} />
           {!state.forfeit && players.length >= 2 && (
             room.inputs?.[kid.id]?.rematch === state.game
               ? <p className="muted" style={{ margin: 0 }}>Waiting for {friendName} to say rematch…</p>

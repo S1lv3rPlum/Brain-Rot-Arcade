@@ -5,8 +5,9 @@ const M = ({ color, metal = false, emissive }) => (
   <meshStandardMaterial color={color} metalness={metal ? 0.6 : 0} roughness={metal ? 0.35 : 0.8} emissive={emissive} flatShading />
 );
 
-export function OutfitHat({ id }) {
-  const c = itemById(id)?.color;
+export function OutfitHat({ id: rawId }) {
+  const c = itemById(rawId)?.color;
+  const id = itemById(rawId)?.model || rawId;
   switch (id) {
     case 'trucker':
       return (
@@ -49,6 +50,18 @@ export function OutfitHat({ id }) {
           <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.3, 0.07, 8, 16]} /><M color="#ffffff" /></mesh>
           <mesh position={[0, 0.3, -0.06]} rotation={[-0.4, 0, 0]}><coneGeometry args={[0.3, 0.6, 12]} /><M color={c} /></mesh>
           <mesh position={[0, 0.55, -0.22]}><sphereGeometry args={[0.08, 8, 6]} /><M color="#ffffff" /></mesh>
+        </group>
+      );
+    case 'event-goat-horns':
+      // two curly goat horns sweeping back
+      return (
+        <group>
+          {[-1, 1].map((sd) => (
+            <group key={sd} position={[sd * 0.17, 0.02, 0.02]} rotation={[-0.7, 0, sd * -0.35]}>
+              <mesh position={[0, 0.14, 0]}><coneGeometry args={[0.07, 0.32, 8]} /><M color={c} /></mesh>
+              <mesh position={[0, 0.3, -0.06]} rotation={[-0.9, 0, 0]}><coneGeometry args={[0.045, 0.18, 8]} /><M color={c} /></mesh>
+            </group>
+          ))}
         </group>
       );
     case 'reindeer-antlers':
@@ -133,8 +146,9 @@ export function OutfitHat({ id }) {
   }
 }
 
-export function OutfitFace({ id, surf = () => 0.5 }) {
-  const c = itemById(id)?.color;
+export function OutfitFace({ id: rawId, surf = () => 0.5 }) {
+  const c = itemById(rawId)?.color;
+  const id = itemById(rawId)?.model || rawId;
   // glasses go in front of the eyes (0.42 + 0.13) on every body
   const z = Math.max(0.64, surf(0.95) + 0.08); // 0.64: past the big googly eyes too
   if (id === 'mustache') {
@@ -176,8 +190,9 @@ export function OutfitFace({ id, surf = () => 0.5 }) {
 }
 
 // sec = the body's half width (x) and half depth (z) at the neck.
-export function OutfitNeck({ id, sec = { x: 0.74, z: 0.55 } }) {
-  const c = itemById(id)?.color;
+export function OutfitNeck({ id: rawId, sec = { x: 0.74, z: 0.55 } }) {
+  const c = itemById(rawId)?.color;
+  const id = itemById(rawId)?.model || rawId;
   if (id === 'bowtie' || id === 'clover-bowtie') {
     return (
       <group position={[0, 0.62, sec.z + 0.03]}>
@@ -220,8 +235,9 @@ function Band({ fit, y, height, color, metal, grow = 1.06 }) {
   );
 }
 
-export function OutfitTop({ id, fit }) {
-  const c = itemById(id)?.color;
+export function OutfitTop({ id: rawId, fit }) {
+  const c = itemById(rawId)?.color;
+  const id = itemById(rawId)?.model || rawId;
   const h = fit.chestHeight;
   if (id === 'striped-shirt') {
     return (
@@ -253,8 +269,9 @@ export const footColor = (id) => {
   return itemById(id)?.color || null;
 };
 
-export function OutfitBack({ id }) {
-  const c = itemById(id)?.color;
+export function OutfitBack({ id: rawId }) {
+  const c = itemById(rawId)?.color;
+  const id = itemById(rawId)?.model || rawId;
   if (id === 'backpack') return <mesh position={[0, 0.75, -0.5]}><boxGeometry args={[0.5, 0.55, 0.25]} /><M color={c} /></mesh>;
   if (id === 'knight-shield') {
     return (
