@@ -81,6 +81,24 @@ describe('Monster Melody Island', () => {
     expect(I.fromSave(null, T).mons.length).toBe(2);
   });
 
+  it('friends: a public view to visit, and one like per friend per day', () => {
+    const g = I.newIsland(T);
+    const v = I.publicView(g);
+    expect(v.mons).toEqual([{ k: 'embertot', lv: 1 }, { k: 'bubbloo', lv: 1 }]);
+    expect(I.friendMons({ mons: [{ k: 'whiffle', lv: 3 }, { k: 'nope' }] }).map((m) => m.k)).toEqual(['whiffle']);
+    expect(I.friendMons(null)).toEqual([]);
+    const c = g.coins;
+    expect(I.like(g, 'amy', T)).toBe(null);
+    expect(g.coins).toBe(c + I.VISIT_COINS);
+    expect(I.like(g, 'amy', T + 3600000)).toMatch(/already/);
+    expect(I.like(g, 'amy', T + 86400000)).toBe(null); // next day
+    I.gotLike(g);
+    expect(g.likes).toBe(1);
+    const back = I.fromSave(I.toSave(g), T);
+    expect(back.likes).toBe(1);
+    expect(I.likedToday(back, 'amy', T + 86400000)).toBe(true);
+  });
+
   it('rhythm: notes on the beat after a count-in, judged by timing', () => {
     const notes = I.rhythmNotes(() => 0.5);
     expect(Math.min(...notes.map((n) => n.beat))).toBe(4);

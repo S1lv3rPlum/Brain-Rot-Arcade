@@ -60,7 +60,7 @@ export function newIsland(now) {
   return {
     coins: 150, food: 10, slots: START_SLOTS, help: false,
     mons: [{ k: 'embertot', lv: 1, fed: 0, at: now, id: 1 }, { k: 'bubbloo', lv: 1, fed: 0, at: now, id: 2 }],
-    breed: null, egg: null, seen: ['embertot', 'bubbloo'], best: 0, n: 2,
+    breed: null, egg: null, seen: ['embertot', 'bubbloo'], best: 0, n: 2, likes: 0, liked: {},
   };
 }
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
@@ -75,6 +75,8 @@ export function fromSave(s, now) {
     egg: s.egg && monsterById(s.egg) ? s.egg : null,
     seen: Array.isArray(s.seen) ? s.seen.filter((k) => monsterById(k)) : mons.map((m) => m.k),
     best: num(s.best), n: Math.max(num(s.n), mons.length, ...mons.map((m) => m.id)),
+    likes: num(s.likes),
+    liked: s.liked && typeof s.liked === 'object' ? Object.fromEntries(Object.entries(s.liked).filter(([, v]) => typeof v === 'string')) : {},
   };
 }
 // Firestore-friendly: no undefined, no lists inside lists
@@ -83,7 +85,7 @@ export function toSave(g) {
     coins: Math.floor(g.coins), food: g.food, slots: g.slots, help: !!g.help,
     mons: g.mons.map((m) => ({ k: m.k, lv: m.lv, fed: m.fed, at: m.at, id: m.id })),
     breed: g.breed ? { a: g.breed.a, b: g.breed.b, r: g.breed.r, done: g.breed.done } : null,
-    egg: g.egg || null, seen: [...g.seen], best: g.best, n: g.n,
+    egg: g.egg || null, seen: [...g.seen], best: g.best, n: g.n, likes: g.likes || 0, liked: { ...g.liked },
   };
 }
 
@@ -219,5 +221,26 @@ export function rhythmNotes(rnd = Math.random) {
 // judge a tap: ms off the beat -> points
 export const judge = (ms) => (Math.abs(ms) <= 70 ? 2 : Math.abs(ms) <= 140 ? 1 : 0);
 
-// what friends see later: just which monsters (part 2)
+// ---------- friends ----------
+// What friends see: your monsters (to hear your song), likes and best rhythm.
+export function publicView(g) {
+  return { mons: g.mons.slice(0, MAX_SLOTS).map((m) => ({ k: m.k, lv: m.lv })), slots: g.slots, likes: g.likes || 0, found: g.seen.length, best: g.best };
+}
+export function friendMons(view) {
+  return (Array.isArray(view?.mons) ? view.mons : []).filter((m) => monsterById(m?.k)).map((m, i) => ({ k: m.k, lv: Math.min(MAX_LEVEL, Math.max(1, num(m.lv, 1))), id: i + 1, at: 0, fed: 0 }));
+}
+export const LIKE_COINS = 10; // to the island's owner, per like
+export const VISIT_COINS = 5; // to you, for the first like of the day on each island
+const dayOf = (now) => new Date(now - 5 * 3600000).toISOString().slice(0, 10); // close enough to New York days
+export const likedToday = (g, friend, now) => g.liked[friend] === dayOf(now);
+// one like per friend per day
+export function like(g, friend, now) {
+  if (likedToday(g, friend, now)) return 'You already liked this island today!';
+  g.liked[friend] = dayOf(now);
+  // forget old days so the save stays small
+  for (const [k, v] of Object.entries(g.liked)) if (v !== dayOf(now)) delete g.liked[k];
+  g.coins += VISIT_COINS;
+  return null;
+}
+export function gotLike(g) { g.likes = (g.likes || 0) + 1; g.coins += LIKE_COINS; }
 export function islandScore(g) { return g.mons.reduce((s, m) => s + tier(m.k) * m.lv, 0); }
