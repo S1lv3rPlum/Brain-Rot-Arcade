@@ -109,7 +109,7 @@ export function CanvasGame({ W, H, init, step, draw, onEnd, input = {}, buttons 
   };
 
   return (
-    <div className="screen" style={{ padding: 0, background: bg, position: 'relative' }}
+    <div className="screen" style={{ padding: 0, background: bg }}
       onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
       <canvas ref={canvas} width={W} height={H} aria-label={label}
         style={{ height: '100%', maxWidth: '100%', objectFit: 'contain', touchAction: 'none', imageRendering: pixel ? 'pixelated' : 'auto' }} />
