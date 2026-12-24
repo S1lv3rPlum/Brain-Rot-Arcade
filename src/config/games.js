@@ -69,6 +69,7 @@ export const GAMES = [
   { id: 'kitty-dollhouse', year: 2025, name: 'Kitty Dollhouse', era: '2020s cozy dollhouse app', building: 'Pink dollhouse with a cat-ear roof', color: '#ff9fc8', status: 'released', maxScore: 100, ticketsPerPoint: 1, scoreOrder: 'high' },
   { id: 'mow-town', year: 2019, name: 'Mow Town', era: 'Lawn mowing simulator', building: 'Garden shed with a riding mower out front', color: '#6fc24a', status: 'released', maxScore: 2000, ticketsPerPoint: 0.1, scoreOrder: 'high' },
   { id: 'mech-mayhem', year: 2026, name: 'Mech Mayhem', era: 'Mech battles vs robots and kaiju', building: 'Hangar with a giant mech peeking out', color: '#5a6476', status: 'released', maxScore: 3000, ticketsPerPoint: 0.1, scoreOrder: 'high' },
+  { id: 'monster-island', year: 2012, name: 'Monster Melody Island', era: '2012 singing monster island', building: 'Island stage with a giant music note', color: '#7ad8ff', status: 'in-test', maxScore: 200, ticketsPerPoint: 0.5, scoreOrder: 'high' },
   { id: 'goat-town', year: 2014, name: 'Goat Town', era: '2014 goat chaos simulator', building: 'Giant wooden goat with a hay roof', color: '#d8c8a0', status: 'released', maxScore: 6000, ticketsPerPoint: 0.05, scoreOrder: 'high' },
   { id: 'fanum-farm', year: 2009, name: 'Fanum Farm', era: '2009 social farm + idle tycoon', building: 'Red barn with a giant fry silo', color: '#e8402f', status: 'released', maxScore: 80, ticketsPerPoint: 1, scoreOrder: 'high' },
   // Multiplayer, 2 players.
