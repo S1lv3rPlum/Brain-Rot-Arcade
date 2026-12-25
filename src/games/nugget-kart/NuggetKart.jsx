@@ -5,6 +5,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { SAMPLES, TRACK_W, LAPS, ITEM_ICON, newGame, step, fireItem, standings } from './engine.js';
 import { SOUNDS } from '../kit.jsx';
+import { RiderPet } from '../../world/GamePet.jsx';
 
 const M = ({ c, ...r }) => <meshStandardMaterial color={c} flatShading {...r} />;
 
@@ -43,7 +44,7 @@ function Road({ track, def }) {
   );
 }
 
-function Kart({ k }) {
+function Kart({ k, kid }) {
   const g = useRef();
   useFrame(() => {
     if (!g.current) return;
@@ -53,6 +54,7 @@ function Kart({ k }) {
   return (
     <group ref={g}>
       <mesh position={[0, 0.45, 0]} castShadow><boxGeometry args={[1.6, 0.5, 2.4]} /><M c={k.color} /></mesh>
+      {kid && <RiderPet kid={kid} position={[0, 0.7, -0.85]} scale={1.1} />}
       <mesh position={[0, 0.5, 1.3]}><boxGeometry args={[1.4, 0.3, 0.4]} /><M c="#1b1622" /></mesh>
       {[[-0.85, 0.8], [0.85, 0.8], [-0.85, -0.8], [0.85, -0.8]].map(([x, z]) => (
         <mesh key={`${x}${z}`} position={[x, 0.32, z]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.32, 0.32, 0.3, 10]} /><M c="#222" /></mesh>
@@ -65,7 +67,7 @@ function Kart({ k }) {
   );
 }
 
-function Scene({ game, onEvents }) {
+function Scene({ game, onEvents, kid }) {
   const g = game.current;
   const cam = useMemo(() => new THREE.Vector3(), []);
   const [, tick] = useState(0);
@@ -96,14 +98,14 @@ function Scene({ game, onEvents }) {
       ))}
       {g.bananas.map((b, i) => <mesh key={i} position={[b.x, 0.4, b.z]} rotation={[0, 0, 0.8]}><torusGeometry args={[0.45, 0.18, 6, 10, Math.PI]} /><M c="#ffe14d" /></mesh>)}
       {g.rockets.map((r, i) => <mesh key={i} position={[r.x, 1, r.z]}><coneGeometry args={[0.35, 1.2, 8]} /><M c="#ff5c5c" /></mesh>)}
-      {g.karts.map((k) => <Kart key={k.id} k={k} />)}
+      {g.karts.map((k, i) => <Kart key={k.id} k={k} kid={i === 0 ? kid : null} />)}
     </>
   );
 }
 
 const PLACE = ['1st', '2nd', '3rd', '4th'];
 
-export default function NuggetKart({ onEnd, level = 0, onBeat }) {
+export default function NuggetKart({ onEnd, level = 0, onBeat, kid }) {
   const game = useRef(null);
   if (!game.current) game.current = newGame(Math.random, level);
   const [hud, setHud] = useState(null);
@@ -143,7 +145,7 @@ export default function NuggetKart({ onEnd, level = 0, onBeat }) {
   return (
     <div style={{ position: 'fixed', inset: 0, touchAction: 'none' }}>
       <Canvas camera={{ fov: 60, position: [0, 5, -8] }} dpr={[1, 1.5]}>
-        <Scene game={game} onEvents={onEvents} />
+        <Scene game={game} onEvents={onEvents} kid={kid} />
       </Canvas>
       {hud && (
         <div className="hud">

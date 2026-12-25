@@ -13,6 +13,7 @@ import {
   WEAPONS, GADGETS, COLORS, PATTERNS, DECALS, MECH_NAMES, MAX_LV, SLOTS, typeOfSlot,
   garageFromSave, garageToSave, buyPart, upgradePart, equip, buyPattern, paint, ownsPart, ownsPattern, levelOf, upgradeCost, statsOf,
 } from './parts.js';
+import { FollowerPet } from '../../world/GamePet.jsx';
 
 const v3 = new THREE.Vector3();
 
@@ -186,7 +187,7 @@ function Loop({ g, input, me, onTick, labels, arrows }) {
 
 const KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
 
-function Battle({ gs, onOver, gameRef }) {
+function Battle({ gs, onOver, gameRef, kid }) {
   const game = useRef(null);
   if (!game.current) game.current = newBattle([{ id: 'me', build: gs.build, levels: gs.levels }]);
   const g = game.current;
@@ -248,6 +249,7 @@ function Battle({ gs, onOver, gameRef }) {
         <directionalLight position={[10, 30, 15]} intensity={1.2} />
         <Arena />
         <Mech build={gs.build} poseRef={pose} />
+        <FollowerPet kid={kid} get={() => pose.current && ({ x: pose.current.x, z: pose.current.z, yaw: pose.current.yaw })} back={3} side={2.4} scale={2.2} speed={1.6} />
         <Bots g={g} />
         <Effects g={g} />
         <Loop g={g} input={input} me="me" onTick={onTick} labels={labels} arrows={arrows} />
@@ -374,7 +376,7 @@ export default function MechMayhem({ kid, household, onEnd, exitRef }) {
     if (bestPts.current > 0 || !goBack) onEnd(bestPts.current); else goBack();
   });
   const [help, setHelp] = useState(!kid?.mech);
-  if (screen === 'battle') return <Battle gs={gs} onOver={over} gameRef={battle} />;
+  if (screen === 'battle') return <Battle gs={gs} onOver={over} gameRef={battle} kid={kid} />;
   return (
     <div className="mm-wrap">
       {screen === 'results' && result && (
