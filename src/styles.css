@@ -832,3 +832,20 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .pet-sheet { max-height: calc(100dvh - 90px); overflow-y: auto; }
 .pet-care, .pet-tricks { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
 .pet-tricks .chip { display: flex; flex-direction: column; align-items: center; min-width: 72px; font-size: 12px; padding: 4px 6px; }
+/* Sugar Rush Mini Golf */
+.golf { touch-action: none; }
+.golf-hud { position: absolute; top: 10px; left: 80px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.golf-hud .pill { background: #1b0b3acc; color: #fff; min-height: 34px; padding: 4px 10px; font-size: 14px; }
+.golf-intro { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); background: #fff; color: #3a1066; border-radius: 20px; padding: 16px 20px; text-align: center; width: min(86vw, 360px); box-shadow: 0 6px 0 rgba(58,16,102,.25); }
+.golf-intro h2 { margin: 0 0 4px; }
+.golf-tip { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); background: #1b0b3acc; color: #fff; font-weight: 900; padding: 6px 14px; border-radius: 14px; pointer-events: none; }
+.golf-msg { position: absolute; left: 50%; top: 32%; transform: translateX(-50%); font-size: 40px; font-weight: 900; color: #fff; text-shadow: 0 4px 0 #3a1066, 0 0 10px #3a1066; text-align: center; pointer-events: none; animation: sticker-pop .35s cubic-bezier(.3,1.6,.6,1); }
+.golf-btns { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); display: flex; gap: 8px; }
+.golf-btns .gt-btn { width: 62px; height: 62px; font-size: 26px; }
+.golf-done { align-items: center; text-align: center; }
+.golf-card { border-collapse: collapse; background: #fff; color: #3a1066; border-radius: 12px; overflow: hidden; font-size: 14px; }
+.golf-card th, .golf-card td { padding: 6px 5px; border: 1px solid #eee; }
+.golf-card .good { color: #1a9a5a; font-weight: 900; } .golf-card .bad { color: #c0392b; }
+
+/* live mini golf: final scorecard sits above the result card */
+.golf-final { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 6; background: rgba(255,255,255,.94); border-radius: 14px; padding: 6px 8px; max-width: 96vw; overflow-x: auto; }

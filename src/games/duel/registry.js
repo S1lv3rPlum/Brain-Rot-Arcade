@@ -14,6 +14,8 @@ import MowLiveView from './MowLiveView.jsx';
 import MechLiveView from './MechLiveView.jsx';
 import GoatLiveView from './GoatLiveView.jsx';
 import OhioCoopView from './OhioCoopView.jsx';
+import * as golf from './golf.js';
+import GolfLiveView from './GolfLiveView.jsx';
 
 export const DUELS = {
   'turf-rizz': {
@@ -72,3 +74,10 @@ DUELS['mow-town'] = { ...mow, View: MowLiveView, modes: mow.MODES };
 for (const id of Object.keys(RACES)) DUELS[id] = makeRace(id);
 
 export const canDuel = (gameId) => !!DUELS[gameId];
+
+// Sugar Rush Mini Golf: take turns on the same 9 holes
+DUELS['mini-golf'] = {
+  ...golf,
+  View: GolfLiveView,
+  modes: [{ id: 'vs', label: 'Putt with a friend live', emoji: '⛳' }],
+};
