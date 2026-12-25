@@ -2,7 +2,7 @@
 // time the pet should do a trick (spin + hop).
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { petById } from '../config/stuff.js';
+import { petById, petAccById } from '../config/stuff.js';
 
 // Rainbow Axolotl: rainbow gills and a rainbow stripe down its back.
 const RAINBOW = ['#ff5c5c', '#ff9f43', '#ffd23d', '#3cbf3c', '#3d9bff', '#b07cff'];
@@ -136,31 +136,93 @@ export function PetModel({ kind, color, accent, look }) {
   }
 }
 
-// A pet by id. bob makes it hop along while walking; trick makes it spin.
-export default function Pet({ id, moving, trick = 0, scale = 1.4, ...props }) {
+// Where the head and face are on each kind of pet, for accessories.
+const EYES = {
+  cat: [0.46, 0.34], dog: [0.46, 0.34], fox: [0.46, 0.34], raccoon: [0.46, 0.34], bunny: [0.42, 0.25],
+  frog: [0.3, 0.17], axolotl: [0.3, 0.3], turtle: [0.22, 0.4], snail: [0.3, 0.35], seal: [0.4, 0.34],
+  owl: [0.36, 0.2], dino: [0.6, 0.44], dragon: [0.6, 0.44],
+};
+
+export function PetAccessory({ id, kind }) {
+  const acc = petAccById(id);
+  if (!acc) return null;
+  const [ey, ez] = EYES[kind] || [0.4, 0.3];
+  const c = acc.color;
+  const head = [0, ey + 0.13, ez - 0.12];
+  switch (id) {
+    case 'bow':
+      return <group position={head}>{[-1, 1].map((sd) => <mesh key={sd} position={[sd * 0.06, 0, 0]} rotation={[0, 0, sd * Math.PI / 2]}><coneGeometry args={[0.05, 0.1, 4]} /><meshStandardMaterial color={c} /></mesh>)}<mesh><sphereGeometry args={[0.03, 6, 5]} /><meshStandardMaterial color={c} /></mesh></group>;
+    case 'party-hat':
+      return <group position={head}><mesh position={[0, 0.08, 0]}><coneGeometry args={[0.07, 0.18, 10]} /><meshStandardMaterial color={c} /></mesh><mesh position={[0, 0.18, 0]}><sphereGeometry args={[0.025, 6, 5]} /><meshStandardMaterial color="#ffd23d" /></mesh></group>;
+    case 'top-hat':
+      return <group position={head}><mesh><cylinderGeometry args={[0.1, 0.1, 0.015, 12]} /><meshStandardMaterial color={c} /></mesh><mesh position={[0, 0.06, 0]}><cylinderGeometry args={[0.06, 0.06, 0.12, 12]} /><meshStandardMaterial color={c} /></mesh><mesh position={[0, 0.02, 0]}><cylinderGeometry args={[0.062, 0.062, 0.02, 12]} /><meshStandardMaterial color="#ff5c8a" /></mesh></group>;
+    case 'crown':
+      return <group position={head}><mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.07, 0.065, 0.06, 8, 1, true]} /><meshStandardMaterial color={c} metalness={0.6} roughness={0.3} side={2} /></mesh>{[0, 1, 2, 3, 4].map((i) => { const a2 = (i / 5) * Math.PI * 2; return <mesh key={i} position={[Math.sin(a2) * 0.07, 0.08, Math.cos(a2) * 0.07]}><coneGeometry args={[0.018, 0.04, 4]} /><meshStandardMaterial color={c} metalness={0.6} /></mesh>; })}</group>;
+    case 'flower-crown':
+      return <group position={[head[0], head[1] - 0.03, head[2]]}>{[0, 1, 2, 3, 4, 5].map((i) => { const a2 = (i / 6) * Math.PI * 2; return <mesh key={i} position={[Math.sin(a2) * 0.09, 0, Math.cos(a2) * 0.09]}><sphereGeometry args={[0.028, 6, 5]} /><meshStandardMaterial color={['#ff5c8a', '#ffd23d', '#b07cff'][i % 3]} /></mesh>; })}</group>;
+    case 'shades':
+      return <group position={[0, ey, ez + 0.05]}>{[-0.06, 0.06].map((x) => <mesh key={x} position={[x, 0, 0]}><boxGeometry args={[0.08, 0.045, 0.02]} /><meshStandardMaterial color={c} /></mesh>)}</group>;
+    case 'bell-collar':
+      return <group position={[0, ey - 0.14, ez - 0.14]}><mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.11, 0.02, 6, 16]} /><meshStandardMaterial color={c} /></mesh><mesh position={[0, -0.03, 0.11]}><sphereGeometry args={[0.03, 8, 6]} /><meshStandardMaterial color="#ffd23d" metalness={0.6} /></mesh></group>;
+    case 'cape':
+      return <mesh position={[0, ey - 0.15, -0.12]} rotation={[0.35, 0, 0]}><boxGeometry args={[0.26, 0.22, 0.015]} /><meshStandardMaterial color={c} side={2} /></mesh>;
+    default: return null;
+  }
+}
+
+// A pet by id. moving makes it hop along; trick (a counter) makes it do a
+// trick: trick % 16 says which (see PET_TRICKS; 0 or 1 = spin hop).
+// lv: grows a little each level, glows from level 7, sparkles at 10.
+export default function Pet({ id, moving, trick = 0, scale = 1.4, lv = 1, acc = null, ...props }) {
   const pet = petById(id);
   const g = useRef();
+  const glow = useRef();
   const lastTrick = useRef(trick);
   const trickT = useRef(0);
+  const kindT = useRef(1);
   useFrame((_, dt) => {
     if (!g.current) return;
-    if (trick !== lastTrick.current) { lastTrick.current = trick; trickT.current = 1; }
+    if (trick !== lastTrick.current) { lastTrick.current = trick; trickT.current = 1; kindT.current = (trick % 16) || 1; }
     const t = performance.now() / 1000;
     let y = moving?.current ? Math.abs(Math.sin(t * 10)) * 0.08 : 0;
-    let spin = 0;
+    let ry = 0; let rx = 0; let rz = 0; let sy = 1; let ox = 0; let oz = 0;
     if (trickT.current > 0) {
-      trickT.current = Math.max(0, trickT.current - dt * 1.3);
+      trickT.current = Math.max(0, trickT.current - dt * 0.75);
       const p = 1 - trickT.current;
-      y += Math.sin(p * Math.PI) * 0.6;
-      spin = p * Math.PI * 2;
+      const arc = Math.sin(p * Math.PI);
+      switch (kindT.current) {
+        case 2: sy = 1 - arc * 0.25; rx = -arc * 0.35; break; // sit
+        case 3: rz = p * Math.PI * 2; y += arc * 0.15; break; // roll over
+        case 4: rx = -arc * 0.9; y += arc * 0.1; break; // beg
+        case 5: rx = -p * Math.PI * 2; y += arc * 0.8; break; // backflip
+        case 6: ry = Math.sin(p * 30) * 0.5; y += Math.abs(Math.sin(p * 30)) * 0.12; break; // dance
+        case 7: rz = Math.min(1, arc * 2.5) * (Math.PI / 2); break; // play dead
+        case 8: ox = Math.sin(p * Math.PI * 4) * 0.9; oz = Math.cos(p * Math.PI * 4) * 0.9 - 0.9; ry = p * Math.PI * 4 + Math.PI / 2; break; // zoomies
+        case 9: y += arc * 1.8; ry = p * Math.PI * 2; break; // super jump
+        case 10: y += arc * 0.9; ry = p * Math.PI * 4; sy = 1 + arc * 0.2; break; // sparkle show
+        default: y += arc * 0.6; ry = p * Math.PI * 2; // spin hop
+      }
     }
-    g.current.position.y = y;
-    g.current.rotation.y = spin;
+    g.current.position.set(ox, y, oz);
+    g.current.rotation.set(rx, ry, rz);
+    g.current.scale.set(1, sy, 1);
+    if (glow.current) glow.current.rotation.z = t * 0.8;
   });
   if (!pet) return null;
+  const size = scale * (1 + (lv - 1) * 0.035);
   return (
-    <group {...props} scale={scale}>
-      <group ref={g}><PetModel {...pet.look} look={pet.look} /></group>
+    <group {...props} scale={size}>
+      {lv >= 7 && (
+        <mesh ref={glow} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
+          <ringGeometry args={[0.36, 0.46, 24]} />
+          <meshBasicMaterial color={lv >= 10 ? '#fff6b0' : pet.look.accent} transparent opacity={0.6} />
+        </mesh>
+      )}
+      <group ref={g}>
+        <PetModel {...pet.look} look={pet.look} />
+        {acc && <PetAccessory id={acc} kind={pet.look.kind} />}
+        {lv >= 10 && [0, 1, 2].map((i) => <mesh key={i} position={[Math.sin(i * 2.1) * 0.3, 0.6 + i * 0.08, Math.cos(i * 2.1) * 0.3]}><octahedronGeometry args={[0.03]} /><meshBasicMaterial color="#fff6b0" /></mesh>)}
+      </group>
     </group>
   );
 }

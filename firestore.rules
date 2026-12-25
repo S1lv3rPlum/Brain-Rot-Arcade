@@ -46,7 +46,7 @@ service cloud.firestore {
         // Kids may change only their look, house, hide list, door, and PIN.
         allow update: if (hh() == h && notBanned(h))
           && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['character', 'house', 'hidden', 'doorLocked', 'pinHash', 'pinOffered', 'outfit', 'trophyCase', 'mailSeen', 'levels', 'dollhouse', 'farm', 'farmView', 'goat', 'mech', 'mow', 'monsters', 'islandView']);
+               .hasOnly(['character', 'house', 'hidden', 'doorLocked', 'pinHash', 'pinOffered', 'outfit', 'trophyCase', 'mailSeen', 'levels', 'dollhouse', 'farm', 'farmView', 'goat', 'mech', 'mow', 'monsters', 'islandView', 'petXp', 'petLook']);
         allow create, delete: if false;
 
         // Group photos, kept in your house's album (only your household sees them).
@@ -103,7 +103,7 @@ service cloud.firestore {
       allow read: if member() || isAdmin();
       allow update: if member() && resource.data.household == hh()
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['character', 'outfit', 'house', 'doorLocked', 'trophyCase', 'farmView', 'islandView']);
+             .hasOnly(['character', 'outfit', 'house', 'doorLocked', 'trophyCase', 'farmView', 'islandView', 'petLook']);
       allow create, delete: if false;
     }
   }

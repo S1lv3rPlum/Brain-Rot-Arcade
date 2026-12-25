@@ -55,15 +55,79 @@ export const MOUNTS = [
   { id: 'cloud', name: 'Rainbow Cloud', price: 100000, speed: 1.8, seats: 2, trick: 'loop', color: '#ffffff', fly: true, trail: 'rainbow' },
 ];
 
+// Pet accessories (Pet Shop): owned once, any pet can wear one at a time.
+// spot: where it sits on the pet.
+export const PET_ACCESSORIES = [
+  { id: 'bell-collar', name: 'Bell Collar', price: 300, color: '#e8453c', spot: 'neck' },
+  { id: 'bow', name: 'Big Bow', price: 400, color: '#ff7ad8', spot: 'head' },
+  { id: 'party-hat', name: 'Party Hat', price: 500, color: '#3d9bff', spot: 'head' },
+  { id: 'top-hat', name: 'Tiny Top Hat', price: 600, color: '#1b1622', spot: 'head' },
+  { id: 'shades', name: 'Pet Shades', price: 700, color: '#111111', spot: 'face' },
+  { id: 'cape', name: 'Hero Cape', price: 800, color: '#7a5cff', spot: 'back' },
+  { id: 'flower-crown', name: 'Flower Crown', price: 900, color: '#ffd23d', spot: 'head' },
+  { id: 'crown', name: 'Royal Crown', price: 1500, color: '#ffcc33', spot: 'head' },
+];
+
+// ---------- pet levels ----------
+// Pets earn XP playing games with you, treats and pats, walks, and daily care.
+// kid.petXp[petId] = { xp, day, walk, pats, treatAt, care, acc }
+export const PET_LEVELS = [0, 50, 120, 220, 350, 520, 740, 1000, 1320, 1700];
+export const PET_MAX = PET_LEVELS.length;
+export function petLevel(xp = 0) {
+  let l = 1;
+  while (l < PET_MAX && xp >= PET_LEVELS[l]) l++;
+  return l;
+}
+// trick number = the level it unlocks at
+export const PET_TRICKS = [
+  { lv: 1, name: 'Spin hop', emoji: '🌀' }, { lv: 2, name: 'Sit', emoji: '🪑' }, { lv: 3, name: 'Roll over', emoji: '🔄' },
+  { lv: 4, name: 'Beg', emoji: '🥺' }, { lv: 5, name: 'Backflip', emoji: '🤸' }, { lv: 6, name: 'Dance', emoji: '💃' },
+  { lv: 7, name: 'Play dead', emoji: '😵' }, { lv: 8, name: 'Zoomies', emoji: '💨' }, { lv: 9, name: 'Super jump', emoji: '🚀' },
+  { lv: 10, name: 'Sparkle show', emoji: '✨' },
+];
+export const PET_XP = { game: 10, treat: 8, pat: 2, care: 25, walk: 1 };
+export const TREAT_MINUTES = 10;
+export const PAT_SECONDS = 20;
+export const MAX_PATS = 20; // a day
+export const MAX_WALK_XP = 60; // a day
+export const WALK_STEP = 25; // world units walked per walk XP
+// Game buddy bonus: extra tickets when a leveled pet is out while you play.
+export const buddyBonus = (lv) => (lv >= 9 ? 0.15 : lv >= 6 ? 0.1 : lv >= 3 ? 0.05 : 0);
+
+// Give a pet XP. day: today as YYYY-MM-DD. Returns { entry, gained, why }.
+export function addPetXp(entry, kind, now, day) {
+  const e = { xp: 0, walk: 0, pats: 0, treatAt: 0, care: '', acc: null, ...(entry || {}) };
+  if (e.day !== day) { e.day = day; e.walk = 0; e.pats = 0; }
+  let gained = 0; let why = null;
+  if (kind === 'game') gained = PET_XP.game;
+  else if (kind === 'treat') {
+    if (now - e.treatAt < TREAT_MINUTES * 60000) why = 'treat';
+    else { e.treatAt = now; gained = PET_XP.treat; }
+  } else if (kind === 'pat') {
+    if (e.pats >= MAX_PATS) why = 'pats';
+    else { e.pats += 1; gained = PET_XP.pat; }
+  } else if (kind === 'care') {
+    if (e.care === day) why = 'care';
+    else { e.care = day; gained = PET_XP.care; }
+  } else if (kind === 'walk') {
+    if (e.walk >= MAX_WALK_XP) why = 'walk';
+    else { e.walk += 1; gained = PET_XP.walk; }
+  }
+  e.xp += gained;
+  return { entry: e, gained, why };
+}
+// What friends need to draw your pet: level and accessory.
+export const petLookOf = (petXp, petId) => (petId ? { lv: petLevel(petXp?.[petId]?.xp), acc: petXp?.[petId]?.acc || null } : null);
+
 export const STUFF_SHOPS = {
-  'pet-shop': { cat: 'pet', list: PETS, tiers: ['Starter', 'Fancy', 'Rare'] },
+  'pet-shop': { cat: 'pet', list: PETS, tiers: ['Starter', 'Fancy', 'Rare'], extra: { cat: 'petacc', list: PET_ACCESSORIES, name: 'Pet accessories' } },
   'toy-box': { cat: 'toy', list: TOYS, tiers: ['throw', 'hold', 'big'] },
   garage: { cat: 'mount', list: MOUNTS, tiers: null },
 };
 export const TOY_TIER_NAMES = { throw: 'Throwables', hold: 'Props you hold', big: 'Big fun' };
 export const PET_NAME_MAX = 14;
 
-const LISTS = { pet: PETS, toy: TOYS, mount: MOUNTS };
+const LISTS = { pet: PETS, toy: TOYS, mount: MOUNTS, petacc: PET_ACCESSORIES };
 export const stuffKey = (cat, id) => `${cat}:${id}`;
 export function stuffItem(key) {
   const [cat, id] = String(key || '').split(':');
@@ -73,6 +137,7 @@ export function stuffItem(key) {
 export const petById = (id) => PETS.find((p) => p.id === id) || null;
 export const toyById = (id) => TOYS.find((t) => t.id === id) || null;
 export const mountById = (id) => MOUNTS.find((m) => m.id === id) || null;
+export const petAccById = (id) => PET_ACCESSORIES.find((a) => a.id === id) || null;
 export const ownsStuff = (inventory, cat, id) => (inventory || []).includes(stuffKey(cat, id));
 
 export function checkStuffBuy(item, { tickets = 0, inventory = [] } = {}) {

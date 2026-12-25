@@ -21,7 +21,7 @@ import { itemById, setById, checkBuy, setPrice, completedSets } from '../config/
 import { finishQuest, questById } from '../config/quests.js';
 import { homeItem, checkHomeBuy, statueRoom, statueLevel } from '../config/home.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP } from '../config/suggestions.js';
-import { stuffItem, checkStuffBuy, cleanGear, petsOwned } from '../config/stuff.js';
+import { stuffItem, checkStuffBuy, cleanGear, petsOwned, petLookOf, petLevel, buddyBonus } from '../config/stuff.js';
 import { activeHoliday, huntKey, HUNT_COUNT, HUNT_REWARD } from '../config/holidays.js';
 import { checkNickname } from './slang.js';
 
@@ -120,7 +120,7 @@ export async function updateKid(household, kidId, fields) {
   if (Object.keys(shared).length) await updateDoc(doc(db, 'players', kidId), shared);
 }
 
-const PUBLIC_FIELDS = ['character', 'outfit', 'house', 'doorLocked', 'trophyCase', 'farmView', 'islandView'];
+const PUBLIC_FIELDS = ['character', 'outfit', 'house', 'doorLocked', 'trophyCase', 'farmView', 'islandView', 'petLook'];
 
 // ---------- Scores ----------
 export async function submitScore(household, kid, gameId, rawScore) {
@@ -130,8 +130,10 @@ export async function submitScore(household, kid, gameId, rawScore) {
   if (DEMO) {
     const game = gameById(gameId);
     const tickets = ticketsForScore(game, score);
+    const meNow = demoKids().find((k) => k.id === kid.id) || {};
+    const petBonus = meNow.gear?.pet ? Math.round(tickets * buddyBonus(petLevel(meNow.petXp?.[meNow.gear.pet]?.xp))) : 0;
     const kids = demoKids().map((k) => (k.id === kid.id
-      ? { ...k, tickets: (k.tickets || 0) + tickets, lifetimeTickets: (k.lifetimeTickets || 0) + tickets }
+      ? { ...k, tickets: (k.tickets || 0) + tickets + petBonus, lifetimeTickets: (k.lifetimeTickets || 0) + tickets + petBonus }
       : k));
     saveDemoKids(kids);
     const boards = load('bra.demoBoards', {});
@@ -149,7 +151,7 @@ export async function submitScore(household, kid, gameId, rawScore) {
     const quest = demoQuest(kid.id, 'game');
     const ev = demoEventGains(kid, gameId, tickets);
     const me = demoKids().find((k) => k.id === kid.id);
-    return { tickets, questTickets: quest.tickets, prizeTickets: ev.prizeTickets, events: ev.events, auraLevel: auraLevel(me.lifetimeTickets) };
+    return { tickets, questTickets: quest.tickets, prizeTickets: ev.prizeTickets, petBonus, events: ev.events, auraLevel: auraLevel(me.lifetimeTickets) };
   }
   return call('submitScore', { kidId: kid.id, gameId, score });
 }
@@ -403,7 +405,7 @@ const demoPlayer = (k, i) => ({
   id: k.id, nickname: k.nickname, character: k.character, outfit: k.outfit || {}, lot: i,
   doorLocked: !!k.doorLocked, house: k.house || null, trophyCase: k.trophyCase || [],
   gear: k.gear || {}, petNames: k.petNames || {}, pets: petsOwned(k.inventory).map((p) => p.id),
-  farmView: k.farmView || null, islandView: k.islandView || null, statue: k.statue || null, statueFans: k.statueFans || {},
+  farmView: k.farmView || null, islandView: k.islandView || null, petLook: k.petLook || null, statue: k.statue || null, statueFans: k.statueFans || {},
 });
 
 // One player's public profile, kept live (for visiting their house).
@@ -566,7 +568,7 @@ export async function setGear(household, kid, gear) {
   if (DEMO) {
     const me = demoKids().find((k) => k.id === kid.id);
     const next = cleanGear({ ...(me.gear || {}), ...gear }, me.inventory);
-    saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : { ...k, gear: next })));
+    saveDemoKids(demoKids().map((k) => (k.id !== kid.id ? k : { ...k, gear: next, petLook: petLookOf(k.petXp, next.pet) })));
     return { gear: next };
   }
   return call('setGear', { kidId: kid.id, gear });

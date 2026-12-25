@@ -5,6 +5,8 @@ import { canDuel, DUELS } from './duel/registry.js';
 import FriendPicker from './duel/FriendPicker.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { EventGains } from '../screens/Events.jsx';
+import { givePetXp } from '../lib/petcare.js';
+import { petById } from '../config/stuff.js';
 
 // Games load only when a kid opens one, so the arcade starts faster.
 const FlappyNugget = lazy(() => import('./flappy-nugget/FlappyNugget.jsx'));
@@ -99,6 +101,7 @@ function Results({ game, kid, score, onAgain, onExit, extra }) {
   const [error, setError] = useState('');
   const [period, setPeriod] = useState('week');
   const [board, setBoard] = useState([]);
+  const [petNote, setPetNote] = useState(null);
 
   const sent = useRef(false);
   useEffect(() => {
@@ -108,6 +111,13 @@ function Results({ game, kid, score, onAgain, onExit, extra }) {
     submitScore(kid.household, kid, game.id, score)
       .then(setReward)
       .catch((e) => setError(e.message));
+    // your pet earns XP for playing with you
+    const pet = kid.gear?.pet;
+    if (pet) {
+      givePetXp(kid.household, kid, pet, 'game', kid.petXp).then((r) => {
+        if (r.gained) setPetNote({ name: kid.petNames?.[pet] || petById(pet)?.name, gained: r.gained, levelUp: r.levelUp });
+      });
+    }
   }, [game.id, kid, score]);
   useEffect(() => { if (reward || error) topScores(game.id, period).then(setBoard).catch(() => setBoard([])); }, [game.id, period, reward, error]);
 
@@ -117,6 +127,8 @@ function Results({ game, kid, score, onAgain, onExit, extra }) {
       <h2>{score > 0 ? 'W run!' : 'Skill issue!'}</h2>
       <div className="code" style={{ fontSize: 56 }}>{score}</div>
       {reward?.tickets > 0 && <p className="pill" style={{ background: 'var(--mint)', color: '#003322' }}>+{reward.tickets} tickets</p>}
+      {reward?.petBonus > 0 && <p className="pill" style={{ background: '#ffe9b0', color: '#3a2a00' }}>🐾 +{reward.petBonus} buddy bonus</p>}
+      {petNote && <p className="pill" style={{ background: '#e8dcff', color: '#2a1050' }}>🐾 {petNote.name} +{petNote.gained} XP{petNote.levelUp ? ` · LEVEL ${petNote.levelUp.lv}! New trick: ${petNote.levelUp.trick?.emoji} ${petNote.levelUp.trick?.name}` : ''}</p>}
       <EventGains events={reward?.events} />
       {error && <p className="error">{error}</p>}
       <div className="panel">

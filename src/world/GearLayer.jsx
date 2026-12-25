@@ -7,7 +7,7 @@ import { ToyFX, fxLife } from './Toy.jsx';
 import { toyById } from '../config/stuff.js';
 
 // target: a ref-like object with x/z/rot (or sx/sz for other kids).
-export function FollowPet({ id, target, trick = 0, onTap }) {
+export function FollowPet({ id, target, trick = 0, onTap, lv = 1, acc = null }) {
   const g = useRef();
   const pos = useRef(null);
   const moving = useRef(false);
@@ -37,7 +37,7 @@ export function FollowPet({ id, target, trick = 0, onTap }) {
   });
   return (
     <group ref={g} onClick={onTap ? (e) => { e.stopPropagation(); onTap(); } : undefined}>
-      <Pet id={id} trick={trick} moving={moving} />
+      <Pet id={id} trick={trick} moving={moving} lv={lv} acc={acc} />
     </group>
   );
 }
