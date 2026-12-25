@@ -14,6 +14,7 @@ import {
 } from './island.js';
 import { startSong, stopSong, songPos, STEP, BAR } from './song.js';
 import { MonsterModel, Island, slotPos } from './MonsterArt.jsx';
+import { WanderPet } from '../../world/GamePet.jsx';
 
 const left = (ms) => {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -285,6 +286,7 @@ export default function MonsterIsland({ kid, household, onEnd, exitRef }) {
           <Canvas shadows camera={{ position: [0, 8, 10], fov: 45 }} onPointerMissed={() => setSelected(null)}>
             <CameraRig slots={m.slots} />
             <IslandScene m={m} selected={selected} onPick={(id) => { sfx.tap(); setSelected(id); }} now={now} />
+            <WanderPet kid={kid} radius={m.slots > 6 ? 4.8 : 3.1} y={0.05} scale={1.6} />
           </Canvas>
           {ready > 0 && !mon && <button className="mi-collect" onClick={() => { const c = collectAll(m, Date.now()); act(null, `+${c} 🪙 collected!`); }}>🪙 Collect all ({ready})</button>}
           {m.egg && !mon && <button className="mi-egg" onClick={() => setTab('breed')}>🥚 Egg ready!</button>}

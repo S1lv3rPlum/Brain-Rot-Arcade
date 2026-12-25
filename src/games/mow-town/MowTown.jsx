@@ -13,6 +13,7 @@ import {
   MOWERS, UPGRADES, COLORS, PATTERNS, HATS, LAWNS, MAX_UP, MAX_ROBOTS, ROBOT_COST, ROBOT_PAY,
   shopFromSave, shopToSave, owns, pick, levelOf, upgrade, upgradeCost, buyRobot, setColor, totalStars, lawnOpen, mowerStats,
 } from './shop.js';
+import { FollowerPet } from '../../world/GamePet.jsx';
 
 const v3 = new THREE.Vector3();
 const KEYS = { ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] };
@@ -54,7 +55,7 @@ export function useMowKeys(input) {
   }, [input]);
 }
 
-function Job({ shop, lawn, onDone, onQuit }) {
+function Job({ shop, lawn, onDone, onQuit, kid }) {
   const game = useRef(null);
   if (!game.current) game.current = newJob(lawn, [{ id: 'me', st: mowerStats(shop) }], { robots: shop.robots });
   const g = game.current;
@@ -92,6 +93,7 @@ function Job({ shop, lawn, onDone, onQuit }) {
         <Robots g={g} />
         <Dog g={g} hats={{ me: shop.hat }} />
         <Mower type={shop.mower} color={shop.color} pattern={shop.pattern} hat={shop.hat} poseRef={pose} />
+        <FollowerPet kid={kid} get={() => ({ x: pose.current.x, z: pose.current.z, yaw: pose.current.yaw })} back={2} side={1.2} />
         <Clippings g={g} />
         <MowLoop g={g} me="me" input={input} labels={labels} onTick={onTick} />
       </Canvas>
@@ -125,7 +127,7 @@ export default function MowTown({ kid, household, onEnd, exitRef }) {
   const change = (fn) => { const next = { ...shop }; if (fn(next)) { sfx.point(); setShop(next); } else sfx.bonk?.(); };
   const lawn = LAWNS.find((l) => l.id === screen);
   if (lawn && !result) {
-    return <Job shop={shop} lawn={lawn} onQuit={() => setScreen(null)} onDone={(gr) => {
+    return <Job kid={kid} shop={shop} lawn={lawn} onQuit={() => setScreen(null)} onDone={(gr) => {
       const next = { ...shop, coins: shop.coins + gr.coins, jobs: shop.jobs + 1, stars: { ...shop.stars, [lawn.id]: Math.max(shop.stars[lawn.id] || 0, gr.stars) }, last: Date.now() };
       earned.current += gr.coins;
       setShop(next);

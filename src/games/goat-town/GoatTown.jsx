@@ -10,6 +10,7 @@ import {
   newGame, step, toSave, points, BOXES, FOUNTAIN, TRAMPOLINES, GOLDEN, STUFF, MISSIONS, HALF,
   SPACE_BOXES, SPACE_HALF, ZERO_G, PADS, LAUNCH_TIME, CLOSET, ANIMALS, CAPES, JET_FUEL, bank, buy, owns, wear,
 } from './engine.js';
+import { FollowerPet } from '../../world/GamePet.jsx';
 
 const v3 = new THREE.Vector3();
 
@@ -538,6 +539,7 @@ export default function GoatTown({ kid, household, onEnd, exitRef }) {
         <Stuff g={g} key={`s${hud.zones}`} />
         <People g={g} key={`p${hud.zones}`} />
         <Goat g={g} key={`goat-${hud.look}`} />
+        <FollowerPet kid={kid} get={() => ({ x: g.goat.x, z: g.goat.z, yaw: g.goat.yaw, ground: g.goat.onGround ? g.goat.y - g.goat.r : 0 })} back={0.9} side={1.5} scale={1.05} />
         <Loop g={g} input={input} cam={cam} onTick={onTick} labels={labels} />
       </Canvas>
       <div className="gt-labels">
