@@ -9,7 +9,7 @@ describe('Pet Shop, Toy Box, Garage', () => {
       expect(new Set(ids).size).toBe(ids.length);
       for (const x of list) expect(x.price).toBeGreaterThan(0);
     }
-    expect(MOUNTS.filter((m) => m.seats > 1).map((m) => m.id)).toEqual(['tandem', 'unicorn', 'cloud']);
+    expect(MOUNTS.filter((m) => m.seats > 1).map((m) => m.id)).toEqual(['tandem', 'gokart', 'giant-nugget', 'unicorn', 'baby-dragon', 'cloud']);
   });
   it('opens all three shops', () => {
     for (const id of ['pet-shop', 'toy-box', 'garage']) expect(SHOPS.find((s) => s.id === id).status).toBe('open');
