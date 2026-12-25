@@ -20,7 +20,9 @@ function likeRtdb(v) {
 
 function begin() {
   let now = 1000;
-  let s = live.start(['a', 'b'], now);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let s = live.start(['a', 'b'], now, rnd);
   now += 3100;
   s = live.hostTick(s, {}, now);
   return { s, now };

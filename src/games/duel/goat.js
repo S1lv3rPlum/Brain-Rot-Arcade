@@ -31,8 +31,8 @@ function snapshot(g, base) {
   };
 }
 
-export function start(seats, now) {
-  const g = newLiveGame(seats);
+export function start(seats, now, rnd = Math.random) {
+  const g = newLiveGame(seats, rnd);
   const key = `${now}`;
   live.set(key, { g, last: now, sent: 0 });
   return snapshot(g, { phase: 'countdown', game: key, seats, startAt: now + COUNTDOWN * 1000, at: now });
