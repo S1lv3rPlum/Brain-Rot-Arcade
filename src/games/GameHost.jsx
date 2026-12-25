@@ -46,6 +46,7 @@ const OhioSurvivors = lazy(() => import('./ohio-survivors/OhioSurvivors.jsx'));
 const KittyDollhouse = lazy(() => import('./kitty-dollhouse/KittyDollhouse.jsx'));
 const FanumFarm = lazy(() => import('./fanum-farm/FanumFarm.jsx'));
 const GoatTown = lazy(() => import('./goat-town/GoatTown.jsx'));
+const MiniGolf = lazy(() => import('./mini-golf/MiniGolf.jsx'));
 const MonsterIsland = lazy(() => import('./monster-island/MonsterIsland.jsx'));
 const MechMayhem = lazy(() => import('./mech-mayhem/MechMayhem.jsx'));
 const MowTown = lazy(() => import('./mow-town/MowTown.jsx'));
@@ -89,6 +90,7 @@ const GAME_COMPONENTS = {
   'kitty-dollhouse': KittyDollhouse,
   'fanum-farm': FanumFarm,
   'goat-town': GoatTown,
+  'mini-golf': MiniGolf,
   'monster-island': MonsterIsland,
   'mech-mayhem': MechMayhem,
   'mow-town': MowTown,

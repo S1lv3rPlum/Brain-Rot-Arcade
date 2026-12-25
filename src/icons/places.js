@@ -173,6 +173,13 @@ export const PLACE_ICONS = {
     <rect x="27" y="38" width="10" height="4" fill="#9fe8ff"/>
     <path d="M24 50v8M40 50v8" stroke="#2a2433" stroke-width="4"/>
     <path d="M18 40h-6M46 40h6" stroke="#2a2433" stroke-width="4" stroke-linecap="round"/>`,
+  'mini-golf': `
+    <ellipse cx="32" cy="50" rx="26" ry="8" fill="#5fd39a" ${OUT}/>
+    <ellipse cx="40" cy="49" rx="5" ry="2" fill="#1b1622"/>
+    <path d="M40 48V14" stroke="#fff" stroke-width="3"/>
+    <path d="M40 14l13 5-13 5z" fill="#ffd23d" ${OUT}/>
+    <circle cx="20" cy="45" r="5" fill="#fff" ${OUT}/>
+    <circle cx="18" cy="26" r="8" fill="none" stroke="#ff4f7b" stroke-width="5"/>`,
   'monster-island': `
     <ellipse cx="32" cy="50" rx="26" ry="8" fill="#3da8ff" ${OUT}/>
     <ellipse cx="32" cy="46" rx="20" ry="6" fill="#6cc24a" ${OUT}/>
