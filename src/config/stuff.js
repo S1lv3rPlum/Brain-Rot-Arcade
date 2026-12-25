@@ -50,8 +50,12 @@ export const MOUNTS = [
   { id: 'bike', name: 'Bike', price: 5000, speed: 1.5, seats: 1, trick: 'wheelie', color: '#3d9bff' },
   { id: 'scooter', name: 'Scooter', price: 8000, speed: 1.6, seats: 1, trick: 'kickflip', color: '#3cbf8a' },
   { id: 'tandem', name: 'Tandem Bike', price: 15000, speed: 1.5, seats: 2, trick: 'wheelie', color: '#ff7a1a' },
+  { id: 'hoverboard', name: 'Hoverboard', price: 12000, speed: 1.75, seats: 1, trick: '360', color: '#3cf0e0', hover: true },
+  { id: 'gokart', name: 'Go-Kart', price: 20000, speed: 1.7, seats: 2, trick: 'honk', color: '#e8453c' },
+  { id: 'giant-nugget', name: 'Giant Nugget', price: 25000, speed: 1.5, seats: 2, trick: 'bounce', color: '#e0a043' },
   { id: 'unicorn', name: 'Unicorn', price: 30000, speed: 1.7, seats: 2, trick: 'rear', color: '#ffffff', trail: 'rainbow' },
   { id: 'broom', name: 'Flying Broom', price: 50000, speed: 1.8, seats: 1, trick: 'loop', color: '#a5683a', fly: true, trail: 'sparkle' },
+  { id: 'baby-dragon', name: 'Baby Dragon', price: 60000, speed: 1.8, seats: 2, trick: 'loop', color: '#3cbf8a', fly: true, trail: 'sparkle' },
   { id: 'cloud', name: 'Rainbow Cloud', price: 100000, speed: 1.8, seats: 2, trick: 'loop', color: '#ffffff', fly: true, trail: 'rainbow' },
 ];
 
