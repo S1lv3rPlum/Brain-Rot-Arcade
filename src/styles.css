@@ -846,3 +846,6 @@ button.game-exit, button.game-exit-inline { background: rgba(27,11,58,.72); colo
 .golf-card { border-collapse: collapse; background: #fff; color: #3a1066; border-radius: 12px; overflow: hidden; font-size: 14px; }
 .golf-card th, .golf-card td { padding: 6px 5px; border: 1px solid #eee; }
 .golf-card .good { color: #1a9a5a; font-weight: 900; } .golf-card .bad { color: #c0392b; }
+
+/* live mini golf: final scorecard sits above the result card */
+.golf-final { position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 6; background: rgba(255,255,255,.94); border-radius: 14px; padding: 6px 8px; max-width: 96vw; overflow-x: auto; }
