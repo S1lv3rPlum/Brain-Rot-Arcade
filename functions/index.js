@@ -17,7 +17,7 @@ import { itemById, setById, checkBuy, setPrice, completedSets } from './shared/i
 import { finishQuest, questById } from './shared/quests.js';
 import { homeItem, checkHomeBuy, statueKind, statueLevel, statueRoom, STATUE_GIFTS } from './shared/home.js';
 import { activeHoliday, huntKey, HUNT_COUNT, HUNT_REWARD } from './shared/holidays.js';
-import { stuffItem, checkStuffBuy, cleanGear, ownsStuff, PET_NAME_MAX } from './shared/stuff.js';
+import { stuffItem, checkStuffBuy, cleanGear, ownsStuff, PET_NAME_MAX, petLevel, buddyBonus, petLookOf } from './shared/stuff.js';
 import { checkSuggestion, SUGGESTIONS_PER_DAY, MAIL_KEEP, REPLY_MAX_LEN } from './shared/suggestions.js';
 
 initializeApp();
@@ -216,7 +216,9 @@ export const submitScore = onCall(async (req) => {
       }, { merge: true });
       return { key: ev.key, name: ev.name, emoji: ev.emoji, gain, score: after, me: ev.me, done, prize };
     });
-    const earned = verdict.tickets + (quest?.tickets || 0) + prizeTickets;
+    // game buddy: a leveled-up pet out with you earns a little extra
+    const petBonus = kid.gear?.pet ? Math.round(verdict.tickets * buddyBonus(petLevel(kid.petXp?.[kid.gear.pet]?.xp))) : 0;
+    const earned = verdict.tickets + (quest?.tickets || 0) + prizeTickets + petBonus;
     addAura(tx, kidId, kid, household, earned);
     const lifetime = (kid.lifetimeTickets || 0) + earned;
     const updates = {
@@ -234,7 +236,7 @@ export const submitScore = onCall(async (req) => {
     if (prizes.length) updates.inventory = FieldValue.arrayUnion(...prizes);
     tx.update(kidRef, updates);
     tx.set(db.doc(`players/${kidId}`), { auraLevel: auraLevel(lifetime) }, { merge: true });
-    return { tickets: verdict.tickets, questTickets: quest?.tickets || 0, prizeTickets, events: eventGains, auraLevel: auraLevel(lifetime) };
+    return { tickets: verdict.tickets, questTickets: quest?.tickets || 0, prizeTickets, petBonus, events: eventGains, auraLevel: auraLevel(lifetime) };
   });
 });
 
@@ -438,8 +440,9 @@ export const setGear = onCall(async (req) => {
   const kid = snap.data();
   const gear = cleanGear({ ...(kid.gear || {}), ...(req.data?.gear || {}) }, kid.inventory);
   const batch = db.batch();
-  batch.update(ref, { gear });
-  batch.set(db.doc(`players/${kidId}`), { gear }, { merge: true });
+  const petLook = petLookOf(kid.petXp, gear.pet);
+  batch.update(ref, { gear, petLook });
+  batch.set(db.doc(`players/${kidId}`), { gear, petLook }, { merge: true });
   await batch.commit();
   return { gear };
 });

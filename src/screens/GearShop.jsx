@@ -7,7 +7,8 @@ import Pet from '../world/Pet.jsx';
 import Mount from '../world/Mount.jsx';
 import { HeldToy, ToyFX, fxLife } from '../world/Toy.jsx';
 import { SHOPS } from '../config/shops.js';
-import { STUFF_SHOPS, TOY_TIER_NAMES, PET_NAME_MAX, stuffKey, stuffItem, checkStuffBuy } from '../config/stuff.js';
+import { STUFF_SHOPS, TOY_TIER_NAMES, PET_NAME_MAX, stuffKey, stuffItem, checkStuffBuy, petLevel } from '../config/stuff.js';
+import { setPetAccessory } from '../lib/petcare.js';
 import { buyStuff, setGear, namePet, authMessage } from '../lib/api.js';
 import { sfx } from '../lib/sound.js';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
@@ -68,10 +69,11 @@ function LookAt({ y }) {
   return null;
 }
 
-function Preview({ kid, shopId, item, gear, petTrick }) {
+function Preview({ kid, shopId, item, gear, petTrick, acc }) {
   const g = useRef();
   useFrame(() => { if (g.current) g.current.rotation.y = Math.sin(performance.now() / 1600) * 0.7; });
-  const pet = shopId === 'pet-shop' ? item?.id : gear.pet;
+  const pet = shopId === 'pet-shop' ? item?.id || gear.pet || (acc ? 'nugget-pup' : null) : gear.pet;
+  const petXp = kid.petXp?.[pet];
   const mount = shopId === 'garage' ? item?.id : null;
   const toy = shopId === 'toy-box' ? item?.id : null;
   const body = (
@@ -83,7 +85,7 @@ function Preview({ kid, shopId, item, gear, petTrick }) {
   return (
     <group ref={g} position={[0, -0.6, 0]}>
       {mount ? <Mount id={mount} trick={petTrick}>{body}</Mount> : body}
-      {pet && <Pet id={pet} trick={petTrick} position={[1.1, 0, 0.9]} rotation={[0, -0.5, 0]} />}
+      {pet && <Pet id={pet} trick={petTrick} position={[1.1, 0, 0.9]} rotation={[0, -0.5, 0]} lv={petLevel(petXp?.xp)} acc={acc !== undefined ? acc : petXp?.acc} />}
     </group>
   );
 }
@@ -98,6 +100,9 @@ export default function GearShop({ shopId, kid, household, onExit }) {
   const [msg, setMsg] = useState('');
   const [trick, setTrick] = useState(0);
   const [petName, setPetName] = useState('');
+  const [accPick, setAccPick] = useState(null); // a pet accessory being looked at
+  const acc = accPick ? stuffItem(stuffKey('petacc', accPick)) : null;
+  const accOwned = acc && inventory.includes(acc.key);
   const tickets = kid.tickets || 0;
   const item = pick ? stuffItem(stuffKey(conf.cat, pick)) : null;
   const owned = item && inventory.includes(item.key);
@@ -166,7 +171,7 @@ export default function GearShop({ shopId, kid, household, onExit }) {
           <ambientLight intensity={0.8} />
           <directionalLight position={[3, 5, 4]} intensity={1.3} castShadow />
           <Room shopId={shopId} color={shop?.color || '#2c1460'} />
-          <Preview kid={kid} shopId={shopId} item={item} gear={gear} petTrick={trick} />
+          <Preview kid={kid} shopId={shopId} item={item} gear={gear} petTrick={trick} acc={acc ? acc.id : undefined} />
           {conf.cat === 'toy' && item && trick > 0 && <ToyDemo toyId={item.id} key={trick} />}
         </Canvas>
         <button className="ghost small" style={{ position: 'absolute', top: 12, left: 12, background: 'rgba(27,11,58,.6)' }} onClick={onExit}>Leave shop</button>
@@ -192,7 +197,7 @@ export default function GearShop({ shopId, kid, household, onExit }) {
                 return (
                   <button key={x.id} className={`chip ${pick === x.id ? 'on' : ''}`} aria-pressed={pick === x.id}
                     style={{ minHeight: 76, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, textAlign: 'left' }}
-                    onClick={() => { sfx.tap(); setPick(x.id); setMsg(''); setPetName(kid.petNames?.[x.id] || ''); }}>
+                    onClick={() => { sfx.tap(); setPick(x.id); setAccPick(null); setMsg(''); setPetName(kid.petNames?.[x.id] || ''); }}>
                     <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                       <span style={{ width: 14, height: 14, borderRadius: 7, background: x.color || x.look?.color, border: '2px solid rgba(255,255,255,.5)', flex: 'none' }} />
                       {x.name}
@@ -204,8 +209,45 @@ export default function GearShop({ shopId, kid, household, onExit }) {
             </div>
           </div>
         ))}
+        {conf.extra && (
+          <div>
+            <h3 style={{ margin: '14px 0 8px' }}>{conf.extra.name}</h3>
+            <div className="grid">
+              {conf.extra.list.map((x) => {
+                const mine = inventory.includes(stuffKey(conf.extra.cat, x.id));
+                const wearing = gear.pet && kid.petXp?.[gear.pet]?.acc === x.id;
+                return (
+                  <button key={x.id} className={`chip ${accPick === x.id ? 'on' : ''}`} aria-pressed={accPick === x.id}
+                    style={{ minHeight: 64, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 4, textAlign: 'left' }}
+                    onClick={() => { sfx.tap(); setAccPick(x.id); setPick(null); setMsg(''); }}>
+                    <span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <span style={{ width: 14, height: 14, borderRadius: 7, background: x.color, border: '2px solid rgba(255,255,255,.5)', flex: 'none' }} />{x.name}
+                    </span>
+                    <span className="small" style={{ opacity: 0.85 }}>{wearing ? 'Wearing' : mine ? 'Owned' : `${fmt(x.price)} tickets`}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
         <div style={{ marginTop: 16, minHeight: 56 }}>
-          {action || <p className="muted">Tap something to see it.</p>}
+          {acc && (
+            <div className="row">
+              {accOwned
+                ? (gear.pet
+                  ? (kid.petXp?.[gear.pet]?.acc === acc.id
+                    ? <button className="secondary" disabled={busy} onClick={() => run(() => setPetAccessory(household, kid, gear.pet, null, kid.petXp), 'Taken off')}>Take it off</button>
+                    : <button disabled={busy} onClick={() => run(() => setPetAccessory(household, kid, gear.pet, acc.id, kid.petXp), `Looking good!`)}>Put it on your pet</button>)
+                  : <p className="muted small">Take a pet for a walk to dress it up.</p>)
+                : (() => {
+                  const v = checkStuffBuy(acc, { tickets, inventory });
+                  return v.ok
+                    ? <button disabled={busy} onClick={() => run(async () => { await buyStuff(household, kid, acc.key); if (gear.pet) await setPetAccessory(household, kid, gear.pet, acc.id, kid.petXp); }, `You got the ${acc.name}!`)}>Buy for {fmt(v.cost)} tickets</button>
+                    : <button className="secondary" disabled>{v.reason}</button>;
+                })()}
+            </div>
+          )}
+          {!acc && (action || <p className="muted">Tap something to see it.</p>)}
           {item && owned && conf.cat === 'pet' && (
             <form className="row" style={{ marginTop: 10 }} onSubmit={(e) => { e.preventDefault(); run(() => namePet(household, kid, item.id, petName), petName ? `Say hi to ${petName}!` : 'Name cleared'); }}>
               <input value={petName} maxLength={PET_NAME_MAX} placeholder={`Name your ${item.name}`} onChange={(e) => setPetName(e.target.value)} aria-label="Pet name" style={{ flex: 1 }} />

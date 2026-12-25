@@ -16,7 +16,7 @@ import { FollowPet, FXLayer, addFX } from './GearLayer.jsx';
 import { DecadeGround, BUS_SPOT } from './Decades.jsx';
 import HolidayLayer from './Holiday.jsx';
 import { activeHoliday, huntKey, huntSpots, HUNT_COUNT, HUNT_REWARD } from '../config/holidays.js';
-import { mountById, toyById, petById, cleanGear } from '../config/stuff.js';
+import { mountById, toyById, petById, cleanGear, petLevel, WALK_STEP } from '../config/stuff.js';
 import UiIcon from '../icons/UiIcon.jsx';
 import PlaceIcon from '../icons/PlaceIcon.jsx';
 import { buildingState, gameById } from '../config/games.js';
@@ -34,6 +34,8 @@ import { load, save } from '../lib/storage.js';
 import { sfx, setMuted, isMuted, startBeat, stopBeat } from '../lib/sound.js';
 import { EventsSheet, eventList } from '../screens/Events.jsx';
 import StatueSheet from '../house/StatueSheet.jsx';
+import PetSheet from './PetSheet.jsx';
+import { givePetXp, setPetAccessory } from '../lib/petcare.js';
 
 const SPEED = 7;
 // High camera behind the player, Animal Crossing style. camYaw turns it around the player.
@@ -47,7 +49,7 @@ const BUBBLE_MS = 4000;
 // Where you were when you went into a game or shop, so you come back there.
 let lastSpot = null;
 
-function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag, gear, riding, myTrick, myUse, myPTrick, onPetTap, fxRef, seatedWith, holiday, hunt, huntFound, seats, onSeatNear, onStand, myPose, shotRef }) {
+function Scene({ look, outfit, input, me, others, buildings, onNear, presence, labelEls, myEmote, kidId, camYaw, onStageChange, partyOn, champId, mailFlag, gear, riding, myTrick, myUse, myPTrick, onPetTap, fxRef, seatedWith, holiday, hunt, huntFound, seats, onSeatNear, onStand, myPose, shotRef, myPetLook }) {
   const stage = useMemo(() => stageSpot(), []);
   const wasOnStage = useRef(false);
   const yaw = useRef(camYaw.current);
@@ -226,7 +228,7 @@ function Scene({ look, outfit, input, me, others, buildings, onNear, presence, l
         </Mount>
         {champId === kidId && <ChampCrown />}
       </group>
-      {gear.pet && <FollowPet id={gear.pet} target={me} trick={myPTrick} onTap={onPetTap} />}
+      {gear.pet && <FollowPet id={gear.pet} target={me} trick={myPTrick} onTap={onPetTap} lv={myPetLook?.lv || 1} acc={myPetLook?.acc} />}
       <Others others={others} stage={stage} champId={champId} me={me} kidId={kidId} />
       <FXLayer fxRef={fxRef} />
       <StageFX spot={stage} party={partyOn} />
@@ -266,7 +268,7 @@ function OtherKid({ data, stage, crowned, others, me, kidId }) {
         </Mount>
         {crowned && <ChampCrown />}
       </group>
-      {gear.pet && petById(gear.pet) && <FollowPet id={gear.pet} target={data} trick={data.ptrick || 0} />}
+      {gear.pet && petById(gear.pet) && <FollowPet id={gear.pet} target={data} trick={data.ptrick || 0} lv={data.petLook?.lv || 1} acc={data.petLook?.acc} />}
     </>
   );
 }
@@ -408,6 +410,37 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   const [myTrick, setMyTrick] = useState(0);
   const [myUse, setMyUse] = useState(0);
   const [myPTrick, setMyPTrick] = useState(0);
+  // pet XP: a local copy so quick pats and walks don't trip over each other
+  const petXpRef = useRef(kid.petXp || {});
+  const [petXp, setPetXp] = useState(kid.petXp || {});
+  useEffect(() => {
+    const remote = kid.petXp || {};
+    const merged = { ...petXpRef.current };
+    for (const [id, e] of Object.entries(remote)) if (!merged[id] || (e.xp || 0) >= (merged[id].xp || 0)) merged[id] = e;
+    petXpRef.current = merged; setPetXp(merged);
+  }, [kid.petXp]);
+  const myPetLook = gear.pet ? { lv: petLevel(petXp[gear.pet]?.xp), acc: petXp[gear.pet]?.acc || null } : null;
+  const petName = gear.pet ? kid.petNames?.[gear.pet] || petById(gear.pet)?.name : '';
+  const givePet = async (kind) => {
+    if (!gear.pet) return;
+    const r = await givePetXp(household, kid, gear.pet, kind, petXpRef.current);
+    if (!r.gained) return;
+    petXpRef.current = r.map; setPetXp(r.map);
+    if (r.levelUp) { sfx.win(); setToast(`🎉 ${petName} reached level ${r.levelUp.lv}! New trick: ${r.levelUp.trick?.emoji} ${r.levelUp.trick?.name}`); setTimeout(() => setToast(''), 3500); }
+  };
+  const petTrick = (type) => { setMyPTrick((n) => { const next = (Math.floor(n / 16) + 1) * 16 + type; push({ ptrick: next }); return next; }); sfx.hop?.() || sfx.point(); };
+  // walking your pet: a little XP every few steps (capped each day)
+  const walked = useRef({ x: null, z: null, d: 0 });
+  useEffect(() => {
+    if (!gear.pet) return undefined;
+    const t = setInterval(() => {
+      const m = me.current; const w = walked.current;
+      if (w.x != null && !m.sit) w.d += Math.min(5, Math.hypot(m.x - w.x, m.z - w.z));
+      w.x = m.x; w.z = m.z;
+      if (w.d >= WALK_STEP) { w.d -= WALK_STEP; givePet('walk'); }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [gear.pet]); // eslint-disable-line react-hooks/exhaustive-deps
   const [seat, setSeat] = useState(''); // the friend whose mount I'm riding on
   const [rider, setRider] = useState(''); // the friend riding on my mount
   const [askFor, setAskFor] = useState(''); // I asked this driver for a ride
@@ -509,7 +542,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
   useEffect(() => {
     for (const p of players) {
       looks.current[p.id] = p;
-      if (others.current[p.id]) Object.assign(others.current[p.id], { look: p.character, outfit: p.outfit, name: p.nickname, gear: p.gear });
+      if (others.current[p.id]) Object.assign(others.current[p.id], { look: p.character, outfit: p.outfit, name: p.nickname, gear: p.gear, petLook: p.petLook });
     }
   }, [players]);
   const hidden = useMemo(() => new Set(kid.hidden || []), [kid.hidden]);
@@ -552,7 +585,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     for (const [id, s] of Object.entries(all)) {
       if (id === kid.id || hidden.has(id) || s.room || now - s.t > STALE_MS) continue;
       const prev = others.current[id];
-      next[id] = { ...s, sx: prev?.sx ?? s.x, sz: prev?.sz ?? s.z, look: looks.current[id]?.character, outfit: looks.current[id]?.outfit, name: looks.current[id]?.nickname, gear: looks.current[id]?.gear };
+      next[id] = { ...s, sx: prev?.sx ?? s.x, sz: prev?.sz ?? s.z, look: looks.current[id]?.character, outfit: looks.current[id]?.outfit, name: looks.current[id]?.nickname, gear: looks.current[id]?.gear, petLook: looks.current[id]?.petLook };
       // a friend used their toy: play the effect where they are
       const toy = looks.current[id]?.gear?.toy;
       if (prev && toy && (s.use || 0) > (prev.use || 0)) addFX(fxRef, toy, s);
@@ -561,7 +594,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
         getPlayer(id).then((p) => {
           if (!p) return;
           looks.current[id] = p;
-          if (others.current[id]) Object.assign(others.current[id], { look: p.character, outfit: p.outfit, name: p.nickname, gear: p.gear });
+          if (others.current[id]) Object.assign(others.current[id], { look: p.character, outfit: p.outfit, name: p.nickname, gear: p.gear, petLook: p.petLook });
         });
       }
     }
@@ -602,7 +635,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
     const t = toyById(gear.toy);
     (t?.kind === 'big' ? sfx.win : sfx.point)();
   };
-  const petTap = () => { setMyPTrick((n) => { push({ ptrick: n + 1 }); return n + 1; }); sfx.hop?.() || sfx.point(); };
+  const petTap = () => { petTrick(1); givePet('pat'); };
   const askRide = (id) => { setAskFor(id); push({ ask: id }); askAt.current = Date.now(); sfx.tap(); };
   const answerAsk = (id, yes) => {
     setAsks((a) => a.filter((x) => x !== id));
@@ -751,7 +784,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           holiday={holiday} hunt={hunt} huntFound={huntFound}
           gear={gear} riding={riding} myTrick={myTrick} myUse={myUse} myPTrick={myPTrick} onPetTap={petTap} fxRef={fxRef}
           seatedWith={seat ? others.current[seat]?.ride || 'tandem' : null}
-          seats={seatsRef} onSeatNear={setSeatNear} onStand={() => setMyPose(0)} myPose={myPose} shotRef={shotRef} />
+          seats={seatsRef} onSeatNear={setSeatNear} onStand={() => setMyPose(0)} myPose={myPose} shotRef={shotRef} myPetLook={myPetLook} />
       </Canvas>
 
       {/* Name tags and chat bubbles */}
@@ -873,6 +906,7 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
             <button className="round secondary" aria-label="Emote" onClick={() => setSheet(sheet === 'emote' ? null : 'emote')}><UiIcon name="emote" /></button>
             <button className="round secondary" aria-label="Quick chat" onClick={() => setSheet(sheet === 'chat' ? null : 'chat')}><UiIcon name="chat" /></button>
             <button className="round secondary emoji-round" aria-label="Stickers" onClick={() => setSheet(sheet === 'sticker' ? null : 'sticker')}>🎉</button>
+            {gear.pet && <button className="round secondary emoji-round" aria-label="My pet" onClick={() => setSheet(sheet === 'pet' ? null : 'pet')}>🐾</button>}
             <button className="round secondary emoji-round" aria-label="Take a group photo" onClick={() => { setSheet(null); setBooth(true); }}>📸</button>
           </div>
           <button className="play-btn" disabled={!canPlay && !canEnter}
@@ -924,6 +958,10 @@ export default function World({ kid, household, config, onPlay, onEnterShop, onE
           </div>
         )}
         {sheet === 'events' && <EventsSheet kid={kid} config={config} onClose={() => setSheet(null)} />}
+        {sheet === 'pet' && gear.pet && (
+          <PetSheet kid={kid} petId={gear.pet} petXp={petXp} onGive={givePet} onTrick={petTrick} onClose={() => setSheet(null)}
+            onAcc={async (acc) => { const map = await setPetAccessory(household, kid, gear.pet, acc, petXpRef.current).catch(() => null); if (map) { petXpRef.current = map; setPetXp(map); sfx.tap(); } }} />
+        )}
         {booth && (
           <PhotoBooth shotRef={shotRef} kid={kid} household={household}
             who={() => Object.values(others.current).filter((o) => o.name && Math.hypot(o.x - me.current.x, o.z - me.current.z) < 9).map((o) => o.name)}
